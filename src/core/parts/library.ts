@@ -2,6 +2,7 @@ import { gunzipSync } from 'fflate';
 import { unpackDelta } from './codec.ts';
 import type { Mat, V3 } from '../math.ts';
 import type { Connector } from './ldraw-geometry.ts';
+import { toEnglish } from './polish.ts';
 import { roleOf, trueMass, type PartRole } from './roles.ts';
 
 export interface MeshData {
@@ -258,11 +259,12 @@ export class PartsLibrary {
     });
   }
   search(q: string, cat?: string, limit = 400): CatalogRow[] {
-    const terms = q
+    const typed = q
       .toLowerCase()
       .replace(/(\d)\s*x\s*(?=\d)/g, '$1 x ')
       .split(/\s+/)
       .filter(Boolean);
+    const terms = toEnglish(typed);
     const phrase = terms.join(' ');
     const out: [number, CatalogRow][] = [];
     for (const r of this.rows) {

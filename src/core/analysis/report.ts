@@ -4,7 +4,7 @@ import { findConnections } from '../connect/connect.ts';
 import { findClashes, pairKey, type Clash } from './collide.ts';
 import { selfWeight, supports } from './structure.ts';
 import { assemble, type Mechanism } from '../sim/assemble.ts';
-import { buildTrains, ratioFrom } from '../sim/drivetrain.ts';
+import { buildTrains, evenRates } from '../sim/drivetrain.ts';
 import { aabb, xf, type V3 } from '../math.ts';
 
 export interface MotorReport {
@@ -105,12 +105,15 @@ export function motorReports(ps: Placed[], m: Mechanism): MotorReport[] {
       seen.add(brick);
       const outputs: MotorReport['outputs'] = [];
       if (!t.locked)
-        for (const [h, r] of ratioFrom(t, mh)) {
+        for (const [h, r] of evenRates(t, mh)) {
           if (h === mh || Math.abs(r) < 1e-6) continue;
           const H = m.hinges[h];
           const a = m.islands[H.a].parts,
             b = m.islands[H.b].parts;
-          outputs.push({ ratio: r, parts: (a.length < b.length ? a : b).map(p => p.id).filter(i => i >= 0) });
+          // the side that turns is the smaller one, but a wheel turns even when the arm that holds it has fewer parts
+          const rolls = (l: Placed[]) => l.length < 40 && l.some(p => p.def.role.wheel);
+          const side = rolls(a) !== rolls(b) ? (rolls(a) ? a : b) : a.length < b.length ? a : b;
+          outputs.push({ ratio: r, parts: side.map(p => p.id).filter(i => i >= 0) });
         }
       out.push({ brick, name: byId.get(brick)!.def.name, locked: t.locked, outputs });
     }

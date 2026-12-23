@@ -1,15 +1,18 @@
 /** Runs AI construction for the open project: progress, previews, cancelling, continuing later. */
 import { STAGES, type BuildChecks } from '../core/ai/build.ts';
 import { modifyPlan, planOffline, type BuildPlan } from '../core/ai/plan.ts';
+import { questionsFor, withAnswers, type Question } from '../core/ai/questions.ts';
+import { addNeeds, readNeeds } from '../core/manager/needs.ts';
 import type { Item } from '../core/ai/kit.ts';
 import { app, lib, model, refs, save, say, settle, store } from './studio.ts';
 import { builder, Stopped } from './core.ts';
 import { claudePlan } from './claude.ts';
 import { Store } from './store.ts';
 import { count } from '../core/text.ts';
+import { tr } from './i18n/i18n.ts';
 
 export interface JobState {
-  state: 'idle' | 'planning' | 'running' | 'done' | 'failed';
+  state: 'idle' | 'asking' | 'planning' | 'running' | 'done' | 'failed';
   project: string;
   prompt: string;
   plan: BuildPlan | null;
@@ -23,6 +26,7 @@ export interface JobState {
   changes: string[];
   error: string;
   laid: number;
+  /** what has to be answered first, while the state is 'asking' */ questions: Question[];
 }
 const IDLE: JobState = {
   state: 'idle',
@@ -39,6 +43,7 @@ const IDLE: JobState = {
   changes: [],
   error: '',
   laid: 0,
+  questions: [],
 };
 export const job = new Store<JobState>(IDLE);
 export { STAGES };
@@ -49,11 +54,28 @@ const persist = (p: { prompt: string; plan: BuildPlan; stage: number; state: 'ru
   if (q) q.job = { ...p, seed: p.plan.seed, updated: Date.now() };
 };
 
-/** start from words: a new design, or a change to the design this project was made from */
-export async function construct(prompt: string, change = false) {
+/** The questions a description leaves open. The panel shows them, and `answer` goes on with the building. */
+export function clarify(prompt: string): Question[] {
+  const project = app.state.project;
+  const text = prompt.trim();
+  const questions = project && text && app.state.settings.ask ? questionsFor(text) : [];
+  if (questions.length) {
+    stop(false);
+    run++;
+    job.set({ ...IDLE, state: 'asking', project: project!.id, prompt: text, questions });
+  }
+  return questions;
+}
+export function answer(picked: Record<string, number>) {
+  const { state, prompt, questions } = job.state;
+  if (state === 'asking') return construct(prompt, false, withAnswers(prompt, questions, picked));
+}
+/** start from words: a new design, or a change to the design this project was made from; `full` has the answers to the questions added */
+export async function construct(prompt: string, change = false, full = prompt) {
   const text = prompt.trim();
   const project = app.state.project;
   if (!text || !project) return;
+  const wish = full.trim() || text;
   stop(false);
   const n = ++run;
   job.set({ ...IDLE, state: 'planning', project: project.id, prompt: text, started: Date.now(), note: 'Reading your request' });
@@ -61,7 +83,7 @@ export async function construct(prompt: string, change = false) {
     const old = change ? (project.job?.plan as BuildPlan | undefined) : undefined;
     let plan: BuildPlan,
       changes: string[] = [];
-    const viaClaude = app.state.settings.useClaude ? await claudePlan(text, old, t => mine(n) && job.set({ note: t })) : null;
+    const viaClaude = app.state.settings.useClaude ? await claudePlan(wish, old, t => mine(n) && job.set({ note: t })) : null;
     if (!mine(n)) return;
     if (viaClaude) plan = viaClaude;
     else if (old) {
@@ -75,11 +97,14 @@ export async function construct(prompt: string, change = false) {
           project: project.id,
           prompt: text,
           error:
+            r.plan.limits.find(l => !old.limits.includes(l)) ??
             'I could not tell what to change. Try naming a colour, a size (bigger, longer, more floors), a wheel type, or ask for a new design instead.',
         });
         return;
       }
-    } else plan = planOffline(text, 1 + Math.floor(Math.random() * 9999));
+    } else plan = planOffline(wish, 1 + Math.floor(Math.random() * 9999));
+    const needs = readNeeds(text);
+    if (needs.length) project.needs = addNeeds(project.needs ?? [], needs);
     job.set({ changes });
     await perform(n, text, plan);
   } catch (e) {
@@ -148,8 +173,8 @@ async function perform(n: number, prompt: string, plan: BuildPlan) {
     refs.editor?.preview(null);
     model.replaceAll(items, r.groups, r.controls, `Build ${plan.title.toLowerCase()}`);
     persist({ prompt, plan, stage: 9, state: 'done', log });
-    if (/^(New project|Untitled)/.test(app.state.project.name))
-      app.set({ project: Object.assign(app.state.project, { name: plan.title }) });
+    if (['New project', 'Untitled'].some(x => [x, tr(x)].some(y => app.state.project!.name.startsWith(y))))
+      app.set({ project: Object.assign(app.state.project, { name: tr(plan.title) }) });
     app.set(s => ({ project: s.project }));
     if (app.state.screen === 'build') refs.editor?.assemble();
     await save(true);

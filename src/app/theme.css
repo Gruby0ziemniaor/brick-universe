@@ -1630,6 +1630,14 @@ summary {
   flex: 1;
   min-height: 0;
 }
+.chat .chip {
+  height: auto;
+  min-height: 28px;
+  padding-block: 5px;
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
 .chat .log {
   flex: 1;
   min-height: 0;
@@ -1798,4 +1806,45 @@ summary {
   font-size: 11.5px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* proposals of the program, beside the original */
+.better {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 11px;
+}
+.better.on {
+  border-color: var(--accent);
+}
+.better .head {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+}
+.compare {
+  border-collapse: collapse;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+}
+.compare th {
+  font-weight: 600;
+  text-align: right;
+}
+.compare th + th,
+.compare td + td {
+  padding-left: 12px;
+}
+.compare td {
+  border-top: 1px solid var(--line);
+  padding-block: 4px;
+  text-align: right;
+}
+.compare td:first-child {
+  text-align: left;
 }

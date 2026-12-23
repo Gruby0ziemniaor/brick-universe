@@ -9,6 +9,7 @@ import { offscreen, Thumbs } from '../render/offscreen.ts';
 import type { Editor } from './editor/editor.ts';
 import { followTheme, inClaude } from './claudepage.ts';
 import { partsSource } from './partsource.ts';
+import { tr, type Lang } from './i18n/i18n.ts';
 import { kv, onProblem, openFiles, saveFile } from './storage.ts';
 import { Store } from './store.ts';
 import type { Currency } from '../core/pricing/estimate.ts';
@@ -37,6 +38,8 @@ export interface Settings {
   motion: boolean;
   sound: boolean;
   currency: Currency;
+  language: 'auto' | Lang;
+  /** ask before building when a description is vague */ ask: boolean;
 }
 export const DEFAULTS: Settings = {
   theme: 'dark',
@@ -58,6 +61,8 @@ export const DEFAULTS: Settings = {
   motion: true,
   sound: true,
   currency: 'EUR',
+  language: 'auto',
+  ask: true,
 };
 export interface Toast {
   id: number;
@@ -144,17 +149,20 @@ export const askText = (title: string, value: string, ok = 'Save') =>
     }),
   );
 
-export async function boot() {
+/** what the user chose, before anything is drawn */
+export async function readSettings() {
   onProblem(t => say(t, 'error'));
   followTheme(() => app.state.settings.theme);
   try {
-    try {
-      const s = await kv.get('settings');
-      if (s) app.set({ settings: { ...DEFAULTS, ...JSON.parse(s) } });
-    } catch {
-      /* defaults */
-    }
-    document.documentElement.dataset.theme = app.state.settings.theme;
+    const s = await kv.get('settings');
+    if (s) app.set({ settings: { ...DEFAULTS, ...JSON.parse(s) } });
+  } catch {
+    /* defaults */
+  }
+  document.documentElement.dataset.theme = app.state.settings.theme;
+}
+export async function boot() {
+  try {
     await lib.init(f => app.set({ loading: f }));
     try {
       const c = await kv.get('custom-parts');
@@ -222,7 +230,7 @@ export async function open(id: string, screen: Screen = 'build') {
 }
 export async function create(name = 'New project', folder = '', bricks?: Partial<Project['model']>) {
   await flush();
-  const p = createProject(name, folder);
+  const p = createProject(tr(name), folder);
   if (bricks) p.model = { ...p.model, ...bricks };
   await store.save(p);
   await refresh();
@@ -295,14 +303,10 @@ export function rename(name: string) {
 }
 
 // ---- import and export --------------------------------------------------------
-const base = () => (app.state.project?.name ?? 'model').replace(/[^\w\- ]+/g, '').trim() || 'model';
+const base = (n = app.state.project?.name) => (n ?? 'model').replace(/[^\p{L}\p{N}\-_ ]+/gu, '').trim() || 'model';
 export async function exportProject(id?: string) {
   const p = id ? (await store.load(id)).project : (await save(), app.state.project!);
-  if (
-    await saveFile(`${p.name.replace(/[^\w\- ]+/g, '') || 'project'}.brick`, JSON.stringify(p), [
-      { name: 'Brick Universe project', extensions: ['brick'] },
-    ])
-  )
+  if (await saveFile(`${base(p.name)}.brick`, JSON.stringify(p), [{ name: 'Brick Universe project', extensions: ['brick'] }]))
     say('Project exported');
 }
 export async function exportLdraw() {

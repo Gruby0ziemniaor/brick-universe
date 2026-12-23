@@ -1,7 +1,6 @@
 /** Shared helpers of the independent core tests. They use only the public functions of src/core. */
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import RAPIER from '@dimforge/rapier3d-compat';
 import { PartsLibrary } from '../../../src/core/parts/library.ts';
 import { findConnections, type Connection, type Placed } from '../../../src/core/connect/connect.ts';
 import { findClashes, overlappingPairs, overlapVolume, pairKey } from '../../../src/core/analysis/collide.ts';
@@ -47,8 +46,7 @@ export const one = (L: PartsLibrary, part: string, x = 0, y = 0, z = 0, id = 0, 
 export const clashes = (ps: Placed[], cs: Connection[] = findConnections(ps)) => findClashes(ps, new Set(cs.map(c => pairKey(c.a, c.b))));
 /** how far the model's origin must be above the floor for the model to stand on it, cm */
 export const standing = (ps: Placed[]) => Math.max(...ps.map(p => aabb(p.m, p.def.bd)[4])) * 0.04;
-export const floor = (s: Simulation, surface = SURFACES.asphalt) =>
-  s.addStatic(RAPIER.ColliderDesc.cuboid(5000, 5, 5000), surface, [0, -5, 0]);
+export const floor = (s: Simulation, surface = SURFACES.asphalt) => s.addFloor(surface);
 export const run = (s: Simulation, seconds: number, each?: (t: number) => void) => {
   const n = Math.round(seconds * 240);
   for (let i = 0; i < n; i++) {

@@ -22,7 +22,8 @@ export const stand = async (n: string) => {
 };
 const value = (q: Control, o: Record<string, number>) => {
   let v = 0;
-  for (const [, sign, ch] of (q.pos ?? '').matchAll(/([+-]?)([a-z0-9]+)/gi)) v += (sign === '-' ? -1 : 1) * (o[ch] ?? 0);
+  for (const [, sign, share, ch] of (q.pos ?? '').matchAll(/([+-]?)(?:([\d.]+)\*)?([a-z]\w*)/gi))
+    v += (sign === '-' ? -1 : 1) * Number(share ?? 1) * (o[ch] ?? 0);
   return Math.max(-1, Math.min(1, v));
 };
 export const turned = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a));

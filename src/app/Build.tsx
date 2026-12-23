@@ -29,6 +29,7 @@ import {
 import type { Editor, Tool } from './editor/editor.ts';
 import { app, patchSettings, type RightTab } from './studio.ts';
 import { useStore } from './store.ts';
+import { tr } from './i18n/i18n.ts';
 import { Parts } from './panels/Parts.tsx';
 import { Inspector } from './panels/Inspector.tsx';
 import { AiPanel } from './panels/AiPanel.tsx';
@@ -373,7 +374,7 @@ function Status({ editor }: { editor: Editor }) {
       if (r.current) {
         const e = editor.engine;
         const l = editor.layer.stats();
-        r.current.textContent = `${Math.round(e.fps)} fps · ${(l.triangles / 1e6).toFixed(2)} M triangles`;
+        r.current.textContent = tr(`${Math.round(e.fps)} fps · ${(l.triangles / 1e6).toFixed(2)} M triangles`);
       }
     }, 700);
     return () => clearInterval(t);

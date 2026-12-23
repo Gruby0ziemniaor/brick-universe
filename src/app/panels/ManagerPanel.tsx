@@ -41,7 +41,12 @@ function Text({ t }: { t: string }) {
 }
 function Bubble({ m, last }: { m: Message; last: boolean }) {
   const busy = useStore(chat, s => s.busy);
-  if (m.role === 'user') return <div className="msg me sel">{m.text}</div>;
+  if (m.role === 'user')
+    return (
+      <div className="msg me sel" translate="no">
+        {m.text}
+      </div>
+    );
   return (
     <div className="msg">
       <div className="sel">

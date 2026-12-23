@@ -29,6 +29,9 @@ const CHAIN = 20,
 /** how much stiffer a servo holds its place than a plain motor its speed, and how it slows down on the way there, 1/s */
 const SERVO = 18,
   SETTLE = 20;
+/** close to its place a servo also works off what is still missing, 1/s, up to so far beside it, rad: friction does not hold it a degree off */
+const TRIM = 5,
+  NEAR = 0.05;
 /**
  * Load on one wheel, as a share of the machine's weight, that belongs to driving on flat ground: in a hard bend the two outer
  * wheels carry nearly everything, and the front one more than half of that. Only what comes on top is a blow.
@@ -70,6 +73,7 @@ export const SURFACES: Record<string, Surface> = {
 };
 export interface MotorInput {
   /** value reached so far while ramping up */ now: number;
+  /** what a servo adds to its goal against a steady load, rad */ trim?: number;
   value: number;
   mode: 'speed' | 'servo';
   speed: number;
@@ -308,6 +312,13 @@ export class Simulation {
     const c = this.world.createCollider(desc, body);
     this.surfaces.set(c.handle, surface);
     return c;
+  }
+  /**
+   * An endless level floor. A very large slab would not do: the depth of a rolling tyre in it is rounded so badly that the
+   * wheel is thrown into the air now and then.
+   */
+  addFloor(surface: Surface, y = 0) {
+    return this.addStatic(new RAPIER.ColliderDesc(new RAPIER.HalfSpace({ x: 0, y: 1, z: 0 })), surface, [0, y, 0]);
   }
   addDynamic(desc: InstanceType<R['ColliderDesc']>, pos: V3, density: number, friction = 0.6, q?: Quat) {
     const rb = this.world.createRigidBody(
@@ -864,7 +875,7 @@ export class Simulation {
   setInput(c: Construct, brick: number, value: number, mode: 'speed' | 'servo' = 'speed', speed = 1) {
     const was = c.inputs.get(brick);
     value = Math.max(-1, Math.min(1, value));
-    c.inputs.set(brick, { value, mode, speed, now: was?.now ?? 0 });
+    c.inputs.set(brick, { value, mode, speed, now: was?.now ?? 0, trim: was?.trim ?? 0 });
     if ((was?.value ?? 0) === value && was?.mode === mode && was.speed === speed) return;
     c.still = 0;
     for (const b of c.bodies) if (b.rb.isSleeping()) b.rb.wakeUp();
@@ -1010,9 +1021,11 @@ export class Simulation {
         let goal = 0;
         if (on) {
           anyOn = true;
-          goal = servo
-            ? Math.max(-w0, Math.min(w0, (val * inp!.speed * (Math.PI / 2) * s - c.hingeAngle[mh]) * SETTLE))
-            : val * inp!.speed * w0 * s;
+          if (servo) {
+            const off = val * inp!.speed * (Math.PI / 2) * s - c.hingeAngle[mh];
+            inp!.trim = Math.abs(off) < NEAR ? Math.max(-NEAR, Math.min(NEAR, (inp!.trim ?? 0) + off * TRIM * h)) : 0;
+            goal = Math.max(-w0, Math.min(w0, (off + inp!.trim) * SETTLE));
+          } else goal = val * inp!.speed * w0 * s;
           const slow = this.easeOff(c, T, k, goal);
           if (slow.k < 0.05 && Math.abs(goal) > 0.05 * w0) c.stopped.set(brick, c.guard!.touch.get(slow.at) ?? '');
           goal *= slow.k;

@@ -7,6 +7,7 @@ import { ago } from '../Home.tsx';
 import { Btn, Check, Modal, Seg } from './kit.tsx';
 import { CHANNELS, DEFAULT_PAD, keymap, keyName, rebind } from '../../core/control/control.ts';
 import { openFiles } from '../storage.ts';
+import { locale } from '../i18n/i18n.ts';
 
 function Confirm({ d }: { d: any }) {
   return (
@@ -95,7 +96,7 @@ const KEYS: [string, [string, string][]][] = [
     [
       ['Right-drag', 'Orbit'],
       ['Middle-drag', 'Pan'],
-      ['Wheel', 'Zoom to the pointer'],
+      ['Mouse wheel', 'Zoom to the pointer'],
       ['F', 'Fit the selection or model'],
       ['1 – 6', 'Front, side, top, 3D, back, other side'],
     ],
@@ -148,7 +149,7 @@ function HistoryBox({ id }: { id: string }) {
           {l.map(h => (
             <div key={h.key} className="row between">
               <span>
-                {new Date(h.time).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}{' '}
+                {new Date(h.time).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' })}{' '}
                 <span className="muted small">{ago(h.time)}</span>
               </span>
               <Btn v="sm" icon={<RotateCcw size={13} />} onClick={() => void restore(h.key)}>
@@ -291,7 +292,7 @@ function PadEditor() {
         <thead>
           <tr>
             <th>Control</th>
-            <th>Stick</th>
+            <th>Joystick</th>
             <th>+</th>
             <th>−</th>
             <th>Reverse</th>
@@ -402,6 +403,18 @@ function SettingsBox({ start }: { start?: Tab }) {
               />
             </div>
             <div className="row between">
+              <span>Language</span>
+              <Seg
+                value={s.language}
+                options={[
+                  ['auto', 'Same as the computer'],
+                  ['pl', 'Polski'],
+                  ['en', 'English'],
+                ]}
+                onChange={language => patchSettings({ language })}
+              />
+            </div>
+            <div className="row between">
               <span>
                 3D quality
                 <span className="muted small" style={{ display: 'block' }}>
@@ -424,6 +437,12 @@ function SettingsBox({ start }: { start?: Tab }) {
               hint="Changes are saved a moment after you make them. Earlier versions are kept."
               value={s.autosave}
               onChange={autosave => patchSettings({ autosave })}
+            />
+            <Check
+              label="Ask before building"
+              hint="When a description leaves the main choice open, the AI asks a few short questions first."
+              value={s.ask}
+              onChange={ask => patchSettings({ ask })}
             />
             <Check
               label="Animations"

@@ -302,12 +302,14 @@ export class Editor {
     this.fx.dispose();
   }
 
-  /** shows an unfinished AI model in place of the real one; null brings the model back */
-  preview(items: { part: string; color: number; m: Mat }[] | null) {
+  /** shows an unfinished AI model in place of the real one; null brings the model back. `changed` are the parts of it to point out; the camera then stays where it is. */
+  preview(items: { part: string; color: number; m: Mat }[] | null, changed?: { part: string; m: Mat }[]) {
     if (!items) {
       this.draft.clear();
       this.draft.root.visible = false;
       this.layer.root.visible = true;
+      this.oSel.clear();
+      this.selDirty = true;
       this.floor.y = -this.groundY * LDU;
       this.engine.invalidate();
       return;
@@ -327,6 +329,17 @@ export class Editor {
     });
     for (const id of [...this.draft.entries.keys()]) if (id >= items.length) this.draft.remove(id);
     if (Number.isFinite(y)) this.floor.y = -y * LDU;
+    if (changed) {
+      this.oErr.clear();
+      this.oSel.show(
+        changed.flatMap((b, id) => {
+          const def = this.lib.get(b.part);
+          return def ? [{ id, def, m: b.m }] : [];
+        }),
+      );
+      this.engine.invalidate();
+      return;
+    }
     const box = new THREE.Box3();
     for (const e of this.draft.entries.values()) {
       box.expandByPoint(new THREE.Vector3(e.bb[0], -e.bb[1], -e.bb[2]).multiplyScalar(LDU));

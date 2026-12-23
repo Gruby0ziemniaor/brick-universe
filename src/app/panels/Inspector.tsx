@@ -62,7 +62,7 @@ export function Inspector({ editor }: { editor: Editor }) {
     <div className="kv">
       <span>Width</span>
       <span>{cm(b[3] - b[0])} cm</span>
-      <span>Depth</span>
+      <span>Length</span>
       <span>{cm(b[5] - b[2])} cm</span>
       <span>Height</span>
       <span>{cm(b[4] - b[1])} cm</span>

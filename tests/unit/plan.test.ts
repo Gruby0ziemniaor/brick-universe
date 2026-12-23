@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkPlan, modifyPlan, planOffline } from '../../src/core/ai/plan.ts';
+import { questionsFor, withAnswers } from '../../src/core/ai/questions.ts';
+import { addNeeds, checkNeed, readNeeds } from '../../src/core/manager/needs.ts';
 describe('offline planner', () => {
   it.each([
     ['Build me a red supercar', 'car', 'super', 4],
@@ -69,5 +71,127 @@ describe('offline planner', () => {
     expect(p.size).toBe(1.8);
     expect(p.colors.main).toBe(1);
     expect(p.shapes!.length).toBe(1);
+  });
+});
+
+describe('mechanics in plain words', () => {
+  const gear = (t: string) => planOffline(t).features.filter(f => ['independent', 'rwd', 'fwd', 'soft', 'hard'].includes(f));
+  it.each([
+    ['Zbuduj mi samochód terenowy 4x4 z niezależnym zawieszeniem i napędem na cztery koła', ['independent']],
+    ['terenówka na miękkim zawieszeniu', ['independent', 'soft']],
+    ['samochód z napędem na przednie koła i dyferencjałem', ['independent', 'fwd']],
+    ['jeep, twarde amortyzatory, tylny napęd', ['independent', 'rwd', 'hard']],
+    ['sportowe auto z napędem na tył', []],
+    ['SUV bez zawieszenia', []],
+    ['car with double wishbone suspension and rear wheel drive', ['independent', 'rwd']],
+    ['ciężarówka 4x4', ['independent']],
+    ['zwykła ciężarówka', []],
+  ])('%s', (t, want) => expect(gear(t).sort()).toEqual([...want].sort()));
+  it.each([
+    ['zrób mi jakąś brykę', 'car', 'sedan'],
+    ['bolid F1', 'car', 'formula'],
+    ['samochód wyścigowy', 'car', 'race'],
+    ['radiowóz', 'car', 'police'],
+    ['Off-road truck', 'truck', 'box'],
+    ['ford mustang', 'car', 'classic'],
+    ['Mercedes ze skrzynią biegów', 'car', 'sedan'],
+    ['skrzynia biegów do samochodu', 'gearbox', 'standard'],
+    ['łódka', 'ship', 'cargo'],
+    ['dom z garażem', 'house', 'gable'],
+    ['żółty żuraw', 'crane', 'standard'],
+    ['a random melody', 'sculpture', 'standard'],
+  ])('%s → %s', (t, kind, style) => {
+    const p = planOffline(t);
+    expect([p.kind, p.style]).toEqual([kind, style]);
+  });
+  it('reads colours whose Polish names start with an accent', () => {
+    expect(planOffline('żółte auto').colors.main).toBe(14);
+    expect(planOffline('zolte auto').colors.main).toBe(14);
+  });
+  it('sets a length where it can and says so where it cannot', () => {
+    expect(planOffline('most o długości 60 cm').length).toBe(75);
+    expect(planOffline('statek 80 wypustek').length).toBe(80);
+    const car = planOffline('samochód długi na 40 cm');
+    expect(car.length).toBeUndefined();
+    expect(car.limits.join()).toMatch(/size of this kind of model/);
+    expect(planOffline('huge car').size).toBe(1);
+  });
+  it('names every wish it cannot fulfil', () => {
+    const l = planOffline(
+      'jeep ze sztywnymi mostami, silnikiem V8, otwieranymi drzwiami, wyciągarką, przyczepą, skrzynią biegów i 4 silnikami',
+    ).limits.join('\n');
+    for (const w of ['Solid axles', 'pistons', 'Doors', 'winch', 'trailer', 'gearbox to shift', '4 motors']) expect(l).toContain(w);
+  });
+  it('changes the running gear of a design and keeps the rest', () => {
+    const a = planOffline('czerwona ciężarówka');
+    const b = modifyPlan(a, 'daj jej napęd 4x4').plan;
+    expect(b.features).toEqual(['independent']);
+    const c = modifyPlan(b, 'zmień zawieszenie na miękkie').plan;
+    expect(c.features).toEqual(['independent', 'soft']);
+    const d = modifyPlan(c, 'napęd tylko na tył').plan;
+    expect(d.features.sort()).toEqual(['independent', 'rwd', 'soft']);
+    expect(d.understood.filter(u => u.startsWith('Drive:'))).toEqual(['Drive: rear wheels, through a differential']);
+    expect([d.kind, d.colors.main]).toEqual(['truck', 4]);
+    const e = modifyPlan(d, 'make it bigger');
+    expect(e.changes).toEqual([]);
+    expect(e.plan.limits.join()).toMatch(/cannot be made longer/);
+  });
+});
+describe('questions before building', () => {
+  const ids = (t: string) => questionsFor(t).map(q => q.id);
+  it('asks only when the main choice is open', () => {
+    expect(ids('samochód')).toEqual(['style', 'colour']);
+    expect(ids('dom')).toEqual(['style', 'floors', 'colour']);
+    expect(ids('coś ładnego')).toEqual(['subject']);
+    expect(ids('zielona terenówka z zawieszeniem')).toEqual(['drive', 'spring']);
+    for (const t of [
+      'small robot',
+      'modern house with three floors',
+      'a flying supercar',
+      'tower with 4 floors',
+      'Red supercar with a spoiler',
+      'Zbuduj mi samochód terenowy 4x4 z niezależnym zawieszeniem, silnikiem, skrętnymi przednimi kołami i napędem na cztery koła.',
+    ])
+      expect(ids(t), t).toEqual([]);
+  });
+  it('every answer is understood by the planner', () => {
+    for (const t of ['samochód', 'dom', 'coś ładnego', 'terenówka z zawieszeniem', 'ciężarówka', 'statek', 'robot', 'zamek']) {
+      const qs = questionsFor(t);
+      for (const q of qs) {
+        const plans = q.options.map((_, i) => {
+          const p = planOffline(withAnswers(t, qs, { [q.id]: i }));
+          return JSON.stringify([p.kind, p.style, p.colors, p.size, p.floors, [...p.features].sort()]);
+        });
+        // the colour of "You choose" may be one of those on offer
+        expect(new Set(plans).size, `${t}: ${q.id}`).toBeGreaterThanOrEqual(q.options.length - (q.id === 'colour' ? 1 : 0));
+      }
+    }
+  });
+});
+describe('requirements', () => {
+  const read = (t: string) => readNeeds(t).map(({ text: _, ...n }) => n);
+  it('finds limits in a sentence', () => {
+    expect(read('samochód do 1500 klocków, maksymalnie 2 kg i do 300 zł')).toEqual([
+      { kind: 'parts', max: 1500 },
+      { kind: 'mass', max: 2000 },
+      { kind: 'price', max: 300, currency: 'PLN' },
+    ]);
+    expect(read('at most 1,200 parts and no more than 30 cm long')).toEqual([
+      { kind: 'parts', max: 1200 },
+      { kind: 'length', max: 30 },
+    ]);
+    expect(read('co najmniej 5 km/h')[0].min).toBeCloseTo(1.389, 2);
+    expect(read('nie szerszy niż do 20 cm szerokości')).toEqual([{ kind: 'width', max: 20 }]);
+    expect(read('red car with 4 motors')).toEqual([]);
+  });
+  it('are compared with the model, and words are never called fulfilled', () => {
+    const f = { parts: 1800, mass: 1500, size: { length: 33, width: 20, height: 14 } };
+    const [parts, mass] = addNeeds([], readNeeds('do 1500 klocków i do 2 kg'));
+    expect(checkNeed(parts, f)).toEqual({ state: 'bad', title: 'Parts: at most 1,500', text: 'Now: 1,800' });
+    expect(checkNeed(mass, f).state).toBe('ok');
+    expect(checkNeed({ id: 9, kind: 'note', text: 'ma być ładny' }, f).state).toBe('unknown');
+    const again = addNeeds([parts, mass], readNeeds('do 2000 klocków'));
+    expect(again.length).toBe(2);
+    expect(again[0]).toMatchObject({ id: parts.id, max: 2000 });
   });
 });

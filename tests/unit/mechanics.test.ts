@@ -30,7 +30,7 @@ const analyse = (ps: Placed[]) => {
   const m = assemble(ps, cs);
   return { cs, m, trains: buildTrains(m), clashes: findClashes(ps, new Set(cs.map(c => pairKey(c.a, c.b)))) };
 };
-const floor = (s: Simulation, surface = SURFACES.asphalt) => s.addStatic(RAPIER.ColliderDesc.cuboid(3000, 5, 3000), surface, [0, -5, 0]);
+const floor = (s: Simulation, surface = SURFACES.asphalt) => s.addFloor(surface);
 
 describe('rigid analysis', () => {
   it('one pin turns, two pins lock', () => {

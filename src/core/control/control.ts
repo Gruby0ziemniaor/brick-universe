@@ -30,6 +30,9 @@ export const SOURCES: [string, string][] = [
   ['turn', 'Steer'],
   ['drive+turn', 'Left track (drive + steer)'],
   ['drive-turn', 'Right track (drive − steer)'],
+  // heavy machines need the whole motor to push their wheels sideways, but should not drive that fast
+  ['0.5*drive+0.75*turn', 'Left track of a heavy machine'],
+  ['0.5*drive-0.75*turn', 'Right track of a heavy machine'],
   ...CHANNELS.slice(2).map(c => [c.id, c.name] as [string, string]),
 ];
 export const channelsOf = (expr: string | undefined): string[] =>
@@ -38,16 +41,17 @@ export const channelsOf = (expr: string | undefined): string[] =>
         ...new Set(
           expr
             .split(/[+-]/)
-            .map(s => s.trim())
+            .map(s => s.replace(/^.*\*/, '').trim())
             .filter(s => channel(s)),
         ),
       ]
     : [];
-/** value of an expression such as "drive-turn", limited to −1…1 */
+/** value of an expression such as "drive-turn" or "0.5*drive+turn", limited to −1…1 */
 export function mix(expr: string | undefined, v: Record<string, number>): number {
   if (!expr) return 0;
   let s = 0;
-  for (const m of expr.matchAll(/([+-]?)\s*([a-z]\w*)/g)) s += (m[1] === '-' ? -1 : 1) * (v[m[2]] ?? 0);
+  for (const m of expr.matchAll(/([+-]?)\s*(?:([\d.]+)\s*\*\s*)?([a-z]\w*)/g))
+    s += (m[1] === '-' ? -1 : 1) * (m[2] ? Number(m[2]) || 0 : 1) * (v[m[3]] ?? 0);
   return Math.max(-1, Math.min(1, s)) + 0;
 }
 export const motorValue = (c: ControlBinding, v: Record<string, number>) => mix(c.pos, v) * (c.invert ? -1 : 1) + 0;

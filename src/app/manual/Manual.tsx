@@ -25,6 +25,7 @@ import { requests } from '../requests.ts';
 import { fetchOffers, loadPrices, prices, setOwn, stopOffers } from '../prices.ts';
 import { check, runCheck } from '../check.ts';
 import { saveFile } from '../storage.ts';
+import { tr } from '../i18n/i18n.ts';
 import { click } from '../editor/sound.ts';
 import { Bar, Btn, IB, Seg, tip } from '../ui/kit.tsx';
 import { colorInfo } from '../../render/colors.ts';
@@ -41,6 +42,9 @@ import { count } from '../../core/text.ts';
 
 const planner = new CoreClient();
 const fileName = () => (app.state.project?.name ?? 'model').replace(/[^\p{L}\p{N}\-_ ]+/gu, '').trim() || 'model';
+/** a table in the chosen language; numbers stay numbers, and a name the user gave stays as it is */
+const local = (rows: (string | number)[][]) =>
+  rows.map(r => r.map((c, i) => (typeof c === 'string' && !(i === 1 && r[0] === 'Model') ? tr(c) : c)));
 export const Swatch = ({ code }: { code: number }) => {
   const c = colorInfo(code);
   return (
@@ -421,7 +425,7 @@ function ExportTab({
         progress: (f, note) => setJob({ f, note }),
         stopped: () => stop.current,
       });
-      if (b && (await saveFile(`${fileName()} manual.pdf`, b, [{ name: 'PDF', extensions: ['pdf'] }]))) say('Manual saved');
+      if (b && (await saveFile(tr(`${fileName()} manual.pdf`), b, [{ name: 'PDF', extensions: ['pdf'] }]))) say('Manual saved');
     } catch (e) {
       say(`The manual could not be made: ${(e as Error).message}`, 'error');
     }
@@ -436,11 +440,17 @@ function ExportTab({
   const c = costs(lots, cur);
   const sheet = async () => {
     const b = xlsx([
-      { name: 'Parts', rows: table(lots), widths: [12, 38, 18, 20, 11, 11, 14, 9, 13, 10, 10, 9, 18, 20, 24], sum: [7, 10], money: [10] },
       {
-        name: 'Summary',
-        rows: [
-          ['Model', app.state.project?.name ?? 'Model'],
+        name: tr('Parts'),
+        rows: local(table(lots)),
+        widths: [12, 38, 18, 20, 11, 11, 14, 9, 13, 10, 10, 9, 18, 20, 24],
+        sum: [7, 10],
+        money: [10],
+      },
+      {
+        name: tr('Summary'),
+        rows: local([
+          ['Model', app.state.project?.name ?? ''],
           ['Parts', items.length],
           ['Different parts and colours', lots.length],
           ['Weight (g)', Math.round(mass * 10) / 10],
@@ -448,15 +458,15 @@ function ExportTab({
           [`Cost (${cur})`, Math.round(c.total * 100) / 100],
           [`of which estimated (${cur})`, Math.round(c.bySource.estimate.total * 100) / 100],
           ['Note', 'Estimated prices come from weight, kind and colour. They are not shop offers.'],
-        ],
+        ]),
         widths: [30, 60],
       },
     ]);
-    if (await saveFile(`${fileName()} parts.xlsx`, b, [{ name: 'Excel', extensions: ['xlsx'] }])) say('Parts list saved');
+    if (await saveFile(tr(`${fileName()} parts.xlsx`), b, [{ name: 'Excel', extensions: ['xlsx'] }])) say('Parts list saved');
   };
   const list = async () => {
     const w = wantedList(lots);
-    if (await saveFile(`${fileName()} wanted list.xml`, w.xml, [{ name: 'BrickLink wanted list', extensions: ['xml'] }]))
+    if (await saveFile(tr(`${fileName()} wanted list.xml`), w.xml, [{ name: 'BrickLink wanted list', extensions: ['xml'] }]))
       say(
         w.skipped.length
           ? `Wanted list saved. ${count(w.skipped.length, 'lot has', 'lots have')} no BrickLink colour and cannot be listed.`
@@ -509,7 +519,7 @@ function ExportTab({
         <Btn
           icon={<Table2 size={15} />}
           onClick={() =>
-            void saveFile(`${fileName()} parts.csv`, csv(table(lots)), [{ name: 'CSV', extensions: ['csv'] }]).then(
+            void saveFile(tr(`${fileName()} parts.csv`), csv(local(table(lots))), [{ name: 'CSV', extensions: ['csv'] }]).then(
               ok => ok && say('Parts list saved'),
             )
           }

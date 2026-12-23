@@ -10,6 +10,9 @@ import { findConnections, type Connection, type Placed } from '../core/connect/c
 import { manual, type Manual } from '../core/instructions/steps.ts';
 import { savings, twins, type Saving } from '../core/pricing/savings.ts';
 import type { Mat } from '../core/math.ts';
+import type { Group } from '../core/model/model.ts';
+import { insight, type Insight } from '../core/analysis/insight.ts';
+import { improve, type Improvements } from '../core/analysis/improve.ts';
 import { partsSource } from './partsource.ts';
 import { terrainData, type TerrainData } from '../core/world/terrain.ts';
 
@@ -18,6 +21,7 @@ export interface Lite {
   part: string;
   m: Mat;
 }
+export type Tinted = Lite & { color: number; g?: number };
 export interface Ops {
   build: { args: { plan: BuildPlan }; out: BuildResult };
   analyse: { args: { bricks: Lite[] }; out: Report };
@@ -27,6 +31,8 @@ export interface Ops {
   terrain: { args: object; out: TerrainData };
   manual: { args: { bricks: Lite[]; perStep?: number }; out: Manual };
   savings: { args: { bricks: (Lite & { color: number })[] }; out: Saving[] };
+  insight: { args: { bricks: Tinted[]; groups: Group[] }; out: Insight };
+  improve: { args: { bricks: Tinted[] }; out: Improvements };
   twins: { args: { part: string }; out: { id: string; name: string; same: boolean }[] };
 }
 let lib: PartsLibrary;
@@ -83,6 +89,25 @@ const run: { [K in keyof Ops]: (a: Ops[K]['args'], send: (e: object) => void) =>
     const ps = await place(a.bricks);
     const c = new Map(a.bricks.map(b => [b.id, b.color]));
     return savings(ps.map(p => ({ p, color: c.get(p.id)! })));
+  },
+  insight: async a => {
+    const ps = await place(a.bricks);
+    const by = new Map(a.bricks.map(b => [b.id, b])),
+      name = new Map(a.groups.map(g => [g.id, g.name]));
+    const groups = new Map(a.bricks.flatMap(b => (b.g !== undefined && name.has(b.g) ? [[b.id, name.get(b.g)!] as [number, string]] : [])));
+    return insight(ps, findConnections(ps), i => by.get(i)!.color, groups);
+  },
+  improve: async (a, send) => {
+    await lib.ensure(a.bricks.map(b => b.part));
+    // the physics engine is large, so it is only loaded for models with shock absorbers
+    const sprung = a.bricks.some(b => lib.get(b.part)?.role.spring);
+    const settle = sprung
+      ? await Promise.all([import('../core/sim/simulation.ts'), import('../core/sim/settle.ts')]).then(async ([s, m]) => {
+          await s.initPhysics();
+          return m.settle;
+        })
+      : undefined;
+    return improve(lib, a.bricks, { settle, progress: (progress, note) => send({ progress, note }) });
   },
   twins: async a => {
     await lib.ensure([a.part]);

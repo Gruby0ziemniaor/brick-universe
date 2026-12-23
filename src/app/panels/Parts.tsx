@@ -454,7 +454,7 @@ export function Palette({ value, onPick }: { value: number; onPick: (c: number) 
               style={{ height: 21, padding: '0 7px', fontSize: 11 }}
               onClick={() => setTab(i)}
             >
-              {['Solid', 'Clear', 'Metal', 'Rubber'][i]}
+              {['Solid', 'See-through', 'Metal', 'Rubber'][i]}
             </button>
           ))}
         </span>

@@ -210,7 +210,7 @@ export function skidChassis(
     wheels?: 2 | 3;
     spec?: WheelSpec;
     heavy?: boolean;
-    /** share of motor speed used at full stick */ speed?: number;
+    /** drives at half speed, but steers with the whole motor */ slow?: boolean;
   } = {},
 ) {
   const c = o.frame ?? 0;
@@ -234,8 +234,8 @@ export function skidChassis(
       k.motor('L', [s * 90, 10, mz], [-s, 0, 0], 0, {
         name: s > 0 ? 'Left drive' : 'Right drive',
         mode: 'speed',
-        speed: o.speed ?? 1,
-        pos: s > 0 ? 'drive+turn' : 'drive-turn',
+        speed: 1,
+        pos: o.slow ? (s > 0 ? '0.5*drive+0.75*turn' : '0.5*drive-0.75*turn') : s > 0 ? 'drive+turn' : 'drive-turn',
         invert: s < 0,
       });
       k.pin([s * 90, 10, mz - 20], X);
@@ -344,7 +344,10 @@ export function carChassis(k: Kit, o: { frame?: number; rim?: number; spec?: Whe
     k.pin([10, 0, zs + 10], V);
     k.pin([50, 0, zs + 130], V);
   });
+  const gap = o.fast === false ? 60 : 80;
   return {
+    /** room for a 40-tooth gear at both ends of the rear gear pairs, so that the gearing can be changed later */
+    gears: [-1, 1].flatMap(s => [zr, zr + s * gap].map(z => ({ p: [s * 120, 10, z] as V3, axis: X, r: 53, len: 8 }))),
     ground: 10 + w.r,
     deck: -16,
     half: wx + w.w / 2,

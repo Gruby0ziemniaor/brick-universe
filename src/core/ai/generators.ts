@@ -5,6 +5,7 @@ import type { Body, Design, FixedItem, KeepOut } from './compose.ts';
 import { basis, boom, boomBase, carChassis, Kit, skidChassis, slewPlatform, stick, turn, WHEELS, X, Y, Z, type Item } from './kit.ts';
 import type { BuildPlan } from './plan.ts';
 import { trailChassis } from './technic.ts';
+import type { CarBody } from './vehicles.ts';
 
 const TRANS = { black: 40, clear: 47, red: 36, orange: 57, blue: 43, lightBlue: 41 };
 const lerp = (pts: [number, number][], t: number) => {
@@ -297,6 +298,26 @@ const CARS: Record<string, CarShape> = {
 CARS.police = CARS.sedan;
 /** the same body with lower sides and roof, for a chassis that stands much higher */
 const lifted = (S: CarShape): CarShape => ({ ...S, low: -7, roofH: S.roofH - 3 });
+/** a body stretched to the proportions of a real vehicle; heights stay above the wheels and the battery */
+function fitted(S: CarShape, b: CarBody): CarShape {
+  const top = S.belt + Math.ceil((S.roofH - S.belt) / 3) * 3;
+  const k = b.roof / top;
+  const rise = Math.max(6, Math.round((b.roof - S.belt * k) / 3) * 3);
+  const z = (v: number) =>
+    v <= S.ws ? b.z0 + ((v - S.z0) / (S.ws - S.z0)) * (S.ws - b.z0) : S.ws + ((v - S.ws) / (S.z1 - S.ws)) * (b.z1 - S.ws);
+  const line = (l: [number, number][], min: number): [number, number][] =>
+    l.map(([p, h]) => [z(p), p === S.z0 || p === S.z1 ? Math.max(2, h * k) : Math.max(min, h * k)]);
+  return {
+    ...S,
+    z0: b.z0,
+    z1: b.z1,
+    hood: line(S.hood, 9),
+    fender: line(S.fender, 10),
+    belt: b.roof - rise,
+    roofH: b.roof,
+    rear: b.tail ?? S.rear,
+  };
+}
 /** a 2 x 4 plate laid across, with its first cell at x, z */
 function plank(x: number, y: number, z: number, color: number): FixedItem {
   const cells: number[] = [];
@@ -308,23 +329,131 @@ function plank(x: number, y: number, z: number, color: number): FixedItem {
     items: [{ part: '3020', color, m: [(x + 2) * 20, -(y + 1) * 8, (z + 1) * 20, 1, 0, 0, 0, 1, 0, 0, 0, 1] }],
   };
 }
+/** the chassis on wishbones, as the plan wants it; returns the height of its deck */
+function trailBase(d: Design, p: BuildPlan) {
+  const { main, accent } = p.colors;
+  const g = trailChassis(d.kit, {
+    color: accent === main ? 4 : accent,
+    drive: p.features.includes('rwd') ? 'rear' : p.features.includes('fwd') ? 'front' : 'all',
+    shock: p.features.includes('soft') ? '41838' : undefined,
+  });
+  d.keepOut.push(...g.room);
+  return g.deck;
+}
+function trailNotes(d: Design, p: BuildPlan) {
+  d.notes.push(
+    'Every wheel hangs on its own two arms with two shock absorbers, so one can go over a stone while the others stay on the ground.',
+    p.features.includes('rwd') || p.features.includes('fwd')
+      ? 'One motor turns the driven wheels through a 3:1 gear pair, a drive shaft and a differential.'
+      : 'One motor turns all four wheels through a 3:1 gear pair, a drive shaft and a differential on each axle.',
+    'A servo steers the front wheels through a crank, a cross link and two tie rods.',
+  );
+}
+/** An open racing car: a narrow nose and cockpit, side pods between the free-standing wheels, wings at both ends. */
+function formula(p: BuildPlan): Design {
+  const d = design();
+  const { main, second, accent } = p.colors;
+  const g = carChassis(d.kit, { frame: 0, rim: 0, spec: WHEELS.street, fast: !p.features.includes('torque') });
+  d.keepOut.push(...wheelRoom(g), ...g.gears, TIE_ROD);
+  const z0 = p.body?.z0 ?? -19,
+    z1 = p.body?.z1 ?? 17;
+  const v = new Volume();
+  const plan: [number, number][] = [
+    [z0, 2],
+    [-13, 3],
+    [-7, 4],
+    [-6, 8],
+    [-3, 9],
+    [4, 9],
+    [6, 7],
+    [7, 6],
+    [z1, 5],
+  ];
+  // the nose passes over the steering and comes down in front of it
+  const low = (z: number) => (z < -15 ? -4 : z < -10 ? 7 : 0);
+  const top = (z: number, ax: number) => {
+    const deck = lerp(
+      [
+        [z0, 4],
+        [z0 + 2, 10],
+        [-13, 12],
+        [-5, 12],
+        [-4, 9],
+        [5, 8],
+        [z1, 5],
+      ],
+      z,
+    );
+    // the cover over the battery, with the air intake behind the driver's head
+    const cover =
+      z < -5
+        ? 0
+        : ax <= 1 && z < -1
+          ? 17
+          : ax <= 3
+            ? lerp(
+                [
+                  [-5, 14],
+                  [5, 14],
+                  [z1 - 3, 7],
+                ],
+                z,
+              )
+            : 0;
+    return Math.max(ax <= 4 ? deck : Math.min(deck, 7), cover);
+  };
+  for (let z = z0; z <= z1; z++)
+    for (let x = -9; x <= 9; x++) {
+      const ax = Math.abs(x);
+      if (ax > lerp(plan, z)) continue;
+      const h = 2 * Math.round(top(z, ax) / 2) + (ax <= 1 && z >= -5 && z < -1 ? 1 : 0);
+      for (let y = low(z); y < h; y++) {
+        let c = main;
+        if (y < 2 && z > -11) c = 0;
+        else if (ax >= 5) c = y >= h - 2 ? second : z === -6 || (z === -5 && ax >= 8) ? 0 : main;
+        else if (z >= -5 && ax <= 1 && y >= 15 && z === -5) c = 0;
+        else if (ax === 0 && z < -9) c = second;
+        v.set(x, y, z, c);
+        // the nose carries the front wing: plain bricks hold it better than slopes
+        if (z < -9) v.get(x, y, z)!.plain = true;
+      }
+    }
+  // the open cockpit with a steering wheel's place, a seat and a head rest
+  clear(v, -1, 2, 4, 40, -9, -5);
+  box(v, -1, 2, 3, 4, -9, -5, 72);
+  box(v, -1, 2, 4, 9, -6, -5, 0);
+  // front wing under the nose, rear wing on two posts, both with end plates
+  box(v, -9, 10, -4, -3, z0, z0 + 3, 0, true);
+  box(v, -9, 10, -3, -2, z0, z0 + 3, accent, true);
+  for (const s of [-1, 1]) {
+    box(v, s > 0 ? 8 : -9, s > 0 ? 10 : -7, -2, 1, z0, z0 + 3, main, true);
+    box(v, s > 0 ? 2 : -3, s > 0 ? 4 : -1, 4, 13, z1 - 2, z1, 0, true);
+    box(v, s > 0 ? 6 : -7, s > 0 ? 8 : -5, 9, 13, z1 - 2, z1 + 1, main, true);
+  }
+  box(v, -7, 8, 13, 15, z1 - 2, z1 + 1, accent, true);
+  battery(d.kit, 'Drive chassis', 10, -16, 0);
+  d.bodies.push({ vol: v, off: [-10, -16, 0], group: 'Drive chassis', smooth: 'car', shell: { wall: 1, roof: 3, rib: 8 } });
+  d.notes.push(
+    'Rear wheels have one motor each, so they can turn at different speeds in corners without a differential.',
+    'A servo steers the front wheels through a bevel gear and tie rod.',
+  );
+  return d;
+}
 function car(p: BuildPlan): Design {
+  if (p.style === 'formula' && !p.features.includes('independent')) return formula(p);
   const d = design();
   const trail = p.features.includes('independent');
-  const S = trail ? lifted(CARS[p.style] ?? CARS.suv) : (CARS[p.style] ?? CARS.sedan);
+  const style = CARS[p.style] ?? (trail ? CARS.suv : CARS.sedan);
+  const body = p.body ? fitted(style, p.body) : style;
+  const S = trail ? lifted(body) : body;
   const spec = p.wheels === 'offroad' ? WHEELS.offroad : WHEELS.street;
   const { main, second, accent } = p.colors;
   let deck = -16;
   if (trail) {
-    const g = trailChassis(d.kit, {
-      color: accent === main ? 4 : accent,
-      drive: p.features.includes('rwd') ? 'rear' : p.features.includes('fwd') ? 'front' : 'all',
-    });
-    d.keepOut.push(...g.room);
-    deck = g.deck;
+    deck = trailBase(d, p);
   } else {
     const g = carChassis(d.kit, { frame: 0, rim: p.style === 'race' ? accent : 71, spec, fast: !p.features.includes('torque') });
-    d.keepOut.push(...wheelRoom(g), TIE_ROD);
+    d.keepOut.push(...wheelRoom(g), ...g.gears, TIE_ROD);
   }
   const v = new Volume();
   const flat = p.style === 'suv' || p.style === 'pickup';
@@ -437,13 +566,7 @@ function car(p: BuildPlan): Design {
       smooth: 'car',
       shell: { wall: 1, roof: 3, rib: 8 },
     });
-    d.notes.push(
-      'Every wheel hangs on its own two arms with two shock absorbers, so one can go over a stone while the others stay on the ground.',
-      p.features.includes('rwd') || p.features.includes('fwd')
-        ? 'One motor turns the driven wheels through a 3:1 gear pair, a drive shaft and a differential.'
-        : 'One motor turns all four wheels through a 3:1 gear pair, a drive shaft and a differential on each axle.',
-      'A servo steers the front wheels through a crank, a cross link and two tie rods.',
-    );
+    trailNotes(d, p);
     return d;
   }
   battery(d.kit, 'Drive chassis', 10, -16, 0);
@@ -465,8 +588,13 @@ function battery(k: Kit, group: string, x: number, y: number, z: number, along: 
 function truck(p: BuildPlan): Design {
   const d = design();
   const { main, second, accent } = p.colors;
-  const g = carChassis(d.kit, { frame: 0, rim: 71, spec: WHEELS.offroad, fast: false, speed: 0.6 });
-  d.keepOut.push(...wheelRoom(g), TIE_ROD);
+  const trail = p.features.includes('independent');
+  let deck = -16;
+  if (trail) deck = trailBase(d, p);
+  else {
+    const g = carChassis(d.kit, { frame: 0, rim: 71, spec: WHEELS.offroad, fast: false, speed: 0.6 });
+    d.keepOut.push(...wheelRoom(g), ...g.gears, TIE_ROD);
+  }
   const v = new Volume();
   const bus = p.style === 'bus',
     van = p.style === 'van';
@@ -492,15 +620,21 @@ function truck(p: BuildPlan): Design {
   box(v, -9, 10, 1, 4, -21, -20, x => (Math.abs(x) > 5 ? TRANS.clear : 0));
   box(v, -9, 10, 1, 4, 18, 19, x => (Math.abs(x) > 6 ? TRANS.red : 0));
   if (p.features.includes('beacon')) box(v, -4, 5, H, H + 2, -16, -14, TRANS.blue);
+  const shell = { wall: 1, roof: 3, rib: 8 };
+  if (trail) {
+    d.bodies.push({ vol: v, off: [-10, deck, 0], group: 'Bodywork', on: 'Drive chassis', smooth: 'tile', shell });
+    trailNotes(d, p);
+    return d;
+  }
   battery(d.kit, 'Drive chassis', 10, -16, -20);
-  d.bodies.push({ vol: v, off: [-10, -16, 0], group: 'Drive chassis', smooth: 'tile', shell: { wall: 1, roof: 3, rib: 8 } });
+  d.bodies.push({ vol: v, off: [-10, -16, 0], group: 'Drive chassis', smooth: 'tile', shell });
   d.notes.push('Geared for pulling power: 24 to 24 teeth on the driven axle.');
   return d;
 }
 
 // ---- tracked machines ----------------------------------------------------------
 function carrier(d: Design, p: BuildPlan, frame: number) {
-  const g = skidChassis(d.kit, { heavy: true, frame, speed: 0.5 });
+  const g = skidChassis(d.kit, { heavy: true, frame, slow: true });
   d.keepOut.push(...wheelRoom(g));
   const s = slewPlatform(d.kit, g.deck, 0, frame);
   const v = new Volume(); // fenders and hull below the turning platform
@@ -614,7 +748,7 @@ function robot(p: BuildPlan): Design {
   const d = design();
   const { main, second, accent } = p.colors;
   const mech = p.kind === 'mech';
-  const g = skidChassis(d.kit, { heavy: true, frame: 0, speed: 0.5 });
+  const g = skidChassis(d.kit, { heavy: true, frame: 0, slow: true });
   d.keepOut.push(...wheelRoom(g));
   const s = slewPlatform(d.kit, g.deck, 0, 0);
   const legs = new Volume();

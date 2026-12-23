@@ -7,6 +7,7 @@ import { costs, SOURCE, type Lot, type Price } from '../../core/pricing/bom.ts';
 import { money, type Currency } from '../../core/pricing/estimate.ts';
 import { FRONT, side, type Item } from './side.ts';
 import { count } from '../../core/text.ts';
+import { tr } from '../i18n/i18n.ts';
 export interface PdfInput {
   name: string;
   app: string;
@@ -46,12 +47,14 @@ export async function makePdf(o: PdfInput): Promise<Uint8Array | null> {
     doc.addFileToVFS(f + '.ttf', base64(new Uint8Array(await r.arrayBuffer())));
     doc.addFont(f + '.ttf', 'Inter', w);
   }
-  const text = (t: string, x: number, y: number, size: number, c = INK, bold = false, extra: object = {}) => {
+  /** as it is, for names the user gave and lines that are already in the right language */
+  const raw = (t: string, x: number, y: number, size: number, c = INK, bold = false, extra: object = {}) => {
     doc.setFont('Inter', bold ? 'bold' : 'normal');
     doc.setFontSize(size);
     doc.setTextColor(c);
     doc.text(t, x, y, extra);
   };
+  const text: typeof raw = (t, ...a) => raw(tr(t), ...a);
   const clip = (t: string, w: number, size: number, lines = 1, bold = false): string[] => {
     doc.setFont('Inter', bold ? 'bold' : 'normal');
     doc.setFontSize(size);
@@ -105,7 +108,7 @@ export async function makePdf(o: PdfInput): Promise<Uint8Array | null> {
   const seen = new Map<string, string>();
   let page = 1;
   const foot = () => {
-    text(o.name, M, H - 6, 7.5, SOFT);
+    raw(o.name, M, H - 6, 7.5, SOFT);
     text(String(page), W - M, H - 6, 7.5, SOFT, false, { align: 'right' });
   };
   const next = () => {
@@ -129,7 +132,7 @@ export async function makePdf(o: PdfInput): Promise<Uint8Array | null> {
   doc.setFillColor(GOLD);
   doc.rect(0, 0, 7, H, 'F');
   picture(shot(o.items), 20, 34, W - 34, H - 62, { scale: 1.25 });
-  clip(o.name, W - 60, 30, 1, true).forEach(t => text(t, 20, 25, 30, INK, true));
+  clip(o.name, W - 60, 30, 1, true).forEach(t => raw(t, 20, 25, 30, INK, true));
   text(
     `${count(o.items.length, 'part')}   ·   ${count(steps.length, 'step')}   ·   ${cm(o.size[0])} × ${cm(o.size[2])} × ${cm(o.size[1])} cm   ·   ${o.mass < 1000 ? `${o.mass.toFixed(0)} g` : `${(o.mass / 1000).toFixed(2)} kg`}`,
     20,
@@ -179,8 +182,8 @@ export async function makePdf(o: PdfInput): Promise<Uint8Array | null> {
     for (const n of o.notes) {
       doc.setFont('Inter', 'normal');
       doc.setFontSize(9);
-      for (const l of doc.splitTextToSize(n, w) as string[]) {
-        text(l, x, y + 2, 9, SOFT);
+      for (const l of doc.splitTextToSize(tr(n), w) as string[]) {
+        raw(l, x, y + 2, 9, SOFT);
         y += 4.6;
       }
       y += 2.5;
@@ -209,8 +212,8 @@ export async function makePdf(o: PdfInput): Promise<Uint8Array | null> {
     doc.setFillColor(c.hex);
     doc.setDrawColor('#9aa6b2');
     doc.circle(x + 20.4, y + 12.4, 1.3, 'FD');
-    clip(l.colorName, cw - 27, 6.6, 2).forEach((t, q) => text(t, x + 23, y + 13.2 + q * 2.8, 6.6, SOFT));
-    clip(l.name, cw - 6, 6.4, 2).forEach((t, q) => text(t, x + 2, y + 20.2 + q * 2.7, 6.4, INK));
+    clip(tr(l.colorName), cw - 27, 6.6, 2).forEach((t, q) => raw(t, x + 23, y + 13.2 + q * 2.8, 6.6, SOFT));
+    clip(tr(l.name), cw - 6, 6.4, 2).forEach((t, q) => raw(t, x + 2, y + 20.2 + q * 2.7, 6.4, INK));
     text(l.part, x + cw - 4.5, y + 4.6, 6.4, SOFT, false, { align: 'right' });
     if (!(await breathe(0.03 + (0.17 * i) / o.lots.length, 'Parts list'))) return null;
   }
@@ -288,7 +291,7 @@ export async function makePdf(o: PdfInput): Promise<Uint8Array | null> {
   y += 6;
   for (const l of [...o.lots].sort((a, b) => b.price.unit * b.qty - a.price.unit * a.qty).slice(0, 18)) {
     text(`${l.qty}×`, M, y, 9, INK, true);
-    text(clip(`${l.name}, ${l.colorName}`, 120, 9)[0], M + 12, y, 9, INK);
+    raw(clip(`${tr(l.name)}, ${tr(l.colorName)}`, 120, 9)[0], M + 12, y, 9, INK);
     text(l.part, M + 138, y, 9, SOFT);
     text(SOURCE[l.price.source], M + 165, y, 9, SOFT);
     text(money(l.price.unit * l.qty, o.currency), M + 215, y, 9, INK, true, { align: 'right' });

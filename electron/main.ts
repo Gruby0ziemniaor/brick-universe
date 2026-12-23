@@ -72,6 +72,16 @@ const readSecret = (n: string): string | null => {
   }
 };
 /** plain text is never written: on Linux without a key ring Electron would only scramble it */
+/** the few texts this side shows itself, in the language of the program */
+let language = 'auto';
+const say = (en: string, pl: string) => ((language === 'auto' ? app.getLocale().startsWith('pl') : language === 'pl') ? pl : en);
+const learn = (settings: string | null) => {
+  try {
+    language = JSON.parse(settings ?? '{}').language ?? 'auto';
+  } catch {
+    /* the settings are read again when they change */
+  }
+};
 const canEncrypt = () =>
   safeStorage.isEncryptionAvailable() && (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text');
 async function openPath(p: string) {
@@ -80,7 +90,7 @@ async function openPath(p: string) {
     waiting.push({ name: basename(p), data: new Uint8Array(await readFile(p)) });
     flushOpen();
   } catch (e) {
-    dialog.showErrorBox('This file could not be opened', (e as Error).message);
+    dialog.showErrorBox(say('This file could not be opened', 'Nie udało się otworzyć tego pliku'), (e as Error).message);
   }
 }
 function flushOpen() {
@@ -155,9 +165,12 @@ function create() {
     if (leaving || d.reason === 'clean-exit') return;
     const r = dialog.showMessageBoxSync(w, {
       type: 'error',
-      message: 'The program window stopped working.',
-      detail: 'Your project was saved automatically up to the last few seconds.',
-      buttons: ['Open it again', 'Close'],
+      message: say('The program window stopped working.', 'Okno programu przestało działać.'),
+      detail: say(
+        'Your project was saved automatically up to the last few seconds.',
+        'Projekt został zapisany automatycznie, najwyżej bez ostatnich kilku sekund.',
+      ),
+      buttons: [say('Open it again', 'Otwórz ponownie'), say('Close', 'Zamknij')],
     });
     listening = false;
     if (r === 0) w.webContents.reload();
@@ -233,9 +246,11 @@ else {
       );
       const kv = new FileKV(join(data(), 'data'));
       void kv.tidy();
+      void kv.get('settings').then(learn, () => {});
       safe('kv-get', (k: string) => kv.get(k));
       safe('kv-set', (k: string, v: string) => {
         if (typeof v !== 'string') throw new Error('Bad value');
+        if (k === 'settings') learn(v);
         return kv.set(k, v);
       });
       safe('kv-del', (k: string) => kv.del(k));
@@ -307,7 +322,7 @@ else {
       for (const f of fromArgs(process.argv)) void openPath(f);
     })
     .catch(e => {
-      dialog.showErrorBox('Brick Universe could not start', String(e?.message ?? e));
+      dialog.showErrorBox(say('Brick Universe could not start', 'Brick Universe nie mógł się uruchomić'), String(e?.message ?? e));
       app.exit(1);
     });
 }
@@ -321,9 +336,12 @@ async function checkUpdate(): Promise<{ state: string; version?: string; error?:
     const v = r?.updateInfo.version;
     if (!v || v === app.getVersion()) return { state: 'current', version: app.getVersion() };
     const a = await dialog.showMessageBox(win!, {
-      message: `Version ${v} is available.`,
-      detail: 'It is installed when you close the program. Your projects stay as they are.',
-      buttons: ['Download', 'Later'],
+      message: say(`Version ${v} is available.`, `Dostępna jest wersja ${v}.`),
+      detail: say(
+        'It is installed when you close the program. Your projects stay as they are.',
+        'Zainstaluje się po zamknięciu programu. Projekty pozostaną bez zmian.',
+      ),
+      buttons: [say('Download', 'Pobierz'), say('Later', 'Później')],
     });
     if (a.response === 0) await autoUpdater.downloadUpdate();
     return { state: 'available', version: v };

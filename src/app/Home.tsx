@@ -16,13 +16,14 @@ import {
   Upload,
 } from 'lucide-react';
 import { app, ask, askText, create, dialog, exportProject, importFiles, open, refresh, say, store } from './studio.ts';
-import { construct, resume } from './ai.ts';
+import { clarify, construct, resume } from './ai.ts';
 import { install, installOffer } from './claudepage.ts';
 import { IDEAS } from './panels/AiPanel.tsx';
 import { useStore } from './store.ts';
 import type { ProjectMeta } from '../core/project/project.ts';
 import { Btn, MenuButton } from './ui/kit.tsx';
 import { count } from '../core/text.ts';
+import { locale } from './i18n/i18n.ts';
 
 export const ago = (t: number) => {
   const s = (Date.now() - t) / 1000;
@@ -34,13 +35,13 @@ export const ago = (t: number) => {
         ? `${Math.floor(s / 3600)} h ago`
         : s < 86400 * 7
           ? `${Math.floor(s / 86400)} days ago`
-          : new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+          : new Date(t).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
 };
 async function startAi(text: string) {
   if (!text.trim()) return;
   await create('New project');
   app.set({ tab: 'ai' });
-  void construct(text);
+  if (!clarify(text).length) void construct(text);
 }
 async function renameP(m: ProjectMeta) {
   const n = await askText('Rename project', m.name, 'Rename');
@@ -111,7 +112,7 @@ function Card({ m }: { m: ProjectMeta }) {
         {m.thumb ? <img src={m.thumb} alt="" draggable={false} /> : <span className="small">{m.bricks ? 'No preview' : 'Empty'}</span>}
       </div>
       <div className="tx">
-        <b>{m.name}</b>
+        <b translate="no">{m.name}</b>
         <span className="muted small">
           {count(m.bricks, 'part')} · {ago(m.modified)}
         </span>

@@ -4,9 +4,9 @@
  */
 import { app, lib, model, refs, touched, type Screen } from './studio.ts';
 import { Store } from './store.ts';
-import { check, runCheck } from './check.ts';
+import { check, runCheck, runInsight } from './check.ts';
 import { checker } from './core.ts';
-import { construct, job, STAGES, stop } from './ai.ts';
+import { clarify, construct, job, STAGES, stop } from './ai.ts';
 import { claudeAvailable, claudeRequest, problem, textOf, type Turn } from './claude.ts';
 import { requests } from './requests.ts';
 import { loadPrices, prices } from './prices.ts';
@@ -21,6 +21,16 @@ import { channelsOf, channel, keymap, keyName, SOURCES } from '../core/control/c
 import { planOffline } from '../core/ai/plan.ts';
 import { placed } from '../core/model/model.ts';
 import { colorInfo } from '../render/colors.ts';
+import { better, findImprovements, look, accept } from './better.ts';
+import { forgetNeeds, needStates, remember } from './needs.ts';
+import { duration } from './panels/Better.tsx';
+import { SYSTEMS } from './editor/explode.ts';
+import { tr } from './i18n/i18n.ts';
+import { remarks } from '../core/analysis/insight.ts';
+import { PURPOSE } from '../core/analysis/assemblies.ts';
+import { toEnglish } from '../core/parts/polish.ts';
+import { fold } from '../core/text.ts';
+import type { NeedState } from '../core/manager/needs.ts';
 
 export interface Action {
   label: string;
@@ -90,18 +100,25 @@ const lots = async () => {
   });
 };
 const matching = (q: string) => {
-  const w = q
-    .toLowerCase()
+  const words = fold(q)
     .split(/[\s,]+/)
-    .map(x => (x.length > 3 ? x.replace(/s$/, '') : x))
-    .filter(x => x && !['part', 'brick', 'the', 'all', 'any'].includes(x));
-  const r = bricks().filter(b => {
-    const d = lib.get(b.part);
-    const role = d?.role ?? {};
-    const t = `${b.part} ${nameOf(b.part)} ${d?.cat ?? ''} ${colorInfo(b.color).name} ${Object.keys(role).join(' ')}`.toLowerCase();
-    return w.every(k => t.includes(k));
-  });
-  return w.length ? r : [];
+    .filter(Boolean);
+  const find = (l: string[]) => {
+    const w = l
+      .map(x => (x.length > 3 ? x.replace(/s$/, '') : x))
+      .filter(x => x && !['part', 'brick', 'the', 'all', 'any', 'czesc', 'czesci', 'wszystkie'].includes(x));
+    if (!w.length) return [];
+    return bricks().filter(b => {
+      const d = lib.get(b.part);
+      const t = fold(
+        `${b.part} ${nameOf(b.part)} ${d?.cat ?? ''} ${colorInfo(b.color).name} ${tr(colorInfo(b.color).name)} ${Object.keys(d?.role ?? {}).join(' ')}`,
+      );
+      return w.every(k => t.includes(k));
+    });
+  };
+  const r = find(words);
+  // parts have English names, so Polish words are looked up as well
+  return r.length ? r : find(toEnglish(words).join(' ').split(' '));
 };
 export const summarise = (r: LabReport) =>
   `${testDef(r.test).name}: ${r.headline.replace(/([^.!?])$/, '$1.')} ${r.off ? `${n(r.off, 'part')} of ${r.parts.toLocaleString('en')} came off.` : 'No part came off.'}${r.weak[0] ? ` Weakest point: ${nameOf(model.bricks.get(r.weak[0].a)?.part ?? '')} and ${nameOf(model.bricks.get(r.weak[0].b)?.part ?? '')}.` : ''}`;
@@ -135,6 +152,12 @@ export const TOOLS: Tool[] = [
             ? `No serious problem. Worth a look: ${warn.map(b => b.title.toLowerCase()).join(', ')}.`
             : 'The check found no problems.',
       );
+      const needs = await needStates();
+      if (needs.length) {
+        const miss = needs.filter(x => x.state.state === 'bad');
+        if (miss.length) lines.push('Not met yet:', ...miss.map(x => `- ${x.state.title}`));
+        else lines.push('It meets what you asked for, as far as that can be measured.');
+      }
       if (r.motors.length) lines.push(`${n(r.motors.length, 'motor')}, ${model.controls.filter(c => c.pos).length} assigned to controls.`);
       lines.push(
         tests.length
@@ -225,6 +248,204 @@ export const TOOLS: Tool[] = [
         text: `Removed ${n(ids.length, i.what === 'loose' ? 'loose part' : 'overlapping part')}.`,
         actions: [act('Undo', 'undo'), act('Check again', 'check_model')],
       };
+    },
+  },
+  {
+    name: 'improve',
+    label: 'Looked for improvements',
+    description:
+      'Tries changes on a copy of the model (reinforcing the weakest joint, other gears, other shock absorbers, longer bricks, removing double or loose parts) and reports the numbers before and after. show = kind of a proposal to display it beside the original. apply = kind makes that change; only when the user asked for this very change.',
+    properties: { show: { type: 'string' }, apply: { type: 'string' } },
+    run: async i => {
+      if (!model.bricks.size) return EMPTY;
+      const r = await findImprovements();
+      if (!r) return { text: better.state.error || 'The check was stopped.' };
+      const at = r.list.findIndex(x => x.kind === (i.apply ?? i.show));
+      const p = r.list[at];
+      if ((i.apply || i.show) && !p) return { text: 'That proposal no longer fits the model. Ask for improvements again.' };
+      if (i.apply)
+        return (await accept(p))
+          ? { text: `${p.title}: done. Undo brings the original back.`, actions: [act('Undo', 'undo'), act('Check again', 'check_model')] }
+          : { text: 'The model has changed in the meantime, so I left it alone.' };
+      if (i.show) {
+        await toBuild();
+        app.set({ tab: 'check' });
+        await new Promise(r => setTimeout(r, 60));
+        look(at);
+        return {
+          text: 'The improved version is on show. Switch between the two in the Check panel; nothing is changed until you accept it.',
+        };
+      }
+      if (!r.list.length)
+        return {
+          text: ['No change was found that makes this model measurably better.', ...r.advice.map(a => `- ${a.title}. ${a.text}`)].join(
+            '\n',
+          ),
+          actions: [act('Load it until it breaks', 'run_test', { test: 'load', params: {} })],
+        };
+      return {
+        text: [
+          ...r.list.map(x => `- ${x.title}. ${x.text}`),
+          ...r.advice.map(a => `- ${a.title}. ${a.text}`),
+          'Your model has not been changed. Choose one to see it beside the original.',
+        ].join('\n'),
+        actions: r.list.slice(0, 3).map(x => act(x.title, 'improve', { show: x.kind })),
+        data: r.list.map(({ kind, title, before, after }) => ({ kind, title, before, after })),
+      };
+    },
+  },
+  {
+    name: 'about_model',
+    label: 'Looked closely at the model',
+    description:
+      'What else is known about the model: weight on front, rear, left and right wheels, symmetry, reach of moving arms, difficulty, estimated building time, weight of each assembly.',
+    properties: {},
+    run: async () => {
+      if (!model.bricks.size) return EMPTY;
+      const r = await runInsight();
+      if (!r?.insight) return { text: check.state.error || 'The check was stopped.' };
+      const x = r.insight;
+      const kg = (g: number) => (g < 1000 ? `${Math.round(g)} g` : `${(g / 1000).toFixed(2)} kg`);
+      return {
+        text: [
+          ...remarks(x).map(f => `- ${f.title}. ${f.text}`),
+          `- Building time: ${duration(x.build.minutes)}, as a rough estimate.`,
+          ...(x.systems.length > 1
+            ? [
+                'Heaviest assemblies:',
+                ...[...x.systems]
+                  .sort((a, b) => b.mass - a.mass)
+                  .slice(0, 5)
+                  .map(s => `- ${s.name}: ${kg(s.mass)}`),
+              ]
+            : []),
+        ].join('\n'),
+        actions: [act('Take it apart', 'take_apart'), act('Suggest improvements', 'improve')],
+        data: { build: x.build, balance: x.balance, symmetry: x.symmetry?.share, systems: x.systems },
+      };
+    },
+  },
+  {
+    name: 'take_apart',
+    label: 'Took the model apart',
+    description:
+      'Shows the model taken apart into its assemblies in the 3D view (a picture only, the model is not changed). system shows one of them alone; together=true closes the view.',
+    properties: { system: { type: 'string', enum: SYSTEMS.map(s => s[0]) }, together: { type: 'boolean' } },
+    run: async i => {
+      if (!model.bricks.size) return EMPTY;
+      await toBuild();
+      const x = refs.editor?.exploded;
+      if (!x) return { text: 'The 3D view is not open.' };
+      if (i.together) {
+        if (!x.open) return { text: 'The model is in one piece already.' };
+        x.stop();
+        return { text: 'The model is back together. Nothing in it was changed.' };
+      }
+      if (!x.start()) return { text: 'This model is a single piece, there is nothing to take apart' };
+      const l = x.st.state.list;
+      const wanted = SYSTEMS.find(s => s[0] === i.system);
+      const keys = wanted ? x.system(wanted[1]) : [];
+      if (wanted && !keys.length)
+        return { text: 'This model has no assembly of that kind. These are the ones it has: ' + l.map(a => a.name).join(', ') };
+      x.showAll();
+      if (wanted) x.focus(keys);
+      const shown = wanted ? l.filter(a => keys.includes(a.key)) : l;
+      const done = new Set<string>();
+      return {
+        text: [
+          wanted
+            ? 'The rest of the model is only shown faintly.'
+            : `The model has ${n(l.length, 'assembly').replace('assemblys', 'assemblies')}. It is only a view, nothing is changed.`,
+          ...shown.slice(0, wanted ? 8 : 14).map(a => {
+            const why = done.has(a.system) || a.system === 'level' || a.system === 'module' ? '' : ' ' + PURPOSE[a.system];
+            done.add(a.system);
+            return `- ${a.name}: ${n(a.parts.length, 'part')}, ${Math.round(a.mass)} g.${wanted ? why : ''}`;
+          }),
+        ].join('\n'),
+        actions: [act('Put it together', 'take_apart', { together: true }), ...(wanted ? [act('Show all assemblies', 'take_apart')] : [])],
+      };
+    },
+  },
+  {
+    name: 'remember',
+    label: 'Noted a requirement',
+    description:
+      'Remembers what the project has to meet, in the words of the user: limits on parts, weight, price, length, width, height or speed are measured from then on; anything else is kept as a note.',
+    properties: { text: { type: 'string' } },
+    required: ['text'],
+    run: async i => {
+      remember(String(i.text));
+      const l = await needStates();
+      return {
+        text: ['Noted. This project now has to meet:', ...l.map(line)].join('\n'),
+        actions: [act('Forget all of them', 'requirements', { clear: true })],
+      };
+    },
+  },
+  {
+    name: 'requirements',
+    label: 'Read the requirements',
+    description: 'What this project has to meet and whether it does. clear=true forgets all of it.',
+    properties: { clear: { type: 'boolean' } },
+    run: async i => {
+      if (i.clear) {
+        const k = forgetNeeds();
+        return { text: k ? 'Forgotten. The project has no requirements any more.' : 'There was nothing to forget.' };
+      }
+      const l = await needStates();
+      if (!l.length) return { text: 'Nothing is noted yet. Say for example: remember, at most 1000 parts and no heavier than 1 kg.' };
+      const over = l.some(x => x.state.state === 'bad');
+      return { text: l.map(line).join('\n'), actions: over ? [act('Suggest improvements', 'improve')] : [] };
+    },
+  },
+  {
+    name: 'diagnose',
+    label: 'Looked for the cause',
+    description:
+      'Finds out why a machine does not move, drive or steer: missing motor, power, locked gears, motors that drive nothing, motors without controls.',
+    properties: {},
+    run: async () => {
+      if (!model.bricks.size) return EMPTY;
+      const r = await report();
+      const m = mechanics(placed(bricks(), lib), r);
+      const why: string[] = [];
+      const a: Action[] = [];
+      if (!r.motors.length) {
+        why.push('There is no motor in the model, so nothing can move by itself.');
+        a.push(act('Find motors', 'find_library_parts', { query: 'technic motor' }));
+      } else {
+        if (!r.powered) {
+          why.push('The motors have no power: a battery box or a hub is missing.');
+          a.push(act('Find a battery box', 'find_library_parts', { query: 'battery box' }));
+        }
+        const locked = r.motors.filter(x => x.locked);
+        if (locked.length)
+          why.push(
+            'The gears after a motor block each other. Two gears in a loop want to turn in opposite directions, so the whole train stands still. Take one gear out of the loop.',
+          );
+        const idle = r.motors.filter(x => !x.locked && !x.outputs.length);
+        if (idle.length) why.push(`${n(idle.length, 'motor')} not driving anything: no axle is in it.`);
+        const free = r.motors.filter(x => !model.controls.some(c => c.brick === x.brick && c.pos));
+        if (free.length) {
+          why.push(`${n(free.length, 'motor')} without a control, so no key moves it.`);
+          a.push(act('Open Controls', 'open_screen', { screen: 'controls' }));
+        }
+        if (!m.drive && !locked.length)
+          why.push('No motor turns a wheel. Follow the axle from the motor: somewhere a gear or a connector is missing.');
+        if (m.drive && m.slope && m.slope.deg < 6)
+          why.push('The motors are hardly strong enough for this weight. A lower gear or a second motor would help.');
+      }
+      if (r.openMeshes.length) {
+        why.push('Two gears stand close to each other but do not mesh. Their axles must be the right distance apart.');
+        a.push(act('Show the problems', 'check_model', { show: true }));
+      }
+      if (r.clashes.length) why.push('Parts overlap. What overlaps can jam in reality.');
+      if (!why.length)
+        return {
+          text: 'I found no reason: the motors have power, the gears turn freely and the controls are set. Open the world and press the drive key; if it still stands, tell me what happens.',
+          actions: [act('Drive it', 'open_screen', { screen: 'world' }), act('Open Controls', 'open_screen', { screen: 'controls' })],
+        };
+      return { text: why.map(x => '- ' + x).join('\n'), actions: a.slice(0, 3) };
     },
   },
   {
@@ -378,6 +599,11 @@ export const TOOLS: Tool[] = [
         };
       await toBuild();
       app.set({ tab: 'ai' });
+      const open = clarify(d);
+      if (open.length)
+        return {
+          text: `Before I build, please answer ${n(open.length, 'question')} in the AI panel: ${open.map(q => q.text).join(' ')}`,
+        };
       void construct(d);
       return {
         text: `Building: ${p.title.toLowerCase()}. You can watch it grow and stop it at any time.${p.limits.length ? '\n' + p.limits.join(' ') : ''}`,
@@ -673,7 +899,7 @@ export const TOOLS: Tool[] = [
     description: 'Lists what the manager can do.',
     properties: {},
     run: async () => ({
-      text: 'I can work on the open project:\n- report its state and what to do next\n- check it and repair overlaps or loose parts\n- build or change a model from words\n- run any lab test and explain the result\n- calculate speed, pull, climbing and gears\n- find parts, in the model or in the library\n- add up the cost and find savings\n- make the building manual',
+      text: 'I can work on the open project:\n- report its state and what to do next\n- check it and repair overlaps or loose parts\n- suggest improvements and compare them with the original\n- take it apart into assemblies and show one system\n- find out why something does not move\n- remember what the project has to meet\n- build or change a model from words\n- run any lab test and explain the result\n- calculate speed, pull, climbing and gears\n- find parts, in the model or in the library\n- add up the cost and find savings\n- make the building manual',
       actions: [
         act('How is the project?', 'project_status'),
         act('Check it', 'check_model'),
@@ -682,6 +908,10 @@ export const TOOLS: Tool[] = [
     }),
   },
 ];
+function line(x: { state: NeedState }) {
+  const mark = { ok: 'Met', bad: 'Not met', unknown: 'Cannot be measured' }[x.state.state];
+  return `- ${x.state.title}. ${mark}. ${x.state.text}`;
+}
 const tool = (name: string) => TOOLS.find(t => t.name === name);
 /** checks tool input from outside against the small schemas above */
 export function inputError(t: Tool, input: any): string | null {

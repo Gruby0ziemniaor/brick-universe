@@ -5,6 +5,7 @@ import type { Editor } from '../editor/editor.ts';
 import { channel, channelsOf, keymap, keyName, SOURCES, suggestControls } from '../../core/control/control.ts';
 import { app, dialog, lib, model } from '../studio.ts';
 import { useStore } from '../store.ts';
+import { tr } from '../i18n/i18n.ts';
 import type { ControlBinding } from '../../core/model/model.ts';
 import { Btn, Check, IB, Num, Seg } from '../ui/kit.tsx';
 
@@ -62,14 +63,14 @@ export function ControlsPanel({ editor }: { editor: Editor }) {
                 style={{ margin: '-5px 0 -5px -9px', flex: 1, maxWidth: 'none' }}
                 aria-label="Motor name"
                 key={c?.name}
-                defaultValue={c?.name ?? (m.servo ? 'Steering' : 'Motor')}
+                defaultValue={tr(c?.name ?? (m.servo ? 'Steering' : 'Motor'))}
                 onKeyDown={e => {
                   e.stopPropagation();
                   if (e.key === 'Enter') e.currentTarget.blur();
                 }}
                 onBlur={e => {
                   const v = e.target.value.trim();
-                  if (v && v !== c?.name) set(m.id, { name: v });
+                  if (v && v !== tr(c?.name ?? '')) set(m.id, { name: v });
                 }}
               />
               <IB

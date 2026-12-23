@@ -44,6 +44,7 @@ import { motorsOf } from '../panels/ControlsPanel.tsx';
 import { useWorkerStrength } from '../play/session.ts';
 import { knock } from '../editor/sound.ts';
 import { saveFile } from '../storage.ts';
+import { tr } from '../i18n/i18n.ts';
 import { Bar, Btn, IB, Range, Seg } from '../ui/kit.tsx';
 import { Report, reportText, VERDICT, type Earlier } from './Report.tsx';
 import { count } from '../../core/text.ts';
@@ -422,8 +423,8 @@ export default function Lab() {
     if (!report) return;
     if (
       await saveFile(
-        `${report.name} ${testDef(report.r.test).name}.txt`.replace(/[^\w .-]+/g, ''),
-        reportText(report.r, report.name, report.subject.bricks),
+        `${report.name} ${tr(testDef(report.r.test).name)}.txt`.replace(/[^\p{L}\p{N} ._-]+/gu, ''),
+        reportText(report.r, report.name, report.subject.bricks).split('\n').map(tr).join('\n'),
         [{ name: 'Text', extensions: ['txt'] }],
       )
     )
@@ -505,7 +506,7 @@ export default function Lab() {
           >
             {model.bricks.size > 0 && (
               <option value="mine">
-                {project?.name} ({count(model.bricks.size, 'part')})
+                {project?.name} ({tr(count(model.bricks.size, 'part'))})
               </option>
             )}
             {EXAMPLES.map(([v, n]) => (

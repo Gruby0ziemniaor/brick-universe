@@ -4,8 +4,11 @@ import { CircleCheck, CircleX, RefreshCw, TriangleAlert, Info } from 'lucide-rea
 import type { Editor } from '../editor/editor.ts';
 import { model } from '../studio.ts';
 import { useStore } from '../store.ts';
+import { look } from '../better.ts';
 import { check, runCheck } from '../check.ts';
 import { Bar, Btn } from '../ui/kit.tsx';
+import { About, Better } from './Better.tsx';
+import { Requirements } from './Requirements.tsx';
 import { findings, type Finding } from '../../core/analysis/findings.ts';
 
 const ICON = {
@@ -14,6 +17,26 @@ const ICON = {
   warn: <TriangleAlert size={17} color="var(--warn)" />,
   info: <Info size={17} color="var(--info)" />,
 };
+export const FindingRow = ({ f, show }: { f: Finding; show: (f: Finding) => void }) => (
+  <button
+    disabled={!f.ids?.length}
+    style={{ opacity: 1, textAlign: 'left', display: 'grid', gridTemplateColumns: '20px 1fr', gap: 9 }}
+    onClick={() => show(f)}
+  >
+    {ICON[f.level]}
+    <span>
+      <b>{f.title}</b>
+      <span className="soft small" style={{ display: 'block' }}>
+        {f.text}
+      </span>
+      {f.ids?.length ? (
+        <span className="small" style={{ color: 'var(--accent-text)' }}>
+          Show in the model
+        </span>
+      ) : null}
+    </span>
+  </button>
+);
 export function CheckPanel({ editor }: { editor: Editor }) {
   const c = useStore(check, s => s),
     version = useStore(editor.st, s => s.version);
@@ -24,6 +47,7 @@ export function CheckPanel({ editor }: { editor: Editor }) {
   const r = c.report;
   const show = (f: Finding) => {
     if (!f.ids?.length) return;
+    look(-1);
     editor.setTool('select');
     editor.select([]);
     editor.showErrors(f.ids);
@@ -53,28 +77,13 @@ export function CheckPanel({ editor }: { editor: Editor }) {
       {r && (
         <div className="sec col" style={{ gap: 12, opacity: stale ? 0.6 : 1 }} data-testid="findings">
           {findings(r).map(f => (
-            <button
-              key={f.title}
-              disabled={!f.ids?.length}
-              style={{ opacity: 1, textAlign: 'left', display: 'grid', gridTemplateColumns: '20px 1fr', gap: 9 }}
-              onClick={() => show(f)}
-            >
-              {ICON[f.level]}
-              <span>
-                <b>{f.title}</b>
-                <span className="soft small" style={{ display: 'block' }}>
-                  {f.text}
-                </span>
-                {f.ids?.length ? (
-                  <span className="small" style={{ color: 'var(--accent-text)' }}>
-                    Show in the model
-                  </span>
-                ) : null}
-              </span>
-            </button>
+            <FindingRow key={f.title} f={f} show={show} />
           ))}
         </div>
       )}
+      <Requirements />
+      {r && !stale && <About editor={editor} show={show} />}
+      <Better editor={editor} />
       {r && (
         <div className="sec">
           <div className="kv">

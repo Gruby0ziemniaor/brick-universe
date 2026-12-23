@@ -1,11 +1,12 @@
 /** Describe a model, watch it being built, change or continue it. */
 import { useEffect, useState } from 'react';
 import { Check, CircleStop, Dices, Pencil, Play, Sparkles, TriangleAlert } from 'lucide-react';
-import { another, construct, job, resume, STAGES, stop, syncJob } from '../ai.ts';
+import { another, answer, clarify, construct, job, resume, STAGES, stop, syncJob } from '../ai.ts';
 import { app, model, patchSettings } from '../studio.ts';
 import { useStore } from '../store.ts';
 import { Bar, Btn, Seg } from '../ui/kit.tsx';
 import { Swatch } from './Inspector.tsx';
+import { Requirements } from './Requirements.tsx';
 import { count } from '../../core/text.ts';
 
 export const IDEAS = [
@@ -61,6 +62,52 @@ function Stages() {
     </div>
   );
 }
+/** a few questions before building, with the usual answer already chosen */
+function Ask() {
+  const j = useStore(job, s => s);
+  const [picked, pick] = useState<Record<string, number>>({});
+  return (
+    <div className="sec col" data-testid="ai-questions">
+      <h3>Before I build</h3>
+      <p className="muted small" style={{ margin: 0 }}>
+        “<span translate="no">{j.prompt}</span>” leaves some things open. The usual answers are chosen already.
+      </p>
+      {j.questions.map(q => (
+        <div key={q.id} className="col" style={{ gap: 6 }} role="radiogroup" aria-label={q.text}>
+          <b className="small">{q.text}</b>
+          <div className="row wrap" style={{ gap: 6 }}>
+            {q.options.map((o, i) => {
+              const on = (picked[q.id] ?? 0) === i;
+              return (
+                <button
+                  key={o.label}
+                  role="radio"
+                  aria-checked={on}
+                  className={'chip' + (on ? ' on' : '')}
+                  onClick={() => pick(p => ({ ...p, [q.id]: i }))}
+                >
+                  {o.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+      <Btn v="pri full" icon={<Sparkles size={15} />} onClick={() => void answer(picked)}>
+        Build with these answers
+      </Btn>
+      <button
+        className="link small"
+        onClick={() => {
+          patchSettings({ ask: false });
+          void answer(picked);
+        }}
+      >
+        Build, and do not ask again
+      </button>
+    </div>
+  );
+}
 export function AiPanel() {
   const j = useStore(job, s => s),
     project = useStore(app, s => s.project),
@@ -75,7 +122,7 @@ export function AiPanel() {
   const change = mode === 'change' && !!plan;
   const go = () => {
     if (!text.trim() || live) return;
-    void construct(text, change);
+    if (change || !clarify(text).length) void construct(text, change);
     setText('');
   };
   const c = j.checks;
@@ -96,7 +143,7 @@ export function AiPanel() {
           className="in"
           rows={3}
           aria-label="Describe the model"
-          placeholder={change ? 'For example: make it blue and longer' : 'For example: a red supercar with a spoiler'}
+          placeholder={change ? 'For example: make it blue and add a spoiler' : 'For example: a red supercar with a spoiler'}
           value={text}
           disabled={live}
           onChange={e => setText(e.target.value)}
@@ -125,6 +172,7 @@ export function AiPanel() {
           </label>
         )}
       </div>
+      {j.state === 'asking' && <Ask key={j.prompt} />}
       {(live || j.state === 'done') && (
         <div className="sec">
           <Stages />
@@ -181,6 +229,7 @@ export function AiPanel() {
           </div>
         </div>
       )}
+      {j.state === 'done' && !!project?.needs?.length && <Requirements />}
       {j.plan && (live || j.state === 'done') && (
         <div className="sec col">
           <h3>Plan</h3>
@@ -206,7 +255,7 @@ export function AiPanel() {
           ))}
         </div>
       )}
-      {!live && !change && (
+      {!live && !change && j.state !== 'asking' && (
         <div className="sec col">
           <h3>Ideas</h3>
           <div className="row wrap" style={{ gap: 6 }}>

@@ -2,6 +2,9 @@
  * What to build. A plan is made from the user's words, either by the offline planner below or by
  * Claude, and both must pass the same validation before anything is generated.
  */
+import { fold } from '../text.ts';
+import { NUM, readWishes, type Wishes } from './wishes.ts';
+import { bodyFor, compare, mid, namedVehicle, REAL, vehicle, type CarBody, type Real, type Vehicle } from './vehicles.ts';
 export const KINDS = [
   'car',
   'truck',
@@ -43,6 +46,8 @@ export interface BuildPlan {
   wheels?: 'small' | 'street' | 'offroad';
   features: string[];
   shapes?: Shape[];
+  /** the real vehicle this one is modelled on, and the body that follows from its dimensions */ real?: Real;
+  body?: CarBody;
   understood: string[];
   limits: string[];
   source: 'offline' | 'claude';
@@ -52,29 +57,29 @@ const COLOURS: [RegExp, number, string][] = [
   [/\b(dark ?blue|navy|granat\w*)/, 272, 'dark blue'],
   [/\b(dark ?red|maroon|burgundy|bordow\w*)/, 320, 'dark red'],
   [/\b(dark ?green|british racing green|ciemnozielon\w*)/, 288, 'dark green'],
-  [/\b(sand|tan|beige|beżow\w*|bezow\w*|piaskow\w*)\b/, 19, 'tan'],
-  [/\b(light ?blue|azure|błękitn\w*|blekitn\w*|jasnoniebiesk\w*)/, 322, 'medium azure'],
+  [/\b(sand|tan|beige|bezow\w*|piaskow\w*)\b/, 19, 'tan'],
+  [/\b(light ?blue|azure|blekitn\w*|jasnoniebiesk\w*)/, 322, 'medium azure'],
   [/\b(red|czerwon\w*)/, 4, 'red'],
   [/\b(blue|niebiesk\w*)/, 1, 'blue'],
-  [/\b(yellow|żółt\w*|zolt\w*)/, 14, 'yellow'],
+  [/\b(yellow|zolt\w*)/, 14, 'yellow'],
   [/\b(lime|limonk\w*)/, 27, 'lime'],
   [/\b(green|zielon\w*)/, 2, 'green'],
   [/\b(black|czarn\w*)/, 0, 'black'],
-  [/\b(white|biał\w*|bial\w*)/, 15, 'white'],
-  [/\b(orange|pomarańcz\w*|pomarancz\w*)/, 25, 'orange'],
+  [/\b(white|bial\w*)/, 15, 'white'],
+  [/\b(orange|pomarancz\w*)/, 25, 'orange'],
   [/\b(purple|violet|fiolet\w*)/, 85, 'dark purple'],
-  [/\b(pink|różow\w*|rozow\w*)/, 29, 'bright pink'],
-  [/\b(gold|golden|złot\w*|zlot\w*)/, 297, 'pearl gold'],
+  [/\b(pink|rozow\w*)/, 29, 'bright pink'],
+  [/\b(gold|golden|zlot\w*)/, 297, 'pearl gold'],
   [/\b(silver|srebrn\w*)/, 179, 'flat silver'],
   [/\b(dark ?gr[ae]y|ciemnoszar\w*)/, 72, 'dark bluish gray'],
   [/\b(gr[ae]y|szar\w*)/, 71, 'light bluish gray'],
-  [/\b(brown|brązow\w*|brazow\w*)/, 70, 'reddish brown'],
+  [/\b(brown|brazow\w*)/, 70, 'reddish brown'],
 ];
 type Rule = { kind: Kind; rx: RegExp; style?: string; title: string; colors: [number, number, number] };
 const RULES: Rule[] = [
   {
     kind: 'armour',
-    rx: /iron ?man|armou?r|pancerz|zbroj\w*|suit of|statue|figurk\w*|posąg|posag/,
+    rx: /iron ?man|armou?r|pancerz|zbroj\w*|suit of|statue|figurk\w*|posag/,
     title: 'Hero armour',
     colors: [320, 297, 41],
   },
@@ -86,88 +91,87 @@ const RULES: Rule[] = [
   },
   {
     kind: 'gearbox',
-    rx: /gear ?box|transmission|przekładni\w*|przekladni\w*|skrzyni\w* bieg|reducer|gear train/,
+    rx: /gear ?box|transmission|przekladni\w*|skrzyni\w* bieg|reducer|gear train/,
     title: 'Gearbox',
     colors: [71, 4, 14],
   },
-  { kind: 'excavator', rx: /excavator|digger|backhoe|koparka|koparkę|koparke|koparki/, title: 'Excavator', colors: [14, 0, 72] },
-  { kind: 'crane', rx: /\bcrane|dźwig\w*|dzwig\w*|żuraw|zuraw/, title: 'Mobile crane', colors: [14, 0, 4] },
-  { kind: 'tank', rx: /\btank\b|\btanks\b|czołg\w*|czolg\w*|panzer|armou?red vehicle/, title: 'Battle tank', colors: [288, 72, 0] },
+  { kind: 'excavator', rx: /excavator|digger|backhoe|kopark\w*|koparce/, title: 'Excavator', colors: [14, 0, 72] },
+  { kind: 'crane', rx: /\bcrane|dzwig\w*|zuraw/, title: 'Mobile crane', colors: [14, 0, 4] },
+  { kind: 'tank', rx: /\btank\b|\btanks\b|czolg\w*|panzer|armou?red vehicle/, title: 'Battle tank', colors: [288, 72, 0] },
   { kind: 'robot', rx: /robot\w*|android|droid/, title: 'Robot', colors: [71, 1, 25] },
-  { kind: 'windmill', rx: /wind ?mill|wind ?turbine|wiatrak\w*|młyn|mlyn|\bfan\b|wentylator/, title: 'Windmill', colors: [15, 320, 70] },
+  { kind: 'windmill', rx: /wind ?mill|wind ?turbine|wiatrak\w*|mlyn|\bfan\b|wentylator/, title: 'Windmill', colors: [15, 320, 70] },
   { kind: 'castle', rx: /castle|fort(ress)?\b|zamek|zamk\w*|twierdz\w*/, title: 'Castle', colors: [71, 72, 4] },
   {
     kind: 'skyscraper',
-    rx: /sky ?scraper|office tower|high-?rise|\btower\b|wieżowiec|wiezowiec|wież\w*|wiez\w*|drapacz/,
+    rx: /sky ?scraper|office tower|high-?rise|\btower\b|wiezowiec|wiez\w*|drapacz/,
     title: 'Tower',
     colors: [71, 1, 15],
   },
   { kind: 'bridge', rx: /bridge|mostu?\b|wiadukt|viaduct/, title: 'Bridge', colors: [71, 72, 4] },
   { kind: 'plane', rx: /plane|aircraft|jet\b|fighter|samolot\w*|airliner/, title: 'Propeller plane', colors: [15, 4, 72] },
-  { kind: 'ship', rx: /\bship|\bboat|yacht|statek|statk\w*|łód\w*|lodz|okręt|okret|żaglow\w*/, title: 'Ship', colors: [4, 15, 72] },
+  {
+    kind: 'ship',
+    rx: /\bship|\bboat|yacht|statek|statk\w*|\blod[zk]\w*|okret|motorowk\w*|jacht\w*|zaglow\w*/,
+    title: 'Ship',
+    colors: [4, 15, 72],
+  },
   {
     kind: 'truck',
-    rx: /truck|lorry|dump|ciężarów\w*|ciezarow\w*|wywrotk\w*|\bvan\b|\bbus\b|autobus|ambulans|ambulance/,
+    rx: /\btrucks?\b|lorry|dump|ciezarow\w*|wywrotk\w*|\btir\w*|lawet\w*|dostawcz\w*|smieciark\w*|\bvan\b|\bbus\b|autobus|ambulans|ambulance/,
     title: 'Truck',
     colors: [1, 71, 25],
   },
   {
     kind: 'house',
-    rx: /house|home|cottage|villa|building|dom\b|domek|domu|budyn\w*|shop|garage|garaż|barn|school|szkoł\w*/,
+    rx: /house|\bhome\b|cottage|villa|\bwill[aei]\b|building|\bdom(ek|ku|u|em)?\b|chat[aek]\w*|budyn\w*|shop|garage|garaz|barn|school|szkol\w*/,
     title: 'House',
     colors: [19, 320, 15],
   },
   {
     kind: 'car',
-    rx: /\bcars?\b|super ?car|hyper ?car|bugatti|ferrari|lamborghini|porsche|mclaren|race|racing|coupe|sedan|\bsuv\b|jeep|off-?road\w*|pick-?up|taxi|police|auto\b|samochód|samochod\w*|wyścig\w*|wyscig\w*|vehicle|pojazd|roadster|hot ?rod|muscle|rally/,
+    rx: /\bcars?\b|super ?car|hyper ?car|monster truck|bugatti|ferrari|lamborghini|porsche|mclaren|mercedes|\bbmw\b|\baudi\b|toyota|\bford\b|mustang|volkswagen|\bvw\b|tesla|fiat|\bopel|skoda|honda|nissan|volvo|\brac(?:e|ing|er)\b|coupe|sedan|\bsuv\w*|jeep|off-?road\w*|pick-?up|taxi|taksowk\w*|police|radiowoz\w*|\baut(?:o|a|em|ko|ka|kiem)\b|samochod\w*|terenow\w*|osobowk\w*|sportow\w*|bolid\w*|bryk[aei]\b|bryke|\bfur[aey]\b|kabriolet\w*|\bkombi\b|hatchback|limuzyn\w*|buggy|wyscig\w*|vehicle|pojazd|roadster|hot ?rod|muscle|rally/,
     title: 'Car',
     colors: [4, 0, 71],
   },
 ];
+const VEHICLES: Kind[] = ['car', 'truck', 'tank', 'excavator', 'crane'];
 const CAR_STYLES: [RegExp, string, string, [number, number, number]?][] = [
   [/bugatti|chiron|veyron/, 'hyper', 'Two-tone hypercar', [1, 272, 71]],
   [/lamborghini|wedge/, 'super', 'Wedge supercar', [25, 0, 72]],
   [/ferrari/, 'super', 'Red supercar', [4, 0, 71]],
-  [/super ?car|hyper ?car|mclaren|porsche|roadster/, 'super', 'Supercar'],
-  [/race|racing|wyścig|wyscig|formula|rally/, 'race', 'Race car', [1, 15, 25]],
-  [/\bsuv\b|jeep|off-?road|teren\w*|rover|4x4/, 'suv', 'Off-road SUV', [288, 0, 19]],
+  [/super ?car|super ?samochod|super ?aut|hyper ?car|mclaren|porsche|roadster|sport\w*|kabriolet/, 'super', 'Supercar'],
+  [/formula|formul[aey]|\bf ?1\b|bolid|open-?wheel/, 'formula', 'Formula car', [4, 15, 0]],
+  [/\brac(?:e|ing|er)\b|wyscig|rally|rajdow/, 'race', 'Race car', [1, 15, 25]],
+  [
+    /\bsuv\w*|g[- ]?klas\w*|g[- ]?(class|wagon)|land ?cruiser|jeep|off-?road|teren\w*|rover|4 ?x ?4|monster truck|buggy/,
+    'suv',
+    'Off-road SUV',
+    [288, 0, 19],
+  ],
   [/pick-?up/, 'pickup', 'Pickup', [320, 0, 71]],
-  [/taxi/, 'sedan', 'Taxi', [14, 0, 15]],
-  [/police|policj\w*/, 'police', 'Police car', [15, 0, 1]],
-  [/muscle|classic|vintage|klasyczn\w*|hot ?rod/, 'classic', 'Classic car', [320, 15, 0]],
-  [/sedan|family|limousine/, 'sedan', 'Sedan', [1, 0, 71]],
+  [/taxi|taksowk/, 'sedan', 'Taxi', [14, 0, 15]],
+  [/police|policj\w*|policyj\w*|radiowoz/, 'police', 'Police car', [15, 0, 1]],
+  [/muscle|mustang|classic|vintage|klasyczn\w*|zabytkow\w*|hot ?rod/, 'classic', 'Classic car', [320, 15, 0]],
+  [/sedan|family|limousine|limuzyn|rodzinn|osobow|miejsk/, 'sedan', 'Sedan', [1, 0, 71]],
 ];
 const TRUCKS: [RegExp, string, string][] = [
   [/dump|wywrotk|tipper/, 'dump', 'Dump truck'],
   [/\bbus\b|autobus/, 'bus', 'Bus'],
-  [/\bvan\b|ambul/, 'van', 'Van'],
-  [/flat ?bed|platform/, 'flatbed', 'Flatbed truck'],
+  [/\bvan\b|ambul|dostawcz|karetk/, 'van', 'Van'],
+  [/flat ?bed|platform|lawet/, 'flatbed', 'Flatbed truck'],
 ];
-const NUM: Record<string, number> = {
-  one: 1,
-  two: 2,
-  three: 3,
-  four: 4,
-  five: 5,
-  six: 6,
-  seven: 7,
-  eight: 8,
-  ten: 10,
-  jedno: 1,
-  dwu: 2,
-  trzy: 3,
-  trzech: 3,
-  cztero: 4,
-  pięcio: 5,
-};
+
+/** kinds whose size can be chosen; the others stand on a chassis or mechanism of one tested size */
+export const SCALABLE: Kind[] = ['house', 'castle', 'skyscraper', 'bridge', 'plane', 'ship', 'armour', 'sculpture'];
+const LENGTH: Kind[] = ['house', 'bridge', 'ship'];
+const FIXED_SIZE =
+  'The size of this kind of model follows from its tested chassis, so it cannot be made longer, smaller or larger. The real size is shown when it is ready.';
 
 /** Reads a request in English or Polish without any network access. */
 export function planOffline(text: string, seed = 1): BuildPlan {
   const t =
     ' ' +
-    text
-      .toLowerCase()
-      .normalize('NFC')
+    fold(text)
       .replace(/[^\p{L}\p{N}\s\-./]/gu, ' ')
       .replace(/\s+/g, ' ') +
     ' ';
@@ -178,6 +182,21 @@ export function planOffline(text: string, seed = 1): BuildPlan {
     const m = r.rx.exec(t);
     if (m && (!best || (m.index < best.i && !(best.r.kind === 'armour' || best.r.kind === 'mech')))) best = { r, i: m.index };
   }
+  // a gearbox named together with a vehicle is a wish for the vehicle, not the subject
+  if (best?.r.kind === 'gearbox' && !/(gear ?box|transmission|bieg\w*) (for|of|from|to|do|dla|z)\b/.test(t)) {
+    const v = RULES.find(r => VEHICLES.includes(r.kind) && r.rx.test(t));
+    if (v) best = { r: v, i: 0 };
+  }
+  // "off-road truck" is a truck, whichever word comes first
+  if (best?.r.kind === 'car' && !/pick-?up|monster/.test(t)) {
+    const v = RULES.find(r => r.kind === 'truck' && r.rx.test(t));
+    if (v) best = { r: v, i: 0 };
+  }
+  // a named real car is a car, whatever its name sounds like; "a garage for a Fiat 126" stays a garage
+  let real = namedVehicle(text);
+  if (real && !best) best = { r: RULES.find(r => r.kind === 'car')!, i: 0 };
+  else if (real?.id === 'cybertruck' && best!.r.kind === 'truck') best = { r: RULES.find(r => r.kind === 'car')!, i: 0 };
+  if (best?.r.kind !== 'car') real = undefined;
   const rule = best?.r ?? RULES.find(r => r.kind === 'house')!;
   let kind = rule.kind;
   let style = rule.style ?? 'standard',
@@ -196,6 +215,10 @@ export function planOffline(text: string, seed = 1): BuildPlan {
     style = s?.[1] ?? 'sedan';
     title = s?.[2] ?? 'Car';
     if (s?.[3]) colors = [...s[3]];
+    if (real) {
+      style = real.style;
+      title = `In the style of the ${real.name}`;
+    }
   }
   if (kind === 'truck') {
     const s = TRUCKS.find(s => s[0].test(t));
@@ -203,13 +226,21 @@ export function planOffline(text: string, seed = 1): BuildPlan {
     title = s?.[2] ?? 'Box truck';
   }
   if (kind === 'house') {
-    style = /modern|nowoczesn/.test(t) ? 'modern' : /garage|garaż/.test(t) ? 'garage' : 'gable';
+    style = /modern|nowoczesn/.test(t)
+      ? 'modern'
+      : /only a garage|sam garaz/.test(t) || (/garage|garaz/.test(t) && !/house|home|villa|\bdom|\bwill[aei]/.test(t))
+        ? 'garage'
+        : 'gable';
     title = style === 'modern' ? 'Modern house' : style === 'garage' ? 'Garage' : 'House';
     if (style === 'modern') colors = [15, 72, 70];
   }
-  if (kind === 'robot' && /arm\b|ramię|ramie/.test(t)) style = 'arm';
-  if (kind === 'ship') style = /sail|żagl|zagl|pirate|pirack/.test(t) ? 'sail' : /war|okręt|okret|battle/.test(t) ? 'war' : 'cargo';
-  if (/bugatti|ferrari|lamborghini|porsche|mclaren|iron ?man|jeep/.test(t))
+  if (kind === 'robot' && /arm\b|ramie/.test(t)) style = 'arm';
+  if (kind === 'ship') style = /sail|zagl|pirate|pirack/.test(t) ? 'sail' : /war|okret|battle/.test(t) ? 'war' : 'cargo';
+  if (
+    /bugatti|chiron|ferrari|lamborghini|porsche|mclaren|mercedes|\bbmw\b|\baudi\b|toyota|\bford\b|mustang|volkswagen|\bvw\b|tesla|fiat|\bopel|skoda|honda|nissan|volvo|iron ?man|jeep/.test(
+      t,
+    )
+  )
     limits.push('The model is an original design inspired by the look you named. It does not copy badges, logos or an official set.');
   const found: [number, number, string][] = [];
   let rest = t;
@@ -237,8 +268,10 @@ export function planOffline(text: string, seed = 1): BuildPlan {
   if (colors[0] === colors[1]) colors[1] = colors[0] === 0 ? 72 : 0;
   let size = 1;
   if (/\b(huge|giant|massive|ogromn\w*|gigant\w*|wielk\w*)\b/.test(t)) size = 1.45;
-  else if (/\b(big|large|duż\w*|duz\w*)\b/.test(t)) size = 1.2;
-  else if (/\b(small|tiny|mini|mał\w*|mal[yaąe]|malutk\w*)\b/.test(t)) size = 0.75;
+  else if (/\b(big|large|duz\w*)\b/.test(t)) size = 1.2;
+  else if (/\b(small|tiny|mini|mal(?:y|a|e|ego|ej|ych|ym|enk\w*|utk\w*)|niewielk\w*)\b/.test(t)) size = 0.75;
+  const asked = size !== 1;
+  if (!SCALABLE.includes(kind)) size = 1;
   if (size !== 1) understood.push(size > 1 ? 'Larger than usual' : 'Smaller than usual');
   const p: BuildPlan = {
     kind,
@@ -253,30 +286,35 @@ export function planOffline(text: string, seed = 1): BuildPlan {
     source: 'offline',
   };
   const fl =
-    /(\d+|one|two|three|four|five|six|seven|eight|ten|jedno|dwu|trzy|cztero|pięcio)[ -]?(floors?|stor(?:e?y|ies|eys)|piętr\w*|pietr\w*|piętrow\w*)/.exec(
+    /(\d+|one|two|three|four|five|six|seven|eight|ten|jedno|dwu|trzy|cztero|piecio)[ -]?(floors?|stor(?:e?y|ies|eys)|pietr\w*|pietrow\w*)/.exec(
       t,
     );
   if (fl) p.floors = Math.max(1, Math.min(30, NUM[fl[1]] ?? +fl[1]));
-  const ln = /(\d+(?:[.,]\d+)?) ?(studs?|cm)( long| wide| długo\w*)?/.exec(t);
-  if (ln) {
-    const v = parseFloat(ln[1].replace(',', '.'));
-    p.length = Math.round(ln[2] === 'cm' ? v / 0.8 : v);
+  const w = readWishes(fold(text));
+  const dims = [w.length, w.width, w.height, w.scale].some(v => v !== undefined);
+  if (w.length && LENGTH.includes(kind)) {
+    p.length = Math.max(4, Math.min(160, w.length));
     understood.push(`Length about ${p.length} studs`);
-  }
+    if (w.width || w.height || w.scale)
+      limits.push('Only the length of this kind of model can be set. Its width and height follow from it.');
+  } else if ((dims || asked) && !SCALABLE.includes(kind)) limits.push(FIXED_SIZE);
+  else if (dims) limits.push('This kind of model can be made smaller or larger, but not to exact dimensions.');
   const has = (rx: RegExp, f: string) => {
     if (rx.test(t)) p.features.push(f);
   };
-  has(/spoiler|wing\b|skrzydł/, 'spoiler');
-  has(/stripe|pas(y|ki)\b/, 'stripe');
+  has(/spoiler|wing\b|skrzydl/, 'spoiler');
+  has(/stripe|\bpas(y|ki|ek|em|kiem|ami|kami)\b/, 'stripe');
   has(/chimney|komin/, 'chimney');
-  has(/garden|ogród|ogrod|tree|drzew/, 'garden');
-  has(/siren|police|policj|ambul/, 'beacon');
+  has(/garden|ogrod|tree|drzew/, 'garden');
+  if (real?.id !== 'syrena') has(/siren|police|policj|policyj|kogut|syren|ambul/, 'beacon');
   has(/off-?road|terenow/, 'offroad');
   has(/fast|szybk|speed/, 'fast');
   has(/strong|torque|siln[ay]|mocn/, 'torque');
   if (p.features.includes('offroad') || p.style === 'suv' || p.style === 'pickup') p.wheels = 'offroad';
-  if (kind === 'car') chooseChassis(p, t);
-  if (/\bfly|lata(ć|c|jący)|flying/.test(t) && ['plane', 'robot', 'mech', 'armour'].includes(kind))
+  if (VEHICLES.includes(kind))
+    runningGear(p, real && !w.drive && (p.style === 'suv' || p.style === 'pickup') ? { ...w, drive: real.drive[0] } : w);
+  if (real) follow(p, real);
+  if (/\bfly|lata(c|jacy)|flying/.test(t) && ['plane', 'robot', 'mech', 'armour'].includes(kind))
     limits.push(
       'It cannot fly. A brick model with this much weight and this motor power does not produce enough lift, so the simulator will not pretend otherwise.',
     );
@@ -284,28 +322,105 @@ export function planOffline(text: string, seed = 1): BuildPlan {
     limits.push('It moves on motor-driven wheels in its feet. Balanced walking on two legs is not simulated.');
   if (kind === 'crane') limits.push('The boom raises and lowers loads directly. Rope winches are not simulated.');
   if (kind === 'tank') limits.push('It runs on driven wheels. Rubber or chain tracks are not simulated.');
-  understood.unshift(`Subject: ${title.toLowerCase()}`);
+  understood.unshift(`Subject: ${real ? title[0].toLowerCase() + title.slice(1) : title.toLowerCase()}`);
   return p;
 }
 
-/** the running gear that suits the car, unless the words say otherwise */
-function chooseChassis(p: BuildPlan, t: string) {
-  const rigid = /solid axle|rigid axle|sztywn\w* (oś|os|osi)|bez zawieszenia|(no|without) suspension/.test(t);
-  const asked =
-    /suspension|zawieszeni\w*|wishbone|wahacz\w*|shock absorber|amortyzator\w*|differential|dyferencja\w*|mechanizm\w* różnicow\w*|4 ?x ?4|\b4wd\b|\bawd\b|four[- ]wheel|all[- ]wheel|cztery koła|czterech kół|napęd\w* na (4|cztery|wszystkie)/.test(
-      t,
-    );
-  if (rigid || !(asked || p.style === 'suv' || p.style === 'pickup')) return;
-  p.features.push('independent');
-  p.wheels = 'offroad';
-  if (/rear[- ]wheel drive|\brwd\b|napęd\w* na (tył|tyl|tylne)|tylnonapęd\w*/.test(t)) p.features.push('rwd');
-  else if (/front[- ]wheel drive|\bfwd\b|napęd\w* na (przód|przod|przednie)|przednionapęd\w*/.test(t)) p.features.push('fwd');
+/**
+ * Chooses the running gear a vehicle gets, says which of the wishes it fulfils, and which it cannot and what it does instead.
+ * Everything named here is built and tested: see technic.ts for the wishbone chassis and generators.ts for the simple ones.
+ */
+function runningGear(p: BuildPlan, w: Wishes) {
+  const say = (s: string) => void p.understood.push(s),
+    no = (s: string) => void p.limits.push(s);
+  const sprung = w.suspension && w.suspension !== 'none';
+  if (p.kind === 'car' || p.kind === 'truck') {
+    const rough = p.style === 'suv' || p.style === 'pickup' || (p.kind === 'truck' && p.features.includes('offroad'));
+    const trail = w.suspension !== 'none' && (sprung || w.drive === 'all' || w.drive === 'front' || w.differential || rough);
+    if (trail) {
+      p.features.push('independent');
+      p.wheels = 'offroad';
+      if (w.drive === 'rear') p.features.push('rwd');
+      else if (w.drive === 'front') p.features.push('fwd');
+      if (w.spring) p.features.push(w.spring);
+      say(
+        w.drive === 'rear'
+          ? 'Drive: rear wheels, through a differential'
+          : w.drive === 'front'
+            ? 'Drive: front wheels, through a differential'
+            : 'Drive: all four wheels, with a differential on each axle',
+      );
+      say('Suspension: every wheel on its own double wishbones with two shock absorbers');
+      if (w.spring) say(w.spring === 'soft' ? 'Soft shock absorbers' : 'Hard shock absorbers');
+      if (w.motor) say('Motor: one large motor, geared down 4.2:1 to the wheels');
+      if (w.suspension === 'strut')
+        no('MacPherson struts are not among the tested assemblies. This model gets double wishbones, so each wheel moves on its own.');
+      if (w.suspension === 'multilink')
+        no('Multi-link suspension is not among the tested assemblies. This model gets double wishbones, so each wheel moves on its own.');
+      if (w.suspension === 'solid')
+        no('Solid axles are not among the tested assemblies. This model gets double wishbones, so each wheel moves on its own.');
+    } else {
+      if (w.drive === 'rear') say('Drive: rear wheels, one motor each');
+      if (w.motor) say('Motors: one for each rear wheel');
+      if (w.suspension === 'none') say('No suspension: the wheels are mounted straight to the frame');
+      if (w.drive === 'all' || w.drive === 'front') no('Without suspension only the rear wheels are driven, each by its own motor.');
+    }
+    if (w.motors && w.motors > (trail ? 1 : 2))
+      no(
+        trail
+          ? `You asked for ${w.motors} motors. The tested chassis uses one motor for driving and a servo for steering.`
+          : `You asked for ${w.motors} motors. The tested chassis uses two motors for driving and a servo for steering.`,
+      );
+  } else {
+    if (sprung) no('This kind of model is built without suspension. A car or a truck can have one.');
+    if (w.drive === 'rear' || w.drive === 'front') no('This kind of model is driven on both sides, so that it can turn on the spot.');
+  }
+  if ((p.kind === 'car' || p.kind === 'truck') && w.steer) {
+    say('Steering: front wheels, turned by a servo motor');
+    if (w.steer !== 'front') no('Only the front wheels steer. Steered rear wheels are not among the tested assemblies.');
+  }
+  if (w.gearbox) no('Vehicles have one fixed gear. A gearbox to shift is available as a separate model: ask for a two-speed gearbox.');
+  if (w.pistons) no('An engine with moving pistons is not built in. An electric motor drives the model.');
+  if (w.opening) no('Doors and bonnets of generated models do not open. You can add hinges in the editor.');
+  if (w.lights) no('Lights are clear and coloured parts. They do not shine.');
+  if (w.winch) no('A winch is not built in.');
+  if (w.trailer) no('A trailer is not built in.');
+  if (w.pneumatic) no('Pneumatic cylinders are not built in, and air pressure is not simulated.');
 }
 
+/** gives a car the proportions of a real one and says what follows the original and what does not */
+function follow(p: BuildPlan, v: Vehicle) {
+  const high = p.features.includes('independent');
+  const c = compare(v, high);
+  const n = (x: number) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
+  p.real = { id: v.id, name: v.name, scale: Math.round(c.scale * 10) / 10 };
+  p.body = bodyFor(v, high);
+  p.understood.push(
+    `Proportions of the ${v.name}: wheelbase ${v.wheelbase} mm, length ${mid(v.length)} mm, height ${mid(v.height)} mm, at a scale of 1:${n(p.real.scale)}`,
+  );
+  const wide = `The tested chassis decides the width: ${n(c.model.width)} cm instead of ${n(c.real.width)} cm at this scale.`;
+  p.limits.push(wide);
+  if (c.model.height > c.real.height * 1.06)
+    p.limits.push(
+      `The model is higher than the original at this scale, ${n(c.model.height)} cm instead of ${n(c.real.height)} cm, because of the wheels and the mechanics.`,
+    );
+  if (!high && !v.drive.includes('rear'))
+    p.limits.push(
+      v.drive[0] === 'all'
+        ? 'The real one drives all four wheels. This model drives the rear wheels; ask for four-wheel drive to get a higher chassis that drives all of them.'
+        : 'The real one drives the front wheels. This model drives the rear wheels; ask for front-wheel drive to get a higher chassis that drives them.',
+    );
+}
+const REAL_LINE = /^Proportions of the /,
+  REAL_LIMIT = /^(The tested chassis decides the width|The model is higher than the original|The real one drives)/;
+
+const GEAR_WISHES: (keyof Wishes)[] = ['drive', 'suspension', 'spring', 'differential'];
+const GEAR_FEATURES = ['independent', 'rwd', 'fwd', 'soft', 'hard'];
+const GEAR_LINE = /^(Drive:|Suspension:|Soft shock|Hard shock|Motors?:|No suspension|Steering:)/;
 /** Applies a follow-up request such as "make it blue" or "two more floors" to an existing plan. */
 export function modifyPlan(old: BuildPlan, text: string): { plan: BuildPlan; changes: string[] } {
   const n = planOffline(text, old.seed);
-  const t = text.toLowerCase();
+  const t = fold(text);
   const p: BuildPlan = structuredClone(old);
   const changes: string[] = [];
   const cols = n.understood.find(u => u.startsWith('Colours'));
@@ -315,17 +430,20 @@ export function modifyPlan(old: BuildPlan, text: string): { plan: BuildPlan; cha
     if (p.colors.second === p.colors.main) p.colors.second = p.colors.main === 0 ? 72 : 0;
     changes.push(cols);
   }
-  if (/bigger|larger|większ|wieksz|longer|dłuż|dluz/.test(t)) {
+  const resize = /bigger|larger|wieksz|longer|dluz|smaller|mniejsz|shorter|krot/.test(t) || n.size !== 1;
+  if (resize && !SCALABLE.includes(old.kind)) {
+    if (!p.limits.includes(FIXED_SIZE)) p.limits.push(FIXED_SIZE);
+  } else if (/bigger|larger|wieksz|longer|dluz/.test(t)) {
     p.size = Math.min(1.8, p.size * 1.2);
     changes.push('Larger');
-  } else if (/smaller|mniejsz|shorter|krót|krot/.test(t)) {
+  } else if (/smaller|mniejsz|shorter|krot/.test(t)) {
     p.size = Math.max(0.6, p.size / 1.2);
     changes.push('Smaller');
   } else if (n.size !== 1) {
     p.size = n.size;
     changes.push('New size');
   }
-  const more = /(\d+|one|two|three|jedno|dwa|trzy)? ?more floors?|kolejne pięt|higher|taller|wyższ|wyzsz/.exec(t);
+  const more = /(\d+|one|two|three|jedno|dwa|trzy)? ?more floors?|kolejne piet|higher|taller|wyzsz/.exec(t);
   if (n.floors) {
     p.floors = n.floors;
     changes.push(`${n.floors} floors`);
@@ -333,12 +451,38 @@ export function modifyPlan(old: BuildPlan, text: string): { plan: BuildPlan; cha
     p.floors = (p.floors ?? 2) + (NUM[more[1]] ?? (+more[1] || 1));
     changes.push(`${p.floors} floors`);
   }
-  if (n.length) {
+  if (n.length && LENGTH.includes(old.kind)) {
     p.length = n.length;
     changes.push(`${n.length} studs long`);
   }
-  for (const f of n.features)
-    if (/(no|without|remove|bez|usuń|usun) /.test(t)) {
+  const w = readWishes(t);
+  if ((old.kind === 'car' || old.kind === 'truck') && GEAR_WISHES.some(k => w[k] !== undefined)) {
+    // the running gear as it is, with the new wishes on top
+    const had = (f: string) => old.features.includes(f);
+    const now: Wishes = had('independent')
+      ? {
+          suspension: 'independent',
+          drive: had('rwd') ? 'rear' : had('fwd') ? 'front' : 'all',
+          ...(had('soft') ? { spring: 'soft' } : had('hard') ? { spring: 'hard' } : {}),
+        }
+      : {};
+    const q: BuildPlan = { ...p, features: p.features.filter(f => !GEAR_FEATURES.includes(f)), understood: [], limits: [] };
+    runningGear(q, { ...now, ...w });
+    p.features = q.features;
+    if (q.features.includes('independent')) p.wheels = 'offroad';
+    p.understood = p.understood.filter(u => !GEAR_LINE.test(u));
+    p.limits = [...new Set([...p.limits, ...q.limits])];
+    const v = p.real && vehicle(p.real.id);
+    if (v) {
+      p.understood = p.understood.filter(u => !REAL_LINE.test(u));
+      p.limits = p.limits.filter(u => !REAL_LIMIT.test(u));
+      follow(p, v);
+    }
+    if ([...q.features].sort().join() !== [...old.features].sort().join()) changes.push(...q.understood);
+    else p.understood.push(...q.understood);
+  }
+  for (const f of n.features.filter(f => !GEAR_FEATURES.includes(f)))
+    if (/(no|without|remove|bez|usun) /.test(t)) {
       if (p.features.includes(f)) {
         p.features = p.features.filter(x => x !== f);
         changes.push('Without ' + f);
@@ -347,11 +491,11 @@ export function modifyPlan(old: BuildPlan, text: string): { plan: BuildPlan; cha
       p.features.push(f);
       changes.push('With ' + f);
     }
-  if (n.wheels && n.wheels !== p.wheels) {
+  if (n.wheels && n.wheels !== p.wheels && !p.features.includes('independent')) {
     p.wheels = n.wheels;
     changes.push('Off-road wheels');
   }
-  if (/another|different|variation|inny|inną|wariant/.test(t)) {
+  if (/another|different|variation|inny|inna|wariant/.test(t)) {
     p.seed = old.seed + 1;
     changes.push('New variation');
   }
@@ -371,9 +515,17 @@ export function modifyPlan(old: BuildPlan, text: string): { plan: BuildPlan; cha
   ) {
     p.style = n.style;
     p.title = n.title;
+    p.real = n.real;
+    p.body = n.body;
+    p.understood = p.understood.filter(u => !REAL_LINE.test(u));
+    p.limits = p.limits.filter(u => !REAL_LIMIT.test(u));
+    if (n.real) {
+      p.understood.push(...n.understood.filter(u => REAL_LINE.test(u)));
+      p.limits.push(...n.limits.filter(u => REAL_LIMIT.test(u)));
+    }
     changes.push('Style: ' + n.title.toLowerCase());
   }
-  p.understood = [...old.understood.filter(u => !(cols && u.startsWith('Colours'))), ...changes];
+  p.understood = [...p.understood.filter(u => !(cols && u.startsWith('Colours'))), ...changes];
   return { plan: p, changes };
 }
 
@@ -391,7 +543,7 @@ export const PLAN_SCHEMA = {
     style: {
       type: 'string',
       description:
-        'car: super, hyper, race, sedan, suv, pickup, police, classic. truck: box, dump, bus, van, flatbed. house: gable, modern, garage. ship: cargo, sail, war. Otherwise standard.',
+        'car: super, hyper, race, formula, sedan, suv, pickup, police, classic. truck: box, dump, bus, van, flatbed. house: gable, modern, garage. ship: cargo, sail, war. Otherwise standard.',
     },
     colors: {
       type: 'object',
@@ -402,10 +554,23 @@ export const PLAN_SCHEMA = {
     size: { type: 'number', description: '1 is normal, allowed 0.6 to 1.8' },
     floors: { type: 'integer' },
     length: { type: 'integer', description: 'studs' },
+    vehicle: {
+      type: 'string',
+      enum: REAL.map(v => v.id),
+      description:
+        'Only for a car, when the request names one of these real vehicles: ' +
+        REAL.map(v => `${v.id} = ${v.name}`).join(', ') +
+        '. Its published dimensions are then used for the body. Never state dimensions of a real vehicle yourself.',
+    },
     wheels: { type: 'string', enum: ['small', 'street', 'offroad'] },
     features: {
       type: 'array',
-      items: { type: 'string', enum: ['spoiler', 'stripe', 'chimney', 'garden', 'beacon', 'offroad', 'fast', 'torque'] },
+      items: {
+        type: 'string',
+        enum: ['spoiler', 'stripe', 'chimney', 'garden', 'beacon', 'offroad', 'fast', 'torque', 'independent', 'rwd', 'fwd', 'soft'],
+      },
+      description:
+        'independent: car or truck on double wishbones with shock absorbers, differentials and four-wheel drive; with rwd or fwd only that axle is driven; soft gives softer shock absorbers. Without independent a car has no suspension and one motor for each rear wheel.',
     },
     shapes: {
       type: 'array',
@@ -462,6 +627,13 @@ export function checkPlan(j: any, colourOk: (c: number) => boolean, seed = 1): B
   if (j.floors !== undefined) p.floors = Math.round(clamp(j.floors, 1, 30, 2));
   if (j.length !== undefined) p.length = Math.round(clamp(j.length, 4, 120, 24));
   if (['small', 'street', 'offroad'].includes(j.wheels)) p.wheels = j.wheels;
+  const v = j.kind === 'car' && typeof j.vehicle === 'string' ? vehicle(j.vehicle) : undefined;
+  if (v) {
+    p.style = v.style;
+    if ((v.style === 'suv' || v.style === 'pickup') && !p.features.includes('independent')) p.features.push('independent');
+    if (p.features.includes('independent')) p.wheels = 'offroad';
+    follow(p, v);
+  }
   if (j.kind === 'sculpture') {
     p.shapes = (Array.isArray(j.shapes) ? j.shapes : []).slice(0, 400).flatMap((s: any) => {
       const at = v3(s?.at),

@@ -89,6 +89,21 @@ export function ratioFrom(t: Train, motorHinge: number): Map<number, number> {
   t.hinges.forEach((h, i) => out.set(h, t.N[i].reduce((q, v, k) => q + v * row[k], 0) / s));
   return out;
 }
+/**
+ * Speed of each hinge per unit speed of a motor hinge while the machine runs straight ahead: a differential leaves open how the
+ * wheels share the rotation, and on a level road they turn alike. That is the motion with the smallest sum of squared speeds.
+ */
+export function evenRates(t: Train, motorHinge: number): Map<number, number> {
+  if (t.dof < 2) return ratioFrom(t, motorHinge);
+  const row = t.N[t.hinges.indexOf(motorHinge)];
+  const G = row.map((_, a) => row.map((_, b) => t.N.reduce((s, r) => s + r[a] * r[b], 0)));
+  const x = solveSmall(G, row);
+  const s = row.reduce((q, v, k) => q + v * x[k], 0);
+  const out = new Map<number, number>();
+  if (Math.abs(s) < 1e-12) return out;
+  t.hinges.forEach((h, i) => out.set(h, t.N[i].reduce((q, v, k) => q + v * x[k], 0) / s));
+  return out;
+}
 export function solveSmall(A: number[][], b: number[]): number[] {
   const n = b.length;
   const M = A.map((r, i) => [...r, b[i]]);

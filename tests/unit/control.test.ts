@@ -1,10 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { combine, fromKeys, fromPad, keymap, mix, motorValue, rebind, suggestControls } from '../../src/core/control/control.ts';
+import {
+  channelsOf,
+  combine,
+  fromKeys,
+  fromPad,
+  keymap,
+  mix,
+  motorValue,
+  rebind,
+  suggestControls,
+} from '../../src/core/control/control.ts';
 describe('control channels', () => {
   it('mixes channels for tracked vehicles', () => {
     expect(mix('drive+turn', { drive: 0.5, turn: 0.25 })).toBe(0.75);
     expect(mix('drive-turn', { drive: 0.5, turn: 0.25 })).toBe(0.25);
     expect(mix('drive+turn', { drive: 1, turn: 1 })).toBe(1);
+    expect(mix('0.5*drive-0.75*turn', { drive: 1, turn: 1 })).toBe(-0.25);
+    expect(mix('0.5*drive+0.75*turn', { drive: 1, turn: 1 })).toBe(1);
+    expect(channelsOf('0.5*drive-0.75*turn')).toEqual(['drive', 'turn']);
     expect(mix('', { drive: 1 })).toBe(0);
     expect(mix(undefined, {})).toBe(0);
   });

@@ -1,6 +1,7 @@
 /** Project documents and the store that keeps them safe: validated loading, atomic saving, history. */
 import type { ModelData } from '../model/model.ts';
 import type { LabReport } from '../lab/lab.ts';
+import type { Need } from '../manager/needs.ts';
 export const FORMAT = 'brick-universe-project';
 export interface ProjectMeta {
   id: string;
@@ -38,6 +39,7 @@ export interface Project {
     used?: string[];
     actions?: { label: string; tool: string; input: Record<string, unknown> }[];
   }[];
+  /** what the model has to meet, as its owner said it */ needs?: Need[];
   custom?: unknown[];
   /** latest test lab reports, newest first */ lab?: LabEntry[];
 }

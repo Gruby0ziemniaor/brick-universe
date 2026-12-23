@@ -65,4 +65,5 @@ export class CoreClient {
 }
 export const builder = new CoreClient(),
   checker = new CoreClient(),
-  strength = new CoreClient();
+  strength = new CoreClient(),
+  adviser = new CoreClient();
