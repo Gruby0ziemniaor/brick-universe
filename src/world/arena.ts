@@ -3,13 +3,15 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { Engine } from '../render/engine.ts';
 import { BrickLayer, mat4, TO_WORLD } from '../render/bricks.ts';
-import { initPhysics, Simulation, qrot, type Body, type Construct, type Quat } from '../core/sim/simulation.ts';
+import { initPhysics, LDU, Simulation, qrot, type Body, type Construct, type Link, type Quat } from '../core/sim/simulation.ts';
+import { partOf } from '../core/sim/assemble.ts';
+import { piecesOf, tieShape } from '../core/sim/ties.ts';
 import { findConnections, type Connection, type Placed } from '../core/connect/connect.ts';
 import type { Brick, ControlBinding } from '../core/model/model.ts';
 import type { PartDef, PartsLibrary } from '../core/parts/library.ts';
 import { motorValue } from '../core/control/control.ts';
 import { modelBounds } from '../core/model/model.ts';
-import type { V3 } from '../core/math.ts';
+import type { Mat, V3 } from '../core/math.ts';
 
 export interface LooseBody {
   rb: RAPIER.RigidBody;
@@ -130,16 +132,27 @@ export class Arena {
     this.construct = k;
     this.controls = controls;
     const col = new Map(bricks.map(b => [b.id, b.color]));
-    for (const q of ps) this.layer.set(q.id, q.def, col.get(q.id)!, [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]);
+    this.stock(k, col);
     this.size = Math.hypot(bb[3] - bb[0], bb[4] - bb[1], bb[5] - bb[2]) * 0.04;
     this.asleep = new WeakSet();
     this.sync(true);
     this.snapCamera();
   }
+  /** gives every part that is drawn, and every moving piece of one, its place in the picture */
+  private stock(k: Construct, col: Map<number, number>) {
+    const real = new Map(k.parts.map(p => [p.id, p]));
+    const all = [
+      ...k.mech.islands.flatMap(i => i.parts),
+      ...k.mech.springs.map(s => real.get(s.part)!), // held at both ends, so in no island
+    ];
+    for (const p of all)
+      for (const q of piecesOf(p))
+        this.layer.set(q.id, q.def, q.color === 16 ? col.get(partOf(p.id))! : q.color, [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]);
+  }
   /** draw a further construction */
   join(k: Construct, bricks: Pick<Brick, 'id' | 'color'>[], offset: number) {
     const col = new Map(bricks.map(b => [b.id + offset, b.color]));
-    for (const q of k.parts) this.layer.set(q.id, q.def, col.get(q.id)!, [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]);
+    this.stock(k, col);
     this.more.push(k);
     this.sync(true);
   }
@@ -180,14 +193,15 @@ export class Arena {
     let l = this.locals.get(b);
     if (!l) {
       T1.makeTranslation(-b.com[0], -b.com[1], -b.com[2]).multiply(TO_WORLD);
-      l = b.parts.map(p => ({ id: p.id, m: new THREE.Matrix4().multiplyMatrices(T1, mat4(p.m, T2)) }));
+      l = b.parts.flatMap(piecesOf).map(p => ({ id: p.id, m: new THREE.Matrix4().multiplyMatrices(T1, mat4(p.m, T2)) }));
       this.locals.set(b, l);
     }
     return l;
   }
   sync(all = false) {
     if (!this.construct) return;
-    for (const c of [this.construct, ...this.more])
+    for (const c of [this.construct, ...this.more]) {
+      const moved = new Set<Body>();
       for (const b of c.bodies) {
         const zz = b.rb.isSleeping();
         if (zz && this.asleep.has(b) && !all) continue;
@@ -196,18 +210,50 @@ export class Arena {
         const t = b.rb.translation(),
           q = b.rb.rotation();
         this.draw(b, P.set(t.x, t.y, t.z), Q.set(q.x, q.y, q.z, q.w), i => b.shafts[i].angle);
+        moved.add(b);
       }
+      for (const l of c.links)
+        if (moved.has(l.a) || moved.has(l.b)) {
+          const t = l.a.rb.translation(),
+            q = l.a.rb.rotation();
+          this.place(l.a, P.set(t.x, t.y, t.z), Q.set(q.x, q.y, q.z, q.w), this.sim.linkShape(l));
+        }
+    }
+  }
+  /** put pieces, given in the frame the model was built in, where this body has taken them */
+  private place(b: Body, t: THREE.Vector3, q: THREE.Quaternion, l: { id: number; m: Mat }[]) {
+    T1.makeTranslation(-b.com[0], -b.com[1], -b.com[2]).multiply(TO_WORLD);
+    B.compose(t, q, ONE).multiply(T1);
+    for (const p of l) this.layer.setWorld(p.id, S.multiplyMatrices(B, mat4(p.m, T2)));
+  }
+  /** a link in a recording: both of its bodies are given */
+  drawLink(l: Link, a: { p: THREE.Vector3; q: THREE.Quaternion }, b: { p: THREE.Vector3; q: THREE.Quaternion }, angle: number) {
+    // the second end as the first body sees it, back in the frame of the model
+    const far = new THREE.Vector3(l.t.pb[0] * LDU - l.b.com[0], -l.t.pb[1] * LDU - l.b.com[1], -l.t.pb[2] * LDU - l.b.com[2])
+      .applyQuaternion(b.q)
+      .add(b.p)
+      .sub(a.p)
+      .applyQuaternion(a.q.clone().invert());
+    const at: V3 = [(far.x + l.a.com[0]) / LDU, -(far.y + l.a.com[1]) / LDU, -(far.z + l.a.com[2]) / LDU];
+    this.place(l.a, a.p, a.q, tieShape(l.t, at, angle));
   }
   /** put the parts of one body where the body is */
   draw(b: Body, t: THREE.Vector3, q: THREE.Quaternion, angle: (shaft: number) => number) {
     B.compose(t, q, ONE);
     for (const l of this.localOf(b)) this.layer.setWorld(l.id, S.multiplyMatrices(B, l.m));
+    const turned: THREE.Matrix4[] = [];
     b.shafts.forEach((s, i) => {
-      T1.makeTranslation(s.p[0], s.p[1], s.p[2]);
-      T1.multiply(T2.makeRotationAxis(A.set(s.axis[0], s.axis[1], s.axis[2]), angle(i)))
-        .multiply(T2.makeTranslation(-s.p[0], -s.p[1], -s.p[2]))
-        .multiply(T2.makeTranslation(-b.com[0], -b.com[1], -b.com[2]));
-      T1.premultiply(B).multiply(TO_WORLD);
+      // rotation about its own line in the frame of the body, then whatever the shaft it sits on does
+      const R = new THREE.Matrix4()
+        .makeTranslation(s.p[0], s.p[1], s.p[2])
+        .multiply(T2.makeRotationAxis(A.set(s.axis[0], s.axis[1], s.axis[2]), angle(i)))
+        .multiply(T2.makeTranslation(-s.p[0], -s.p[1], -s.p[2]));
+      if (s.on >= 0) R.premultiply(turned[s.on]);
+      turned.push(R);
+      T1.copy(R)
+        .multiply(T2.makeTranslation(-b.com[0], -b.com[1], -b.com[2]))
+        .premultiply(B)
+        .multiply(TO_WORLD);
       for (const p of s.parts) this.layer.setWorld(p.id, S.multiplyMatrices(T1, mat4(p.m, T2)));
     });
   }

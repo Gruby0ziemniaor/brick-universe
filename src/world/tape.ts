@@ -1,14 +1,15 @@
 /** Records a laboratory test while it is computed and shows it again at any speed. The pictures are the computed positions. */
 import * as THREE from 'three';
 import type { Arena, Whereabouts } from './arena.ts';
-import type { Body } from '../core/sim/simulation.ts';
+import type { Body, Link } from '../core/sim/simulation.ts';
 import type { Surface } from '../core/lab/water.ts';
 import type { LabRun } from '../core/lab/lab.ts';
 
 export interface Frame {
   t: number;
   /** the bodies as they were put together at that moment, one list per construction */ sets: Body[][];
-  /** place and rotation of every body, then the angles of its shafts */ data: Float32Array;
+  /** shock absorbers and drive shafts between them */ links: Link[][];
+  /** place and rotation of every body, then the angles of its shafts; the angles of the links come last */ data: Float32Array;
   /** place and rotation of everything in the rig that can move */ props: Float32Array;
   water: Surface | null;
   at: Whereabouts;
@@ -39,7 +40,8 @@ export class Tape {
     if (t < this.next || !arena.construct) return;
     this.next = t + (run.action ? 1 / 120 : 1 / 50) * this.thin;
     const sets = [run.c, ...run.others].map(c => c.bodies);
-    let n = 0;
+    const links = [run.c, ...run.others].map(c => c.links);
+    let n = links.reduce((s, l) => s + l.length, 0);
     for (const s of sets) for (const b of s) n += 7 + b.shafts.length;
     const data = new Float32Array(n);
     let o = 0;
@@ -51,6 +53,7 @@ export class Tape {
         o += 7;
         for (const k of b.shafts) data[o++] = k.angle;
       }
+    for (const l of links) for (const k of l) data[o++] = k.angle;
     const free = run.props.filter(p => p.mass || p.moving);
     const props = new Float32Array(free.length * 7);
     free.forEach((f, i) => {
@@ -66,6 +69,7 @@ export class Tape {
     this.frames.push({
       t,
       sets,
+      links,
       data,
       props,
       water: water ?? this.frames.at(-1)?.water ?? null,
@@ -118,15 +122,23 @@ export class Tape {
       }
     };
     let o = 0;
+    const where = new Map<Body, { p: THREE.Vector3; q: THREE.Quaternion }>();
     for (const s of f.sets)
       for (const b of s) {
         mix(f.data, g.data, o, same ? k : 0);
+        where.set(b, { p: P.clone(), q: Q.clone() });
         const a = o + 7;
         arena.draw(b, P, Q, n => {
           const x = f.data[a + n];
           return same ? x + (g.data[a + n] - x) * k : x;
         });
         o += 7 + b.shafts.length;
+      }
+    for (const s of f.links)
+      for (const l of s) {
+        const x = f.data[o];
+        arena.drawLink(l, where.get(l.a)!, where.get(l.b)!, same ? x + (g.data[o] - x) * k : x);
+        o++;
       }
     for (let n = 0; n * 7 < f.props.length; n++) {
       mix(f.props, g.props, n * 7, g.props.length === f.props.length ? k : 0);

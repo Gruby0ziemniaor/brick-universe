@@ -110,7 +110,7 @@ export function motorReports(ps: Placed[], m: Mechanism): MotorReport[] {
           const H = m.hinges[h];
           const a = m.islands[H.a].parts,
             b = m.islands[H.b].parts;
-          outputs.push({ ratio: r, parts: (a.length < b.length ? a : b).map(p => p.id) });
+          outputs.push({ ratio: r, parts: (a.length < b.length ? a : b).map(p => p.id).filter(i => i >= 0) });
         }
       out.push({ brick, name: byId.get(brick)!.def.name, locked: t.locked, outputs });
     }
@@ -129,7 +129,10 @@ export function analyse(
   o.progress?.(0.6, 'Working out what moves');
   const m = assemble(ps, conns);
   const pieces = m.components
-    .map(l => l.flatMap(i => m.islands[i].parts.map(p => p.id)))
+    .map(l => [
+      ...l.flatMap(i => m.islands[i].parts.flatMap(p => (p.id < 0 ? [] : [p.id]))),
+      ...m.springs.filter(s => l.includes(s.a)).map(s => s.part),
+    ])
     .sort((a, b) => b.length - a.length)
     .map(ids => ({ parts: ids.length, ids }));
   const box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];

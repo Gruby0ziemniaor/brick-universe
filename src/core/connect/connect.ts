@@ -12,7 +12,7 @@ export interface Placed {
   def: PartDef;
   m: Mat;
 }
-export type JointKind = 'stud' | 'pin' | 'axle' | 'axleFree' | 'motor' | 'bar' | 'clip' | 'finger' | 'ball' | 'other';
+export type JointKind = 'stud' | 'pin' | 'axle' | 'axleFree' | 'motor' | 'bar' | 'clip' | 'finger' | 'ball' | 'cv' | 'other';
 export interface Connection {
   /** a holds the male connector, b the female one */
   a: number;
@@ -94,7 +94,20 @@ export function match(A: WorldConnector, B: WorldConnector, defA: PartDef, defB:
   if ((m.grp || f.grp) && m.grp !== f.grp) return null;
   if (m.k === 's' && f.k === 's') {
     if (Math.abs(m.r! - f.r!) > 0.8 || norm(sub(A.p, B.p)) > 0.8) return null;
-    return { a: A.owner, b: B.owner, ca: A.ci, cb: B.ci, kind: 'ball', p: A.p, axis: A.a, len: m.r!, dof: 'ball', friction: true };
+    // the ball of a drive shaft hands on rotation, and it may slide a little in its cup
+    const cv = m.grp === 'cv';
+    return {
+      a: A.owner,
+      b: B.owner,
+      ca: A.ci,
+      cb: B.ci,
+      kind: cv ? 'cv' : 'ball',
+      p: A.p,
+      axis: A.a,
+      len: m.r!,
+      dof: 'ball',
+      friction: !cv,
+    };
   }
   const d = dot(A.a, B.a);
   if (Math.abs(d) < ANG) return null;
@@ -116,6 +129,12 @@ export function match(A: WorldConnector, B: WorldConnector, defA: PartDef, defB:
     p: [A.p[0] + A.a[0] * mid, A.p[1] + A.a[1] * mid, A.p[2] + A.a[2] * mid],
   });
   if (m.k === 'c' && f.k === 'c') {
+    if (defA.role.differential && defB.role.gear?.cone && m.s![0][1] <= 4.4 && f.s!.some(s => s[0] === 'A')) {
+      // the small gears of a differential turn on round pins inside its housing
+      const lo = Math.max(0, same ? off : off - f.len),
+        hi = Math.min(m.len, same ? off + f.len : off);
+      return hi - lo >= 5 ? mk('axleFree', 'hinge', hi - lo, (lo + hi) / 2, false) : null;
+    }
     const e = engagement(m, f, off, same);
     if (e.blocked || e.len < 0.9) return null;
     if (e.shape === 'AA') {

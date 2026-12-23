@@ -3,7 +3,8 @@
  * ball joints and springs, plus the gear meshes that couple the hinges.
  */
 import type { Connection, Placed } from '../connect/connect.ts';
-import { add, cross, dot, mulS, norm, sub, unit, xd, xf, aabb, type V3 } from '../math.ts';
+import type { PartDef } from '../parts/library.ts';
+import { add, cross, dot, mul, mulS, norm, sub, unit, xd, xf, aabb, type Mat, type V3 } from '../math.ts';
 
 export interface Island {
   id: number;
@@ -37,6 +38,20 @@ export interface Spring {
   k: number;
   c: number;
   rest: number;
+  /** length at which the piston is pressed in as far as it goes */
+  least: number;
+}
+/** A drive shaft that hangs between two universal or CV joints, or a link between two balls, and nowhere else: it follows the two points it joins. */
+export interface Strut {
+  island: number;
+  /** the islands that carry the shafts at its two ends, and the centres of the joints */
+  a: number;
+  b: number;
+  pa: V3;
+  pb: V3;
+  /** its rotation about the line from pa to pb, as a sum of hinge rates */
+  terms: [hinge: number, coef: number][];
+  /** it cannot get longer or shorter: the link between two balls */ rod?: true;
 }
 /** Sum of coef * hinge rate = 0 */
 export interface GearMesh {
@@ -54,7 +69,12 @@ export interface Mechanism {
   hinges: Hinge[];
   balls: BallJoint[];
   springs: Spring[];
+  struts: Strut[];
   meshes: GearMesh[];
+  /** more equations of the kind sum of coef * hinge rate = 0: shafts that are joined at an angle */
+  couplings: [hinge: number, coef: number][][];
+  /** and three or more bodies that turn on one line */
+  loops: [hinge: number, coef: number][][];
   /** gears that touch but share no carrier, so the mesh cannot be resolved */
   unresolved: [number, number][];
   /** independently floating groups of islands */
@@ -272,12 +292,75 @@ export function gearAxis(p: Placed): { c: V3; a: V3; half: number } {
 }
 const mid = (c: { p: V3; a: V3; len: number }): V3 => add(c.p, mulS(c.a, c.len / 2));
 
-export function assemble(ps: Placed[], conns: Connection[]): Mechanism {
+const halves = new WeakMap<PartDef, { def: PartDef; m: Mat }[]>();
+/** the two forks and the cross of a universal joint as parts of their own, with the mass of the whole shared out among them */
+function halvesOf(d: PartDef): { def: PartDef; m: Mat }[] {
+  let h = halves.get(d);
+  if (!h) {
+    const sum = d.pieces!.reduce((s, p) => s + p.def.mass, 0);
+    const at = (p: { def: PartDef; m: Mat }) => xf(p.m, mulS(add(p.def.bb.slice(0, 3) as V3, p.def.bb.slice(3) as V3), 0.5))[2];
+    h = d
+      .pieces!.map(p => ({ def: { ...p.def, mass: (p.def.mass * d.mass) / sum, role: { cardan: true as const } }, m: p.m }))
+      .sort((a, b) => at(b) - at(a)); // fork on the +z side, cross, fork on the -z side
+    halves.set(d, h);
+  }
+  return h;
+}
+/** pieces of a part that moves in itself get numbers below zero, so that they never meet those of real parts */
+export const pieceId = (part: number, k: number) => -(part * 8 + k);
+export const partOf = (id: number) => (id < 0 ? Math.floor(-id / 8) : id);
+
+/** Universal joints come as one part, but their two forks turn with different shafts. */
+function openJoints(ps: Placed[], conns: Connection[]) {
+  const joints: { a: number; b: number; p: V3; axis: V3 }[] = [];
+  const far = new Map<number, number>();
+  if (!ps.some(p => p.def.role.cardan && p.def.pieces)) return { ps, conns, joints };
+  const by = new Map(ps.map(p => [p.id, p]));
+  const out = ps.flatMap(p => {
+    if (!p.def.role.cardan || !p.def.pieces) return [p];
+    const [f, x, g] = halvesOf(p.def).map((h, k) => ({ id: k ? pieceId(p.id, k) : p.id, def: h.def, m: mul(p.m, h.m) }));
+    joints.push({ a: f.id, b: g.id, p: xf(p.m, [0, 0, 0]), axis: xd(p.m, [0, 0, 1]) });
+    far.set(p.id, g.id);
+    return [f, x, g];
+  });
+  const end = (id: number, ci: number) => {
+    const c = far.has(id) ? by.get(id)!.def.con[ci] : null;
+    return c && c.p[2] + (c.a[2] * c.len) / 2 < 0 ? far.get(id)! : id;
+  };
+  return {
+    ps: out,
+    joints,
+    conns: conns.map(c => (far.has(c.a) || far.has(c.b) ? { ...c, a: end(c.a, c.ca), b: end(c.b, c.cb) } : c)),
+  };
+}
+/** the two eyes of a shock absorber that is held at both ends */
+function eyes(p: Placed, cs: Connection[]) {
+  const q = cs.map(c => ({ c, o: c.a === p.id ? c.b : c.a }));
+  if (q.length < 2) return null;
+  const f = q[0];
+  const g = q.slice(1).sort((x, y) => norm(sub(y.c.p, f.c.p)) - norm(sub(x.c.p, f.c.p)))[0];
+  return norm(sub(g.c.p, f.c.p)) < 30 || g.o === f.o ? null : { f, g };
+}
+
+export function assemble(all: Placed[], given: Connection[]): Mechanism {
+  const { ps, conns, joints } = openJoints(all, given);
   const ix = new Map(ps.map((p, i) => [p.id, i]));
   const U = new Union(ps.length);
-  const springs = ps.map(p => !!p.def.role.spring);
   const link = conns.filter(c => ix.has(c.a) && ix.has(c.b));
-  const solid = link.filter(c => !springs[ix.get(c.a)!] && !springs[ix.get(c.b)!]);
+  // a shock absorber that has come loose at one end is a part like any other
+  const held = new Map<number, NonNullable<ReturnType<typeof eyes>>>();
+  for (const p of ps)
+    if (p.def.role.spring) {
+      const e = eyes(
+        p,
+        link.filter(c => c.a === p.id || c.b === p.id),
+      );
+      if (e) held.set(p.id, e);
+    }
+  const springs = ps.map(p => held.has(p.id));
+  for (const q of joints) U.join(ix.get(q.a)!, ix.get(pieceId(q.a, 1))!); // the cross goes with the first fork
+  const turning = [...joints, ...link.filter(c => c.kind === 'cv').map(c => ({ a: c.a, b: c.b, p: c.p, axis: null as V3 | null }))];
+  const solid = link.filter(c => c.kind !== 'cv' && !springs[ix.get(c.a)!] && !springs[ix.get(c.b)!]);
   for (const c of solid) if (c.dof === 'fixed') U.join(ix.get(c.a)!, ix.get(c.b)!);
   const free = solid.filter(c => c.dof !== 'fixed');
   const line = hingeLines(free);
@@ -354,10 +437,14 @@ export function assemble(ps: Placed[], conns: Connection[]): Mechanism {
     const mass = (g: number[]) => g.reduce((s, i) => s + ps[i].def.mass, 0);
     for (const [r, g] of groups) {
       const cs = by.get(r);
-      if (!cs || U.find(r) !== r || !plain(g) || cs.some(c => c.kind === 'motor' || c.dof !== 'hinge')) continue;
+      if (!cs || U.find(r) !== r || !plain(g) || cs.some(c => c.kind === 'motor')) continue;
+      // the ball of a ball pin sits on the line the pin turns about, so its turning makes no difference either
+      const own = cs.find(c => c.dof === 'hinge');
+      if (!own || cs.some(c => c.dof !== 'hinge' && (c.kind !== 'ball' || norm(cross(sub(c.p, own.p), own.axis)) > 0.5))) continue;
       let best = -1,
         bs = -1;
       for (const c of cs) {
+        if (c.dof !== 'hinge') continue;
         const o = U.find(ix.get(U.find(ix.get(c.a)!) === r ? c.b : c.a)!);
         if (o === r || plain(groups.get(o) ?? [o])) continue;
         const s = (c.friction ? 1e6 : 0) + mass(groups.get(o) ?? [o]);
@@ -450,32 +537,46 @@ export function assemble(ps: Placed[], conns: Connection[]): Mechanism {
     else balls.push({ a, b, p: s[0].p, conns: s });
   }
   const spr: Spring[] = [];
-  ps.forEach((p, i) => {
-    if (!springs[i]) return;
-    const e = link.filter(c => c.a === p.id || c.b === p.id);
-    if (e.length < 2) return;
-    const q = e.map(c => ({ c, o: c.a === p.id ? c.b : c.a }));
-    const f = q[0];
-    const g = q.slice(1).sort((x, y) => norm(sub(y.c.p, f.c.p)) - norm(sub(x.c.p, f.c.p)))[0];
-    if (norm(sub(g.c.p, f.c.p)) < 30) return;
-    const sp = p.def.role.spring!;
-    spr.push({
-      part: p.id,
-      a: islandOf.get(f.o)!,
-      b: islandOf.get(g.o)!,
-      pa: f.c.p,
-      pb: g.c.p,
-      k: sp.k,
-      c: sp.c,
-      rest: norm(sub(g.c.p, f.c.p)) + sp.preload,
-    });
-  });
+  for (const [id, { f, g }] of held) {
+    const sp = ps[ix.get(id)!].def.role.spring!;
+    const a = islandOf.get(f.o),
+      b = islandOf.get(g.o);
+    if (a === undefined || b === undefined) continue; // one shock absorber hung on another
+    const built = norm(sub(g.c.p, f.c.p));
+    spr.push({ part: id, a, b, pa: f.c.p, pb: g.c.p, k: sp.k, c: sp.c, rest: built + sp.preload, least: built - sp.travel });
+  }
+  const { struts, couplings, loose } = shafts(
+    turning.map(q => ({ a: islandOf.get(q.a)!, b: islandOf.get(q.b)!, p: q.p })),
+    islands,
+    hinges,
+    new Set([...balls.flatMap(b => [b.a, b.b]), ...spr.flatMap(b => [b.a, b.b])]),
+  );
+  for (const q of loose) balls.push({ a: q.a, b: q.b, p: q.p, conns: [] });
+  // a steering link that hangs between two balls only keeps them at one distance
+  const joined = new Set([
+    ...hinges.flatMap(h => [h.a, h.b]),
+    ...spr.flatMap(h => [h.a, h.b]),
+    ...struts.flatMap(h => [h.a, h.b]),
+    ...turning.flatMap(q => [islandOf.get(q.a)!, islandOf.get(q.b)!]),
+  ]);
+  for (const { id } of islands) {
+    const l = balls.filter(q => q.a === id || q.b === id);
+    if (joined.has(id) || l.length !== 2 || norm(sub(l[1].p, l[0].p)) < 10) continue;
+    const [a, b] = l.map(q => (q.a === id ? q.b : q.a));
+    if (a === b || struts.some(q => q.rod && (q.island === a || q.island === b))) continue;
+    struts.push({ island: id, a, b, pa: l[0].p, pb: l[1].p, terms: [], rod: true });
+    for (const q of l) balls.splice(balls.indexOf(q), 1);
+  }
 
   const { meshes, unresolved } = findMeshes(ps, islandOf, hinges);
   const C = new Union(islands.length);
   for (const h of hinges) C.join(h.a, h.b);
   for (const b of balls) C.join(b.a, b.b);
   for (const s of spr) C.join(s.a, s.b);
+  for (const s of struts) {
+    C.join(s.a, s.island);
+    C.join(s.island, s.b);
+  }
   const comp = new Map<number, number[]>();
   islands.forEach((_, i) => {
     const r = C.find(i);
@@ -487,12 +588,119 @@ export function assemble(ps: Placed[], conns: Connection[]): Mechanism {
     hinges,
     balls,
     springs: spr,
+    struts,
+    couplings,
+    loops: lineLoops(hinges),
     meshes,
     unresolved,
     components: [...comp.values()].sort(
       (a, b) => b.reduce((s, i) => s + islands[i].parts.length, 0) - a.reduce((s, i) => s + islands[i].parts.length, 0),
     ),
   };
+}
+
+/**
+ * Universal and CV joints hand rotation on from shaft to shaft. A shaft that hangs only between two of them becomes a strut.
+ * Both kinds are taken as running evenly: at 20 degrees a real universal joint runs up to 2 degrees ahead and behind twice a turn.
+ */
+function shafts(joints: { a: number; b: number; p: V3 }[], islands: Island[], hinges: Hinge[], busy: Set<number>) {
+  const struts: Strut[] = [];
+  const couplings: [number, number][][] = [];
+  const loose: { a: number; b: number; p: V3 }[] = [];
+  const by = new Map<number, Hinge[]>();
+  for (const h of hinges) for (const i of [h.a, h.b]) (by.get(i) ?? by.set(i, []).get(i)!).push(h);
+  const live = joints.filter(q => q.a !== q.b);
+  const at = new Map<number, typeof live>();
+  for (const q of live) for (const i of [q.a, q.b]) (at.get(i) ?? at.set(i, []).get(i)!).push(q);
+  /** how island i turns about the line through p along dir, seen from the heaviest body that bears it */
+  const turn = (i: number, p: V3, dir: V3): { ground: number; terms: [number, number][] } | null => {
+    let best: { ground: number; terms: [number, number][] } | null = null;
+    for (const h of by.get(i) ?? []) {
+      if (norm(cross(sub(p, h.p), h.axis)) > 3 || Math.abs(dot(h.axis, dir)) < 0.5) continue;
+      const a = mulS(h.axis, Math.sign(dot(h.axis, dir)));
+      const seen = new Set([i]);
+      const todo = [i];
+      while (todo.length)
+        for (const g of by.get(todo.pop()!) ?? [])
+          for (const y of [g.a, g.b])
+            if (!seen.has(y) && coaxial(h.p, h.axis, g.p, g.axis)) {
+              seen.add(y);
+              todo.push(y);
+            }
+      seen.delete(i);
+      for (const y of seen) {
+        if (best && islands[best.ground].mass >= islands[y].mass) continue;
+        const terms = relRate(i, y, h.p, a, hinges, by);
+        if (terms) best = { ground: y, terms };
+      }
+    }
+    return best;
+  };
+  const used = new Set<(typeof live)[number]>();
+  const hangs = (i: number) => !by.has(i) && !busy.has(i) && at.get(i)!.length === 2;
+  for (const s of at.keys()) {
+    if (!hangs(s)) continue;
+    const [q, r] = at.get(s)!;
+    const a = q.a === s ? q.b : q.a,
+      b = r.a === s ? r.b : r.a;
+    if (a === b || norm(sub(r.p, q.p)) < 10 || used.has(q) || used.has(r)) continue;
+    const dir = unit(sub(r.p, q.p));
+    const A = turn(a, q.p, dir),
+      B = turn(b, r.p, dir);
+    if (!A || !B) continue;
+    used.add(q);
+    used.add(r);
+    struts.push({ island: s, a: A.ground, b: B.ground, pa: q.p, pb: r.p, terms: A.terms });
+    couplings.push([...A.terms, ...B.terms.map(([h, c]): [number, number] => [h, -c])]);
+  }
+  for (const q of live) {
+    if (used.has(q)) continue;
+    const near = (i: number) => (by.get(i) ?? []).find(h => norm(cross(sub(q.p, h.p), h.axis)) <= 3)?.axis;
+    const dir = near(q.a) ?? near(q.b);
+    const A = dir && turn(q.a, q.p, dir),
+      B = dir && turn(q.b, q.p, dir);
+    if (A && B) couplings.push([...A.terms, ...B.terms.map(([h, c]): [number, number] => [h, -c])]);
+    else loose.push(q); // nothing bears the shaft on one side: it dangles from the joint
+  }
+  return { struts, couplings, loose };
+}
+/** Three bodies on one line, each turning on the other two: the three rates add up to nothing. */
+function lineLoops(hinges: Hinge[]): [number, number][][] {
+  const out: [number, number][][] = [];
+  const left = new Set(hinges);
+  for (const h of hinges) {
+    if (!left.delete(h)) continue;
+    const line = [h, ...[...left].filter(g => coaxial(h.p, h.axis, g.p, g.axis))];
+    for (const g of line) left.delete(g);
+    if (line.length < 3) continue;
+    // rate of each body against the first one of its group, along the tree of hinges
+    const rate = new Map<number, [number, number][]>();
+    for (const s of line) {
+      if (rate.has(s.a) || rate.has(s.b)) continue;
+      rate.set(s.a, []);
+      for (let more = true; more;) {
+        more = false;
+        for (const g of line) {
+          const k = Math.sign(dot(g.axis, h.axis));
+          if (rate.has(g.a) && !rate.has(g.b)) rate.set(g.b, [...rate.get(g.a)!, [g.id, k]]);
+          else if (rate.has(g.b) && !rate.has(g.a)) rate.set(g.a, [...rate.get(g.b)!, [g.id, -k]]);
+          else continue;
+          more = true;
+        }
+      }
+    }
+    for (const g of line) {
+      const sum = new Map<number, number>([[g.id, Math.sign(dot(g.axis, h.axis))]]);
+      for (const [l, s] of [
+        [rate.get(g.a)!, 1],
+        [rate.get(g.b)!, -1],
+      ] as const)
+        for (const [i, c] of l) sum.set(i, (sum.get(i) ?? 0) + s * c);
+      const t = [...sum].filter(e => e[1]);
+      if (t.length) out.push(t);
+    }
+  }
+  return out;
 }
 
 /** Rotation rate of island i relative to island h about a line, as a sum of hinge rates. */
@@ -596,12 +804,21 @@ function findMeshes(ps: Placed[], islandOf: Map<number, number>, hinges: Hinge[]
           tb = -dot(w, B.a); // apex = A.c + ta*A.a = B.c + tb*B.a
         const crown = A.g.kind === 'crown' || B.g.kind === 'crown';
         const tol = crown ? 6 : 3.2;
-        if (Math.abs(Math.abs(ta) - rB - Math.min(A.half, 6)) > tol || Math.abs(Math.abs(tb) - rA - Math.min(B.half, 6)) > tol) continue;
-        const u = mulS(B.a, -Math.sign(tb));
+        // which way along its axle a gear shows its teeth to the other one, or 0 where they do not meet; the toothed
+        // side of a differential is far from its middle, so the place of the other gear alone does not tell
+        const meet = (G: (typeof gs)[0], t: number, r: number) => {
+          if (!G.g.cone) return Math.abs(Math.abs(t) - r - Math.min(G.half, 6)) <= tol ? -Math.sign(t) : 0;
+          const k = G.g.cone.find(k => Math.abs(dot(sub(xf(G.p.m, [0, 0, k.at + k.to * r]), G.c), G.a) - t) < tol);
+          return k ? -k.to * Math.sign(dot(xd(G.p.m, [0, 0, 1]), G.a)) : 0;
+        };
+        const sa = meet(A, ta, rB),
+          sb = meet(B, tb, rA);
+        if (!sa || !sb) continue;
+        const u = mulS(B.a, sb);
         contact = add(A.c, mulS(u, rA));
         tan = cross(A.a, u);
         note = `${A.g.teeth}t to ${B.g.teeth}t at right angles`;
-        const rb = mulS(A.a, -Math.sign(ta) * rB);
+        const rb = mulS(A.a, sa * rB);
         const terms = solve(A, B, rA, dot(cross(B.a, rb), tan));
         if (terms) meshes.push({ a: A.p.id, b: B.p.id, terms, ratio: B.g.teeth / A.g.teeth, worm: false, p: contact, note });
         else unresolved.push([A.p.id, B.p.id]);

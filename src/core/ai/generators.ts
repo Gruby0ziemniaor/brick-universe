@@ -4,6 +4,7 @@ import { ck, rng, Volume } from './brickify.ts';
 import type { Body, Design, FixedItem, KeepOut } from './compose.ts';
 import { basis, boom, boomBase, carChassis, Kit, skidChassis, slewPlatform, stick, turn, WHEELS, X, Y, Z, type Item } from './kit.ts';
 import type { BuildPlan } from './plan.ts';
+import { trailChassis } from './technic.ts';
 
 const TRANS = { black: 40, clear: 47, red: 36, orange: 57, blue: 43, lightBlue: 41 };
 const lerp = (pts: [number, number][], t: number) => {
@@ -294,13 +295,37 @@ const CARS: Record<string, CarShape> = {
   },
 };
 CARS.police = CARS.sedan;
+/** the same body with lower sides and roof, for a chassis that stands much higher */
+const lifted = (S: CarShape): CarShape => ({ ...S, low: -7, roofH: S.roofH - 3 });
+/** a 2 x 4 plate laid across, with its first cell at x, z */
+function plank(x: number, y: number, z: number, color: number): FixedItem {
+  const cells: number[] = [];
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) cells.push(ck(x + i, y, z + j));
+  return {
+    cells,
+    studs: cells,
+    socks: cells,
+    items: [{ part: '3020', color, m: [(x + 2) * 20, -(y + 1) * 8, (z + 1) * 20, 1, 0, 0, 0, 1, 0, 0, 0, 1] }],
+  };
+}
 function car(p: BuildPlan): Design {
   const d = design();
-  const S = CARS[p.style] ?? CARS.sedan;
+  const trail = p.features.includes('independent');
+  const S = trail ? lifted(CARS[p.style] ?? CARS.suv) : (CARS[p.style] ?? CARS.sedan);
   const spec = p.wheels === 'offroad' ? WHEELS.offroad : WHEELS.street;
   const { main, second, accent } = p.colors;
-  const g = carChassis(d.kit, { frame: 0, rim: p.style === 'race' ? accent : 71, spec, fast: !p.features.includes('torque') });
-  d.keepOut.push(...wheelRoom(g), TIE_ROD);
+  let deck = -16;
+  if (trail) {
+    const g = trailChassis(d.kit, {
+      color: accent === main ? 4 : accent,
+      drive: p.features.includes('rwd') ? 'rear' : p.features.includes('fwd') ? 'front' : 'all',
+    });
+    d.keepOut.push(...g.room);
+    deck = g.deck;
+  } else {
+    const g = carChassis(d.kit, { frame: 0, rim: p.style === 'race' ? accent : 71, spec, fast: !p.features.includes('torque') });
+    d.keepOut.push(...wheelRoom(g), TIE_ROD);
+  }
   const v = new Volume();
   const flat = p.style === 'suv' || p.style === 'pickup';
   const half = (z: number) => {
@@ -384,6 +409,42 @@ function car(p: BuildPlan): Design {
     box(v, -5, 6, roofTop, roofTop + 1, z, z + 2, 0);
     box(v, -5, -1, roofTop + 1, roofTop + 3, z, z + 2, TRANS.blue);
     box(v, 2, 6, roofTop + 1, roofTop + 3, z, z + 2, TRANS.red);
+  }
+  if (trail) {
+    // flared arches over the wheels, which stand out beyond the body, and a step between them; each plate reaches into the wall
+    const fixed: FixedItem[] = [];
+    const trim = (z: number, y: number) => {
+      for (const s of [-1, 1]) fixed.push(plank(s * 10 + (s > 0 ? -1 : -2), y, z, 72));
+    };
+    for (const z0 of [-13, 10])
+      for (const [z, y] of [
+        [-7, 4],
+        [-5, 5],
+        [-3, 6],
+        [-1, 6],
+        [1, 6],
+        [3, 5],
+        [5, 4],
+      ])
+        if (z0 + z > S.z0 && z0 + z + 1 < S.z1) for (const h of [0, 1]) trim(z0 + z, y + h);
+    for (let z = -5; z < 2; z += 2) trim(z, S.low + 1);
+    d.bodies.push({
+      vol: v,
+      fixed,
+      off: [-10, deck, 0],
+      group: 'Bodywork',
+      on: 'Drive chassis',
+      smooth: 'car',
+      shell: { wall: 1, roof: 3, rib: 8 },
+    });
+    d.notes.push(
+      'Every wheel hangs on its own two arms with two shock absorbers, so one can go over a stone while the others stay on the ground.',
+      p.features.includes('rwd') || p.features.includes('fwd')
+        ? 'One motor turns the driven wheels through a 3:1 gear pair, a drive shaft and a differential.'
+        : 'One motor turns all four wheels through a 3:1 gear pair, a drive shaft and a differential on each axle.',
+      'A servo steers the front wheels through a crank, a cross link and two tie rods.',
+    );
+    return d;
   }
   battery(d.kit, 'Drive chassis', 10, -16, 0);
   d.bodies.push({ vol: v, off: [-10, -16, 0], group: 'Drive chassis', smooth: 'car', shell: { wall: 1, roof: 3, rib: 8 } });

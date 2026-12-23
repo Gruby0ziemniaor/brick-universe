@@ -22,6 +22,7 @@ export const STRENGTH: Record<JointKind, { pull: number; shear: number }> = {
   clip: { pull: 7, shear: 7 },
   finger: { pull: 30, shear: 30 },
   ball: { pull: 9, shear: 9 },
+  cv: { pull: 2, shear: 60 },
   other: { pull: 6, shear: 40 },
 };
 /** Turntable halves clip together all round a wide ring, far stronger than the single pivot they connect as. */

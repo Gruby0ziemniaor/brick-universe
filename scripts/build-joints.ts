@@ -1,0 +1,120 @@
+/**
+ * Joints that the parts database did not hold: balls and ball sockets of steering and suspension parts, and the pieces of parts
+ * that bend or slide (universal joints, shock absorbers).
+ *   node scripts/build-joints.ts <ldraw dir> <shadow dir> [out file]
+ * Balls and sockets come from the LDCad shadow library. The end sockets of steering links have no entry there; they are read
+ * from the geometry of the LDraw file (see LINKS), and so is one pin that is described at one end only (see FIXED).
+ */
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { LDrawFlattener, type Connector } from '../src/core/parts/ldraw-geometry.ts';
+
+const [ldraw, shadow, out = 'public/parts/joints.json'] = process.argv.slice(2);
+const reader = (dirs: string[]) => {
+  const memo = new Map<string, string | undefined>();
+  return (n: string) => {
+    if (!memo.has(n)) {
+      const f = dirs.map(d => `${d}/${n}`).find(existsSync);
+      memo.set(n, f && readFileSync(f, 'latin1').replace(/\r/g, ''));
+    }
+    return memo.get(n);
+  };
+};
+const src = reader([`${ldraw}/parts`, `${ldraw}/p`]),
+  sh = reader([`${shadow}/parts`, `${shadow}/p`]);
+const F = new LDrawFlattener(src, sh);
+
+/** does this file, or a file it is made of, declare a ball or a ball socket? */
+const memo = new Map<string, boolean>();
+const hasBall = (name: string, depth = 0): boolean => {
+  const hit = memo.get(name);
+  if (hit !== undefined) return hit;
+  memo.set(name, false);
+  let r = /SNAP_(SPH|GEN[^\n]*bounding=sph)/.test(sh(name) ?? '');
+  if (!r && depth < 8)
+    for (const m of (src(name) ?? '').matchAll(/^\s*1\s+(?:\S+\s+){13}(.+)$/gm))
+      if (hasBall(LDrawFlattener.norm(m[1]), depth + 1)) {
+        r = true;
+        break;
+      }
+  memo.set(name, r);
+  return r;
+};
+/** steering links: the ring at each end takes a ball of radius 8; positions are the centres of the rings in the LDraw files */
+const LINKS: Record<string, [number, number, number][]> = {
+  '2739a': [
+    [0, 0, 0],
+    [0, 0, 100],
+  ],
+  '32005': [
+    [0, 0, 0],
+    [0, 0, 100],
+  ],
+  '32293': [
+    [0, 0, 0],
+    [0, 0, 160],
+  ],
+};
+/** constant velocity joints: a ball with cross pins inside a slotted cup; both centres are the origin of the LDraw file */
+const CV: Record<string, 'M' | 'F'> = { '52730': 'F', '52731': 'M', '32494': 'M', '32496': 'F' };
+
+/** parts whose record misses a connector: here the end that the LDraw file draws with a pin the shadow library does not describe */
+const FIXED: Record<string, Connector[]> = {
+  '32556': [
+    {
+      k: 'c',
+      g: 'M',
+      p: [-30, 0, 0],
+      a: [1, 0, 0],
+      x: [0, 1, 0],
+      len: 60,
+      s: [
+        ['L', 6.25, 2],
+        ['R', 6, 16],
+        ['R', 8, 2],
+        ['R', 6, 38],
+        ['L', 6.25, 2],
+      ],
+      caps: 'none',
+    },
+  ],
+};
+
+const cat = JSON.parse(gunzipSync(readFileSync('public/parts/catalog.bin')).toString());
+const names = new Map<string, string>(cat.rows.map((r: [string, string]) => [r[0], r[1]]));
+const con: Record<string, unknown[]> = {};
+const split: Record<string, [string, number, number[]][]> = {};
+const r2 = (v: number) => Math.round(v * 100) / 100 + 0;
+for (const [id, name] of names) {
+  const l: unknown[] = [];
+  if (hasBall(id + '.dat'))
+    for (const c of F.part(id + '.dat').con as Connector[])
+      if (c.k === 's' && !c.grp?.startsWith('nudge')) l.push([c.g, ...c.p.map(r2), r2(c.r!), ...(c.grp ? [c.grp] : [])]);
+  for (const p of LINKS[id] ?? []) l.push(['F', ...p, 8]);
+  if (CV[id]) l.push([CV[id], 0, 0, 0, 9, 'cv']);
+  // some links are described twice, once by themselves and once by a part they are made of
+  const seen = new Set<string>();
+  const own = l.filter(c => !seen.has(JSON.stringify(c)) && seen.add(JSON.stringify(c)));
+  if (own.length) con[id] = own;
+  if (/Shock Absorber .*(Complete|Extended|Extended Position, not)|Universal Joint .*\(Complete\)/.test(name)) {
+    const t = [...(src(id + '.dat') ?? '').matchAll(/^\s*1\s+(\S+)\s+((?:\S+\s+){12})(.+)$/gm)].map(
+      m =>
+        [
+          m[3]
+            .trim()
+            .toLowerCase()
+            .replace(/\.dat$/, ''),
+          Number(m[1]),
+          m[2].trim().split(/\s+/).map(Number),
+        ] as [string, number, number[]],
+    );
+    const real = t.map(([p, c, m]) => [names.has(p) ? p : (cat.alias[p] ?? p), c, m] as [string, number, number[]]);
+    if (real.length > 1 && real.every(p => names.has(p[0]))) split[id] = real;
+    else console.log('not made of parts:', id, name, t.map(p => p[0]).join(' '));
+  }
+}
+writeFileSync(
+  out,
+  JSON.stringify({ source: 'LDCad shadow library (CC BY-SA 4.0) and LDraw parts library (CC BY 4.0)', con, split, fixed: FIXED }),
+);
+console.log(Object.keys(con).length, 'parts with balls or sockets;', Object.keys(split).length, 'parts made of moving pieces');

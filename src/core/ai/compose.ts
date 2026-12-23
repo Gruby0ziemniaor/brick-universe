@@ -19,6 +19,7 @@ export interface Body {
   vol: Volume;
   /** LDU position of cell corner 0,0,0 */ off: V3;
   group: string;
+  /** the group whose studs carry it, if that is another one */ on?: string;
   /** finish exposed tops with slopes and tiles */ smooth?: 'none' | 'tile' | 'curve' | 'car';
   roof?: boolean;
   shell?: { wall: number; roof: number; rib: number };
@@ -197,7 +198,7 @@ export function slopes(
   }
   return out;
 }
-/** Hollow a solid volume, leaving walls, a thick roof, a floor and posts that carry the roof. */
+/** Hollow a solid volume, leaving walls, a thick roof, a floor, posts that carry the roof, and everything painted plain. */
 export function shell(
   vol: Volume,
   o: { wall: number; roof: number; rib: number },
@@ -217,9 +218,9 @@ export function shell(
   }
   const del: number[] = [];
   const mod = (a: number) => ((a % o.rib) + o.rib) % o.rib < 2;
-  for (const k of vol.cells.keys()) {
+  for (const [k, cell] of vol.cells) {
     const [x, y, z] = unck(k);
-    if ((mod(x) && mod(z)) || keep(x, y, z)) continue;
+    if (cell.plain || (mod(x) && mod(z)) || keep(x, y, z)) continue;
     let inside = true;
     for (let i = -o.wall; i <= o.wall && inside; i++)
       for (const [a, b] of [
@@ -256,7 +257,8 @@ export function compose(lib: PartsLibrary, d: Design, seed = 7, hooks: Hooks = {
   d.bodies.forEach((B, bi) => {
     if (hooks.cancelled?.()) return;
     const { vol, off } = B;
-    const own = gid(B.group);
+    const own = gid(B.group),
+      base = B.on === undefined ? own : gid(B.on);
     const cellOf = (p: V3): V3 => [(p[0] - off[0]) / 20 - 0.5, -(p[1] - off[1]) / 8, (p[2] - off[2]) / 20 - 0.5];
     const anchor = new Set<number>(),
       anchorTop = new Set<number>(),
@@ -264,7 +266,7 @@ export function compose(lib: PartsLibrary, d: Design, seed = 7, hooks: Hooks = {
     const near = (v: number) => Math.abs(v - Math.round(v)) < 0.03;
     // 1. studs and sockets of the same rigid group that line up with the body grid
     for (const p of kit)
-      if (d.kit.items[p.id].g === own)
+      if (d.kit.items[p.id].g === base)
         for (const c of p.def.con) {
           if (c.k !== 'c' || !c.s) continue;
           const q = xf(p.m, c.p),

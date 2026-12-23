@@ -1,0 +1,247 @@
+/**
+ * Technic chassis with working mechanics: independent suspension on double wishbones, differentials,
+ * drive shafts with joints, and steering. Everything is a real part in a place where its holes meet,
+ * so the simulator moves the same pieces a builder would. Forward is -z and y = 0 is the wheel centre.
+ */
+import { at, axisAngle, rm, type V3 } from '../math.ts';
+import type { KeepOut } from './compose.ts';
+import { basis, turn, X, Y, Z, type Kit, type WheelSpec } from './kit.ts';
+
+const neg = (v: V3): V3 => [-v[0] + 0, -v[1] + 0, -v[2] + 0];
+const XN = neg(X),
+  YN = neg(Y),
+  ZN = neg(Z);
+
+/** wheel with holes for the three pins of a spindle, and its balloon tyre */
+export const ROCK: WheelSpec = { rim: '56908', tyre: '45982', r: 102, w: 96 };
+
+/** distances of the wishbone axle, in LDU from the middle of the car and the wheel centre */
+const PIVOT = 60, // hinge of both arms
+  ARM = 100, // hinge to ball
+  EYE = 80, // hinge to the lower eye of the shock absorber
+  TOP: V3 = [100, -80, 0], // its upper eye
+  LINK = 60, // inner ball of the tie rod, sideways and lengthwise
+  LEVER = 40, // ball of the knuckle, lengthwise
+  SHOCK = 110;
+/** how far a wheel goes up until the shock absorber is pressed in completely */
+const TRAVEL = 30;
+/** play between a pin and its hole that the design may use up */
+const PLAY = 0.45;
+
+/** how far the arms hang down while the shock absorber is fully extended */
+export const DROOP = (() => {
+  let a = 0;
+  for (; a < 0.2; a += 1e-4) {
+    const d = Math.hypot(PIVOT + EYE * Math.cos(a) - TOP[0], 20 + EYE * Math.sin(a) - TOP[1]);
+    if (d >= SHOCK - 2 * PLAY) break;
+  }
+  return a;
+})();
+
+export interface AxleSpec {
+  /** both wheels are driven through a differential */
+  drive: boolean;
+  /** the tie rods hang on a moving link; otherwise they hold the wheels straight */
+  steer: boolean;
+  /** shock absorber: 41838 soft, 76138 hard */
+  shock?: string;
+  shocks?: 1 | 2;
+  spec?: WheelSpec;
+  rim?: number;
+  frame?: number;
+  color?: number;
+}
+
+/**
+ * One axle on double wishbones around the origin. Its tie rods lie on the -z side; the drive shaft comes
+ * in from +z with its pinion ending at z = 30. The four towers carry holes along x at y = -40, -80, -120 and -160.
+ */
+export function wishboneAxle(k: Kit, o: AxleSpec) {
+  const c = o.frame ?? 0,
+    col = o.color ?? 4,
+    w = o.spec ?? ROCK;
+  const tilt = axisAngle(Z, DROOP);
+  const ball: V3 = [PIVOT + ARM * Math.cos(DROOP), ARM * Math.sin(DROOP), 0];
+  // the tie rod is a little short for the straight way, so both wheels point inwards by about a degree
+  const reach = ball[0] - Math.sqrt((100 + 2 * PLAY) ** 2 - (LINK - LEVER) ** 2 - ball[1] ** 2) - LINK;
+  const toe = Math.asin(reach / LEVER);
+
+  k.put('64179', c, 0, 0, 0);
+  for (const s of [-1, 1])
+    k.within(at(0, 0, 0, s > 0 ? undefined : turn(X, XN)), () => {
+      for (const z of [-40, 40]) {
+        k.put('73507', c, PIVOT, -80, z, basis(XN, Z, Y));
+        k.pin([50, 0, z], X);
+        for (const y of [-20, 20]) {
+          k.axle(2, [PIVOT, y, z * 0.75], Z);
+          k.bush([PIVOT, y, Math.sign(z) * 25], Z, true);
+        }
+      }
+      // the shock absorbers push up on a piece between the towers
+      k.put('60484', c, ...TOP, basis(YN, Z, XN));
+      const front = o.steer ? -s : 0;
+      for (const y of [-60, -100]) k.axle(front ? 6 : 5, [PIVOT, y, front * 10], Z);
+      const up = basis(Z, Y, XN),
+        down = basis(ZN, YN, XN);
+      k.put('57515', col, PIVOT, -20, 0, rm(tilt, up));
+      k.put('57515', col, PIVOT, 20, 0, rm(tilt, down));
+      const eye: V3 = [PIVOT + EYE * Math.cos(DROOP), 20 + EYE * Math.sin(DROOP), 0];
+      const d: V3 = [TOP[0] - eye[0], TOP[1] - eye[1], 0];
+      const len = Math.hypot(d[0], d[1]);
+      const u: V3 = [d[0] / len, d[1] / len, 0];
+      for (const z of o.shocks === 1 ? [s * 20] : [-20, 20]) {
+        const p = (len - SHOCK) / 2;
+        k.put(o.shock ?? '76138', 71, eye[0] + u[0] * p, eye[1] + u[1] * p, z, [u[1], u[0], 0, -u[0], u[1], 0, 0, 0, 1]);
+      }
+      k.put('32556', 71, ...TOP, turn(X, Z));
+      k.put('32556', 71, ...eye, turn(X, Z));
+      // upright with its wheel
+      const hub = rm(axisAngle(Y, s * toe), up);
+      k.put('32495', 71, ...ball, hub);
+      k.put('32496', 0, ...ball, rm(hub, axisAngle(Z, Math.PI / 3)));
+      const out: V3 = [Math.cos(toe), 0, -Math.sin(s * toe)];
+      const hold: V3 = [ball[0] + out[0] * 50, ball[1], out[2] * 50];
+      k.put(w.rim, o.rim ?? 71, ...hold, hub);
+      k.put(w.tyre, 256, ...hold, hub);
+      if (o.drive) {
+        // half shaft: gear in the differential, joint, axle, and the ball that turns in the wheel hub
+        k.put('6589', 19, 17, 0, 0, turn(Z, XN));
+        k.axle(3, [40, 0, 0], X);
+        const a = Math.atan2(ball[1], ball[0] - 80);
+        k.put('61903', 71, 80, 0, 0, rm(axisAngle(Z, a / 2), turn(Z, X)));
+        k.put(AX2, 0, ball[0] - 45 * Math.cos(a), ball[1] - 45 * Math.sin(a), 0, axisAngle(Z, a));
+        k.put('32494', 71, ...ball, rm(axisAngle(Z, a), up));
+      }
+    });
+  if (o.drive) {
+    const cage = basis(ZN, Y, X);
+    k.put('62821', 71, 0, 0, 0, cage);
+    k.put('6589', 19, 0, -17, 0, turn(Z, Y));
+    k.put('32198', 19, 0, 0, 33, turn(Z, ZN));
+    k.bush([0, 0, 45], Z, true);
+  }
+  for (const z of [-20, 20]) for (const y of [-60, -100]) k.beam(7, [0, y, z], X, Z, c);
+  // tie rods between the balls of a cross link and the uprights
+  k.beam(7, [0, 0, -80], X, Z, o.steer ? 71 : c);
+  if (!o.steer) for (const x of [-20, 20]) k.pin([x, 0, -70], Z);
+  for (const s of [-1, 1]) {
+    k.put('6628', 71, s * LINK, 0, -70, turn(X, ZN));
+    const from: V3 = [s * LINK, 0, -LINK];
+    const to: V3 = [s * (ball[0] - LEVER * Math.sin(toe)), ball[1], -LEVER * Math.cos(toe)];
+    const v: V3 = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+    const l = Math.hypot(...v);
+    const z: V3 = [v[0] / l, v[1] / l, v[2] / l];
+    const h = Math.hypot(z[0], z[2]);
+    const x: V3 = [z[2] / h, 0, -z[0] / h];
+    const y: V3 = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+    const g = (l - 100) / 2;
+    k.put('32005', 0, from[0] + z[0] * g, from[1] + z[1] * g, from[2] + z[2] * g, basis(x, y, z));
+  }
+  if (o.steer) {
+    // two equal cranks carry the link; a small gear on the servo turns one of them with five thirds of its strength
+    for (const s of [-1, 1]) k.put('60484', c, s * 20, -80, -60, s > 0 ? basis(Y, Z, X) : basis(YN, Z, XN));
+    k.beam(7, [0, -80, -80], X, Z, c);
+    for (const x of [-60, -20, 20, 60]) k.pin([x, -80, -70], Z);
+    k.axle(10, [0, -80, -30], Z);
+    k.gear(12, [0, -80, -110], Z, 0);
+    k.gear(20, [40, -80, -110], Z, 0);
+    for (const s of [-1, 1]) {
+      k.axle(s > 0 ? 4 : 3, [s * 40, -80, s > 0 ? -90 : -80], Z);
+      k.put('11478', 4, s * 40, -40, -95, basis(XN, Z, Y));
+      k.put('3749', 19, s * 40, 0, -90, turn(X, ZN));
+    }
+  }
+  return { half: ball[0] + 50 + w.w / 2, wheel: ball[0] + 50, y: ball[1] };
+}
+const AX2 = '32062';
+
+export interface TrailSpec {
+  frame?: number;
+  color?: number;
+  rim?: number;
+  spec?: WheelSpec;
+  shock?: string;
+  /** which axles the motor turns */
+  drive?: 'front' | 'rear' | 'all';
+}
+/** Four-wheel-drive car chassis on two wishbone axles, with one motor, a drive shaft and a servo. */
+export function trailChassis(k: Kit, o: TrailSpec = {}) {
+  const c = o.frame ?? 0,
+    zf = -260,
+    zr = 200;
+  const drive = o.drive ?? 'all';
+  const axle = { frame: c, color: o.color, rim: o.rim, spec: o.spec, shock: o.shock };
+  let g = { half: 0, wheel: 0, y: 0 };
+  k.group('Front axle', () =>
+    k.within(at(0, 0, zf), () => {
+      g = wishboneAxle(k, { ...axle, steer: true, drive: drive !== 'rear' });
+    }),
+  );
+  k.group('Rear axle', () =>
+    k.within(at(0, 0, zr, turn(X, XN)), () => void wishboneAxle(k, { ...axle, steer: false, drive: drive !== 'front' })),
+  );
+  k.group('Drive chassis', () => {
+    for (const s of [-1, 1]) {
+      k.beam(15, [s * 40, -80, -160], Z, X, c);
+      k.beam(15, [s * 40, -80, 140], Z, X, c);
+      for (const z of [-300, -220, 160, 240]) k.pin([s * 50, -80, z], X);
+      k.tbrick(16, [s * 60, -90, -20], 'z', c);
+      for (const z of [-160, -100, -60, 0, 40, 80]) k.pin([s * 50, -80, z], X);
+      // arms with studs on both ends of the car carry the bodywork
+      for (const [z, t] of [
+        [zf - 40, zf],
+        [zr + 40, zr],
+      ]) {
+        k.tbrick(10, [s * 80, -170, z], 'z', c);
+        for (const q of [-40, 40]) k.pin([s * 70, -160, t + q], X);
+      }
+    }
+    // two plates across, and two along above the motor to stand the battery on
+    for (const z of [-50, 130]) k.put('60479', c, z < 0 ? 10 : -10, -98, z);
+    for (const x of [-20, 40]) k.put('4477', c, x, -106, 40, turn(X, Z));
+    k.put('84599', 72, 10, -202, 40, turn(X, Z));
+  });
+  k.group('Steering', () => {
+    k.motor('servo', [0, -80, zf + 50], Z, 0, { name: 'Steering', mode: 'servo', speed: 0.2, pos: 'turn', invert: true });
+    for (const s of [-1, 1]) for (const z of [60, 140, 180]) k.pin([s * 30, -80, zf + z], X);
+  });
+  k.group('Drive train', () => {
+    k.motor('L', [0, -60, 110], ZN, 0, { name: 'Drive', mode: 'speed', speed: 1, pos: 'drive', invert: true });
+    for (const s of [-1, 1]) for (const z of [-20, 100]) k.pin([s * 30, -80, z], X);
+    k.axle(2, [0, -60, 110], Z);
+    k.gear(12, [0, -60, 120], Z, 0);
+    k.put('32498', 0, 0, 0, 120, turn(Z, Z));
+    k.bush([0, 0, 105], Z, true);
+    k.axle(12, [0, 0, 50], Z);
+    k.axle(8, [0, 0, -150], Z);
+    k.put('59443', 4, 0, 0, -70);
+  });
+  const w = o.spec ?? ROCK;
+  const room: KeepOut[] = [];
+  for (const [z, steer] of [
+    [zf, true],
+    [zr, false],
+  ] as const) {
+    // arms, shock absorbers and half shafts, then the tie rods with their link and cranks
+    room.push({ min: [-172, -104, z - 62], max: [172, 60, z + 62] });
+    room.push(steer ? { min: [-172, -104, z - 126], max: [172, 24, z - 50] } : { min: [-172, -30, z + 50], max: [172, 30, z + 94] });
+    for (const s of [-1, 1]) {
+      // the wheel at rest, pressed up as far as it goes, and turned to its lock
+      const inner = steer ? 96 : 152,
+        outer = g.half + 10;
+      for (const y of [g.y, g.y - TRAVEL])
+        room.push({ p: [(s * (inner + outer)) / 2, y, z], axis: X, r: w.r + (steer ? 16 : 8), len: outer - inner - 16 });
+      room.push({ min: [s > 0 ? inner : -outer, 0, z - w.r - 6], max: [s > 0 ? outer : -inner, w.r + 40, z + w.r + 6] });
+    }
+  }
+  return {
+    room,
+    ground: w.r + g.y,
+    deck: -98,
+    half: g.half,
+    wheels: [-1, 1].flatMap(s => [
+      { x: s * g.wheel, y: g.y, z: zf, r: w.r, w: w.w, steer: true },
+      { x: s * g.wheel, y: g.y, z: zr, r: w.r, w: w.w, steer: false },
+    ]),
+  };
+}

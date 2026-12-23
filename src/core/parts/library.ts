@@ -1,5 +1,6 @@
 import { gunzipSync } from 'fflate';
 import { unpackDelta } from './codec.ts';
+import type { Mat, V3 } from '../math.ts';
 import type { Connector } from './ldraw-geometry.ts';
 import { roleOf, trueMass, type PartRole } from './roles.ts';
 
@@ -28,6 +29,14 @@ export interface PartDef {
   certified: boolean;
   role: PartRole;
   custom?: boolean;
+  /** what a part that bends or slides is made of: piston, cylinder and spring, or the two forks and the cross of a joint */
+  pieces?: Piece[];
+}
+export interface Piece {
+  def: PartDef;
+  /** LDraw colour; 16 = the colour of the part itself */
+  color: number;
+  m: Mat;
 }
 export interface CatalogRow {
   id: string;
@@ -42,6 +51,14 @@ export interface CatalogRow {
   custom?: boolean;
 }
 export type Loader = (file: string) => Promise<Uint8Array>;
+
+/** balls, sockets and the pieces of moving parts (joints.json); see scripts/build-joints.ts */
+interface Joints {
+  con: Record<string, [g: 'M' | 'F', x: number, y: number, z: number, r: number, grp?: string][]>;
+  split: Record<string, [part: string, color: number, m: number[]][]>;
+  /** complete connector lists for parts whose own record misses some */
+  fixed?: Record<string, Connector[]>;
+}
 
 const maybeGunzip = (b: Uint8Array) => (b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b) : b);
 
@@ -123,13 +140,16 @@ export class PartsLibrary {
   private defs = new Map<string, PartDef>();
   private shards = new Map<number, Promise<void>>();
   private bins = new Map<string, Uint8Array>();
+  private joints: Joints = { con: {}, split: {} };
   private load: Loader;
   constructor(load: Loader) {
     this.load = load;
   }
 
   async init(onProgress?: (f: number) => void) {
-    const c = JSON.parse(new TextDecoder().decode(maybeGunzip(await this.load('catalog.bin'))));
+    const [cat, joints] = await Promise.all([this.load('catalog.bin'), this.load('joints.json')]);
+    const c = JSON.parse(new TextDecoder().decode(maybeGunzip(cat)));
+    this.joints = JSON.parse(new TextDecoder().decode(joints));
     this.alias = c.alias;
     this.source = c.source;
     for (const [id, name, cat, shard, size, mass, kw] of c.rows)
@@ -172,8 +192,16 @@ export class PartsLibrary {
     if (d) return d;
     const bin = this.bins.get(k);
     if (!bin) return undefined;
+    const split = this.joints.split[k];
+    const pieces = split?.map(([part, color, m]) => ({ def: this.get(part), color, m }));
+    if (pieces?.some(p => !p.def)) return undefined; // its pieces are still to be loaded, see ensure()
     const row = this.byId.get(k)!;
     d = decodePart(bin, row.name, row.cat);
+    if (this.joints.fixed?.[k]) d.con = this.joints.fixed[k];
+    // added after the others, so that the numbers of the older connectors stay as they are
+    for (const [g, x, y, z, r, grp] of this.joints.con[k] ?? [])
+      d.con.push({ k: 's', g, p: [x, y, z] as V3, a: [0, 1, 0], x: [1, 0, 0], len: 0, r, ...(grp ? { grp } : {}) });
+    if (pieces) d.pieces = pieces as Piece[];
     this.bins.delete(k);
     this.defs.set(k, d);
     return d;
@@ -202,8 +230,10 @@ export class PartsLibrary {
   async ensure(ids: Iterable<string>): Promise<string[]> {
     const missing: string[] = [];
     const need = new Set<number>();
-    for (const id of new Set(ids)) {
+    const all = new Set(ids);
+    for (const id of all) {
       const k = this.resolve(id);
+      if (k) for (const [part] of this.joints.split[k] ?? []) all.add(part);
       if (!k) missing.push(id);
       else if (!this.defs.has(k) && !this.bins.has(k)) need.add(this.byId.get(k)!.shard);
     }

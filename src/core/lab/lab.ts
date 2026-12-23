@@ -1419,7 +1419,7 @@ export class LabRun {
         if (t > 8 || z > goal) {
           if (rest.length)
             this.rows.push(
-              ['Suspension used', `${num((travel[1] - travel[0]) * 100, 0)}% of the length of the shock absorbers`],
+              ['Suspension used', `${num((travel[1] - travel[0]) * 100, 0)}% of the stroke of the shock absorbers`],
               ['Pressed in, most', `${num(deepest * 100, 0)}%`],
             );
           else this.rows.push(['Suspension', 'none: this model has no shock absorbers']);

@@ -48,7 +48,7 @@ export function nullspace(C: number[][], n: number): number[][] {
 export function buildTrains(m: Mechanism): Train[] {
   const p = m.hinges.map((_, i) => i);
   const find = (i: number): number => (p[i] === i ? i : (p[i] = find(p[i])));
-  for (const g of m.meshes) for (const [h] of g.terms) p[find(h)] = find(g.terms[0][0]);
+  for (const terms of [...m.meshes.map(g => g.terms), ...m.couplings, ...m.loops]) for (const [h] of terms) p[find(h)] = find(terms[0][0]);
   const sets = new Map<number, number[]>();
   m.hinges.forEach((_, i) => {
     const r = find(i);
@@ -58,10 +58,12 @@ export function buildTrains(m: Mechanism): Train[] {
   for (const hs of sets.values()) {
     const motors = hs.filter(h => m.hinges[h].motor);
     const meshes = m.meshes.map((_, i) => i).filter(i => hs.includes(m.meshes[i].terms[0][0]));
-    if (!motors.length && !meshes.length) continue;
-    const C = meshes.map(i => {
+    const shafts = m.couplings.filter(t => hs.includes(t[0][0]));
+    if (!motors.length && !meshes.length && !shafts.length) continue;
+    const loops = m.loops.filter(t => hs.includes(t[0][0]));
+    const C = [...meshes.map(i => m.meshes[i].terms), ...shafts, ...loops].map(t => {
       const r = new Array(hs.length).fill(0);
-      for (const [h, c] of m.meshes[i].terms) r[hs.indexOf(h)] += c;
+      for (const [h, c] of t) r[hs.indexOf(h)] += c;
       return r;
     });
     const N = nullspace(C, hs.length);

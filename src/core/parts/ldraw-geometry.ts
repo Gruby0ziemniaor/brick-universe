@@ -126,7 +126,8 @@ export class LDrawFlattener {
         } else if (m[1] === 'SNAP_SPH') {
           local.push(mk({ k: 's', r: num(at.radius ?? '8'), len: 0 }));
         } else if (m[1] === 'SNAP_GEN') {
-          local.push(mk({ k: 'g', len: 0 }));
+          const ball = /^sph\s+(\S+)/.exec(at.bounding ?? '');
+          local.push(ball ? mk({ k: 's', r: num(ball[1]), len: 0 }) : mk({ k: 'g', len: 0 }));
         } else if (m[1] === 'SNAP_INCL' && at.ref) {
           local = this.shadowOf(LDrawFlattener.norm(at.ref), depth + 1).snaps;
         }

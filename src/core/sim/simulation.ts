@@ -8,7 +8,8 @@
  */
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { Connection, Placed } from '../connect/connect.ts';
-import { assemble, type Hinge, type Mechanism } from './assemble.ts';
+import { assemble, type Hinge, partOf, type Mechanism } from './assemble.ts';
+import { foldStops, tieShape, tiesOf, type Block, type Tie } from './ties.ts';
 import { buildTrains, ratioFrom, solveSmall, type Train } from './drivetrain.ts';
 import { Stops } from './stops.ts';
 import { pairKey } from '../analysis/collide.ts';
@@ -20,8 +21,14 @@ import { add, cross, dot, mulS, norm, quat, sub, unit, xd, xf, type Mat, type V3
 export const LDU = 0.04;
 /** friction of a loose pin, N·cm: about 0.2 of the weight of a small arm, at the radius of the pin */
 const FREE = 0.002;
-/** how much stiffer a servo holds its place than a plain motor its speed */
-const SERVO = 6;
+/** stiffness of a link between two balls, N/cm */
+const ROD = 1500;
+/** machines with steering links or shock absorbers, whose joints form closed chains, get extra rounds of the solver, each worked over more often */
+const CHAIN = 20,
+  WORK = 4;
+/** how much stiffer a servo holds its place than a plain motor its speed, and how it slows down on the way there, 1/s */
+const SERVO = 18,
+  SETTLE = 20;
 /**
  * Load on one wheel, as a share of the machine's weight, that belongs to driving on flat ground: in a hard bend the two outer
  * wheels carry nearly everything, and the front one more than half of that. Only what comes on top is a blow.
@@ -89,6 +96,7 @@ export interface Body {
   radius: number;
   /** part boxes in the model frame, when the body collides as a merged shell */ skin?: PartBox[];
   /** velocity before the current step */ was?: { v: V3; w: V3 };
+  /** it moves so fast that it looks ahead for walls */ fast?: boolean;
   inertia?: { i: V3; q: Quat };
   /** mass of everything joined to it by hinges */ machine?: number;
   /** principal inertia of the parts themselves, before light bodies are given a share of the main body's mass */ own?: { i: V3; q: Quat };
@@ -100,6 +108,15 @@ export interface Shaft {
   hinge: number;
   angle: number;
   sign: number;
+  /** the shaft of the same body that carries this one, such as the housing of a differential its small gears; -1 = the body itself */ on: number;
+}
+/** a tie with the bodies that hold its two ends */
+export interface Link {
+  t: Tie;
+  a: Body;
+  b: Body;
+  angle: number;
+  /** what keeps its ends from coming any closer */ blocks: Block[];
 }
 interface Joint {
   h: Hinge;
@@ -154,6 +171,9 @@ export interface Construct {
   joints: (Joint | null)[];
   balls: any[];
   springs: any[];
+  /** shock absorbers and hanging drive shafts */ links: Link[];
+  /** its joints form closed chains */ chained: boolean;
+  /** shock absorbers that are pressed in as far as they go, with the joint that stops them */ bumps: Map<number, any>;
   /** seconds since anything last moved */ still: number;
   trains: TrainState[];
   /** size of each part, cm */ reach: Map<number, number>;
@@ -323,6 +343,9 @@ export class Simulation {
       joints: [],
       balls: [],
       springs: [],
+      links: [],
+      chained: false,
+      bumps: new Map(),
       still: 0,
       trains: [],
       wheels: new Set(parts.filter(p => p.def.role.wheel === 'tyre' || p.def.role.wheel === 'complete').map(p => p.id)),
@@ -364,35 +387,72 @@ export class Simulation {
     this.world.removeRigidBody(b.rb);
   }
 
-  /** Islands that only spin inside one carrier (gears, axles) are not separate bodies: they are lumped into it. */
-  private shaftHosts(m: Mechanism): Map<number, number> {
-    const host = new Map<number, number>();
+  /**
+   * Islands that only spin inside one carrier (gears, axles) are not separate bodies: they are lumped into it. So is a whole
+   * group of them, such as a differential with its half shafts. Gives the carrier of each, and the hinge that leads towards it.
+   */
+  private shaftHosts(m: Mechanism): Map<number, { body: number; via: Hinge }> {
+    const host = new Map<number, { body: number; via: Hinge }>();
     const by = new Map<number, Hinge[]>();
     for (const h of m.hinges) for (const i of [h.a, h.b]) (by.get(i) ?? by.set(i, []).get(i)!).push(h);
-    const ok = (i: number) =>
-      m.islands[i].parts.every(p => {
-        const r = p.def.role;
-        return (
-          (r.gear && r.gear.kind !== 'turntable') ||
-          r.axle ||
-          r.bush ||
-          r.pin ||
-          /^Technic (Bush|Axle|Pin|Connector \(Axle)/.test(p.def.name)
-        );
-      });
-    const ballish = new Set(m.balls.flatMap(b => [b.a, b.b]));
-    const sprung = new Set(m.springs.flatMap(b => [b.a, b.b]));
+    const ballish = new Set([...m.balls, ...m.springs].flatMap(b => [b.a, b.b]));
+    const ok = m.islands.map(
+      s =>
+        !ballish.has(s.id) &&
+        s.parts.every(p => {
+          const r = p.def.role;
+          return (
+            (r.gear && r.gear.kind !== 'turntable') ||
+            r.axle ||
+            r.bush ||
+            r.pin ||
+            r.cardan ||
+            /^Technic (Bush|Axle|Pin|Connector \(Axle)/.test(p.def.name)
+          );
+        }),
+    );
+    const other = (h: Hinge, i: number) => (h.a === i ? h.b : h.a);
+    const seen = new Set<number>();
     for (const s of m.islands) {
-      const hs = by.get(s.id) ?? [];
-      if (!hs.length || ballish.has(s.id) || sprung.has(s.id) || !ok(s.id)) continue;
-      const o = new Set(hs.map(h => (h.a === s.id ? h.b : h.a)));
-      if (o.size !== 1) continue;
-      const H = [...o][0];
-      if (host.has(H) || (ok(H) && H > s.id && (by.get(H)?.length ?? 0) === 1)) continue;
-      if (m.islands[H].mass < s.mass * 0.5) continue;
-      host.set(s.id, H);
+      if (!ok[s.id] || seen.has(s.id) || !by.has(s.id)) continue;
+      const group = [s.id];
+      seen.add(s.id);
+      const out = new Set<number>();
+      for (const i of group)
+        for (const h of by.get(i)!) {
+          const o = other(h, i);
+          if (!ok[o]) out.add(o);
+          else if (!seen.has(o)) {
+            seen.add(o);
+            group.push(o);
+          }
+        }
+      const mass = group.reduce((q, i) => q + m.islands[i].mass, 0);
+      if (out.size === 1 && m.islands[[...out][0]].mass >= mass * 0.5) {
+        const H = [...out][0];
+        const todo = [H];
+        while (todo.length) {
+          const x = todo.shift()!;
+          for (const h of by.get(x)!) {
+            const y = other(h, x);
+            if (!group.includes(y) || host.has(y)) continue;
+            host.set(y, { body: H, via: h });
+            todo.push(y);
+          }
+        }
+        continue;
+      }
+      // a gear on an axle that runs through several bodies goes with that axle
+      for (const i of group) {
+        const o = new Set(by.get(i)!.map(h => other(h, i)));
+        if (o.size !== 1) continue;
+        const H = [...o][0];
+        if (host.has(H) || (ok[H] && H > i && by.get(H)!.length === 1)) continue;
+        if (m.islands[H].mass < m.islands[i].mass * 0.5) continue;
+        host.set(i, { body: H, via: by.get(i)![0] });
+      }
     }
-    for (const h of [...host]) if (host.has(h[1])) host.delete(h[0]);
+    for (const h of [...host]) if (host.has(h[1].body)) host.delete(h[0]);
     return host;
   }
 
@@ -407,20 +467,39 @@ export class Simulation {
     const compOf = new Map<number, number>();
     m.components.forEach((l, k) => l.forEach(i => compOf.set(i, k)));
     const bitOf = new Map<number, number>();
-    for (const [k, l] of m.components.entries()) if (l.filter(i => !host.has(i)).length > 1) bitOf.set(k, 2 + (this.nextGroup++ % 13));
+    const hung = new Set(m.struts.map(x => x.island));
+    const carrierOf = (i: number) => host.get(i)?.body ?? i;
+    // shock absorbers and hanging drive shafts are no bodies of their own: each end carries half of their mass
+    const extra = new Map<number, { m: number; p: V3 }[]>();
+    const load = (i: number, mass: number, p: V3) =>
+      (extra.get(carrierOf(i)) ?? extra.set(carrierOf(i), []).get(carrierOf(i))!).push({ m: mass, p });
+    const byId = new Map(c.parts.map(p => [p.id, p]));
+    for (const x of m.springs) {
+      const q = byId.get(x.part)!.def.mass / 2;
+      load(x.a, q, x.pa);
+      load(x.b, q, x.pb);
+    }
+    for (const x of m.struts) {
+      load(x.a, m.islands[x.island].mass / 2, x.pa);
+      load(x.b, m.islands[x.island].mass / 2, x.pb);
+    }
+    for (const [k, l] of m.components.entries())
+      if (l.filter(i => !host.has(i) && !hung.has(i)).length > 1) bitOf.set(k, 2 + (this.nextGroup++ % 13));
     const bodies: Body[] = [];
     for (const s of m.islands) {
-      if (host.has(s.id)) continue;
-      const lumps = m.islands.filter(x => host.get(x.id) === s.id);
+      if (host.has(s.id) || hung.has(s.id)) continue;
+      const lumps = [...host].filter(x => x[1].body === s.id).map(x => m.islands[x[0]]); // carriers before what they carry
+      const more = extra.get(s.id) ?? [];
       const all = [...s.parts, ...lumps.flatMap(l => l.parts)];
       const bit = bitOf.get(compOf.get(s.id)!);
       const prev = old.get(all[0].id);
       let body: Body;
-      const mass = all.reduce((q, p) => q + p.def.mass, 0);
+      const mass = all.reduce((q, p) => q + p.def.mass, 0) + more.reduce((q, x) => q + x.m, 0);
       const groups = bit === undefined ? 0x0002ffff : (((1 << bit) << 16) | (0xffff & ~(1 << bit))) >>> 0;
       if (
         prev &&
         !reuse.has(prev) &&
+        Math.abs(prev.mass - mass) < 1e-6 &&
         prev.parts.length === s.parts.length &&
         prev.shafts.reduce((q, x) => q + x.parts.length, 0) === all.length - s.parts.length &&
         all.every(p => old.get(p.id) === prev)
@@ -433,13 +512,13 @@ export class Simulation {
       } else {
         let com: V3 = [0, 0, 0];
         for (const p of all) com = add(com, mulS(xf(p.m, p.def.com), p.def.mass / mass));
+        for (const x of more) com = add(com, mulS(x.p, x.m / mass));
         const cp = flip(com);
         const rb = this.world.createRigidBody(
           RAPIER.RigidBodyDesc.dynamic()
             .setCanSleep(true)
             .setAngularDamping(0.05)
-            .setCcdEnabled(mass > 1)
-            .setSoftCcdPrediction(3),
+            .setCcdEnabled(mass > 1),
         );
         if (prev) {
           const q = prev.rb.rotation(),
@@ -505,7 +584,7 @@ export class Simulation {
               .setContactForceEventThreshold(3e3);
             d.setDensity(0);
             const col = this.world.createCollider(d, rb);
-            this.colliderPart.set(col.handle, { c, part: p.id });
+            this.colliderPart.set(col.handle, { c, part: partOf(p.id) });
             radius = Math.max(radius, norm(sub(flip(xf(p.m, local)), cp)));
           };
           const wheel = role.wheel === 'tyre' || role.wheel === 'complete';
@@ -556,6 +635,10 @@ export class Simulation {
               I[a][b] += p.def.mass * (t + (a === b ? rr : 0) - r[a] * r[b]);
             }
         }
+        for (const x of more) {
+          const r = sub(flip(x.p), cp);
+          for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) I[a][b] += x.m * ((a === b ? dot(r, r) : 0) - r[a] * r[b]);
+        }
         const e = eigen(I);
         body.own = { i: e.v, q: e.q };
         body.radius = radius + 1;
@@ -564,8 +647,9 @@ export class Simulation {
       bodies.push(body);
       this.bodyOf.set(body.rb.handle, body);
       for (const p of s.parts) c.partBody.set(p.id, { body });
+      const order = lumps.map(l => l.id);
       for (const l of lumps) {
-        const h = m.hinges.find(q => (q.a === l.id && q.b === s.id) || (q.b === l.id && q.a === s.id))!;
+        const h = host.get(l.id)!.via;
         const sh: Shaft = {
           parts: l.parts,
           p: sub(flip(h.p), body.com),
@@ -573,6 +657,7 @@ export class Simulation {
           hinge: h.id,
           angle: 0,
           sign: h.b === l.id ? 1 : -1,
+          on: order.indexOf(h.b === l.id ? h.a : h.b),
         };
         body.shafts.push(sh);
         for (const p of l.parts) c.partBody.set(p.id, { body, shaft: sh });
@@ -612,8 +697,8 @@ export class Simulation {
       return J;
     });
     c.balls = m.balls.flatMap(h => {
-      const a = isl.get(host.get(h.a) ?? h.a),
-        b = isl.get(host.get(h.b) ?? h.b);
+      const a = isl.get(carrierOf(h.a)),
+        b = isl.get(carrierOf(h.b));
       if (!a || !b || a === b) return [];
       const p = flip(h.p);
       const j = this.world.createImpulseJoint(RAPIER.JointData.spherical(vo(sub(p, a.com)), vo(sub(p, b.com))), a.rb, b.rb, true);
@@ -624,8 +709,8 @@ export class Simulation {
     // the solver itself works the springs out, together with the joints: pushed from outside, a light lever would be thrown about
     for (const j of c.springs) if (this.world.getImpulseJoint(j.handle)) this.world.removeImpulseJoint(j, true);
     c.springs = m.springs.flatMap(s => {
-      const a = isl.get(host.get(s.a) ?? s.a),
-        b = isl.get(host.get(s.b) ?? s.b);
+      const a = isl.get(carrierOf(s.a)),
+        b = isl.get(carrierOf(s.b));
       if (!a || !b || a === b) return [];
       const pa = vo(sub(flip(s.pa), a.com)),
         pb = vo(sub(flip(s.pb), b.com));
@@ -638,8 +723,39 @@ export class Simulation {
         return j;
       });
     });
+    // a link between two balls is as good as rigid, and it can neither be stretched nor pressed together
+    for (const s of m.struts) {
+      const a = isl.get(carrierOf(s.a)),
+        b = isl.get(carrierOf(s.b));
+      if (!s.rod || !a || !b || a === b) continue;
+      const pa = vo(sub(flip(s.pa), a.com)),
+        pb = vo(sub(flip(s.pb), b.com));
+      const l = norm(sub(s.pb, s.pa)) * LDU;
+      for (const d of [RAPIER.JointData.spring(l, ROD * NEWTON, ROD * 0.004 * NEWTON, pa, pb), RAPIER.JointData.rope(l, pa, pb)]) {
+        const j = this.world.createImpulseJoint(d, a.rb, b.rb, true);
+        j.setContactsEnabled(false);
+        c.springs.push(j);
+      }
+    }
+    c.chained = m.springs.length > 0 || m.struts.some(x => x.rod);
+    for (const b of bodies) b.rb.setAdditionalSolverIterations(c.chained ? CHAIN : 0);
+    for (const j of c.bumps.values()) if (this.world.getImpulseJoint(j.handle)) this.world.removeImpulseJoint(j, true);
+    c.bumps.clear();
+    c.links = tiesOf(m, c.parts).flatMap(t => {
+      const a = isl.get(carrierOf(t.a)),
+        b = isl.get(carrierOf(t.b));
+      if (!a || !b) return [];
+      const parts = (x: Body) => [...x.parts, ...x.shafts.flatMap(q => q.parts)];
+      const spring = t.spring === undefined ? undefined : m.springs[t.spring];
+      const blocks = spring
+        ? [{ a: t.pa, b: t.pb, least: spring.least }]
+        : t.rod && a !== b
+          ? foldStops(t, [parts(a), parts(b)], byId)
+          : [];
+      return [{ t, a, b, angle: 0, blocks }];
+    });
     const no = new Map(bodies.map((b, i) => [b, i]));
-    const at = (island: number) => no.get(isl.get(host.get(island) ?? island)!) ?? 0;
+    const at = (island: number) => no.get(isl.get(carrierOf(island))!) ?? 0;
     const stops = new Stops(
       bodies.map(b => ({ parts: [...b.parts, ...b.shafts.flatMap(x => x.parts)] })),
       [
@@ -895,7 +1011,7 @@ export class Simulation {
         if (on) {
           anyOn = true;
           goal = servo
-            ? Math.max(-w0, Math.min(w0, (val * inp!.speed * (Math.PI / 2) * s - c.hingeAngle[mh]) * 60))
+            ? Math.max(-w0, Math.min(w0, (val * inp!.speed * (Math.PI / 2) * s - c.hingeAngle[mh]) * SETTLE))
             : val * inp!.speed * w0 * s;
           const slow = this.easeOff(c, T, k, goal);
           if (slow.k < 0.05 && Math.abs(goal) > 0.05 * w0) c.stopped.set(brick, c.guard!.touch.get(slow.at) ?? '');
@@ -938,6 +1054,7 @@ export class Simulation {
       if (J && !done.has(i)) this.stick(J, Math.max(J.h.friction, J.h.motor ? 3 : FREE) * NCM, 0, 0, 0);
     });
     for (const b of c.bodies) for (const s of b.shafts) s.angle = c.hingeAngle[s.hinge] * s.sign;
+    for (const l of c.links) l.angle = l.t.terms.reduce((q, [i, k]) => q + k * c.hingeAngle[i], 0);
   }
   /**
    * Where are the parts that can move about to touch their own machine? Looks a tenth of a second ahead, thirty times a second,
@@ -955,7 +1072,7 @@ export class Simulation {
           const w0 = (spec.rpm * 2 * Math.PI) / 60;
           const servo = inp.mode === 'servo' || (!!spec.servo && inp.mode !== 'speed');
           const goal = servo
-            ? Math.max(-w0, Math.min(w0, (inp.value * inp.speed * (Math.PI / 2) * H.sign - c.hingeAngle[mh]) * 60))
+            ? Math.max(-w0, Math.min(w0, (inp.value * inp.speed * (Math.PI / 2) * H.sign - c.hingeAngle[mh]) * SETTLE))
             : inp.value * inp.speed * w0 * H.sign;
           for (const [i, q] of T.ratio[k]) want[i] += q * goal;
         });
@@ -1468,18 +1585,48 @@ export class Simulation {
   launch(c: Construct, v: V3) {
     for (const b of c.bodies) b.rb.setLinvel(vo(v), true);
   }
-  /** how far each shock absorber is pressed together, as a share of the length it was built with */
+  /** the second end of a link as seen from the body at its first end, in the model frame */
+  private farEnd(l: Link, p = l.t.pb): V3 {
+    const at = add(ov(l.b.rb.translation()), qrot(l.b.rb.rotation(), sub(flip(p), l.b.com)));
+    const q = add(qrot(qinv(l.a.rb.rotation()), sub(at, ov(l.a.rb.translation()))), l.a.com);
+    return [q[0] / LDU, -q[1] / LDU, -q[2] / LDU];
+  }
+  /** the pieces of a link in the frame of the body at its first end */
+  linkShape = (l: Link) => tieShape(l.t, this.farEnd(l), l.angle);
+  /** how far each shock absorber is pressed in, as a share of its stroke */
   springs(c: Construct): number[] {
-    return c.mech.springs.flatMap(s => {
-      const a = c.partBody.get(this.partOn(c, s.a))?.body,
-        b = c.partBody.get(this.partOn(c, s.b))?.body;
-      if (!a || !b || a === b) return [];
-      const at = (B: Body, p: V3) => add(ov(B.rb.translation()), qrot(B.rb.rotation(), sub(flip(p), B.com)));
-      const built = norm(sub(s.pb, s.pa)) * LDU;
-      return [1 - norm(sub(at(b, s.pb), at(a, s.pa))) / built];
+    return c.links.flatMap(l => {
+      if (l.t.spring === undefined || l.a === l.b) return [];
+      const built = norm(sub(l.t.pb, l.t.pa));
+      return [(built - norm(sub(this.farEnd(l), l.t.pa))) / (built - c.mech.springs[l.t.spring].least)];
     });
   }
-  private partOn = (c: Construct, island: number) => c.mech.islands[island].parts[0].id;
+  /** a piston that is pressed in all the way hits the end of its cylinder, and a tie rod can lie against the lever that holds it */
+  private bump(c: Construct) {
+    for (const [i, l] of c.links.entries()) {
+      if (!l.blocks.length || l.a === l.b || (l.a.rb.isSleeping() && l.b.rb.isSleeping())) continue;
+      for (const [k, q] of l.blocks.entries()) {
+        const now = norm(sub(this.farEnd(l, q.b), q.a));
+        const at = i * 4 + k;
+        const has = c.bumps.get(at);
+        if (now < q.least && !has) {
+          const d = RAPIER.JointData.spring(
+            q.least * LDU,
+            120 * NEWTON,
+            1.2 * NEWTON,
+            vo(sub(flip(q.a), l.a.com)),
+            vo(sub(flip(q.b), l.b.com)),
+          );
+          const j = this.world.createImpulseJoint(d, l.a.rb, l.b.rb, true);
+          j.setContactsEnabled(false);
+          c.bumps.set(at, j);
+        } else if (has && now > q.least + 0.2) {
+          this.world.removeImpulseJoint(has, true);
+          c.bumps.delete(at);
+        }
+      }
+    }
+  }
   /** steps per second: 240, or 120 for a heap of debris in which nothing fast happens any more */
   setRate(hz: 120 | 240) {
     if (Math.abs(this.dt * hz - 1) < 1e-6) return;
@@ -1549,16 +1696,25 @@ export class Simulation {
     this.tick++;
     for (const c of this.constructs) {
       this.drive(c);
+      if (c.links.length) this.bump(c);
       if (this.ground && this.tick % 4 === 0) this.roll(c);
       if (this.water || this.wind || c.parts.some(p => p.def.role.propeller)) this.fluids(c);
     }
     for (const c of this.constructs)
-      if (c.breakable) for (const b of c.bodies) if (!b.rb.isSleeping()) b.was = { v: ov(b.rb.linvel()), w: ov(b.rb.angvel()) };
+      for (const b of c.bodies) {
+        if (b.rb.isSleeping()) continue;
+        const v = ov(b.rb.linvel());
+        if (c.breakable) b.was = { v, w: ov(b.rb.angvel()) };
+        // what is fast looks ahead for walls it would jump into; at rest this would only make it tremble
+        const fast = v[0] * v[0] + v[1] * v[1] + v[2] * v[2] > 3600;
+        if (fast !== !!b.fast) b.rb.setSoftCcdPrediction((b.fast = fast) ? 3 : 0);
+      }
     this.prior.clear();
     if (this.constructs.some(c => c.breakable))
       this.world.forEachActiveRigidBody(rb => {
         if (rb.isDynamic() && !this.bodyOf.has(rb.handle)) this.prior.set(rb.handle, { v: ov(rb.linvel()), w: ov(rb.angvel()) });
       });
+    this.world.integrationParameters.numInternalPgsIterations = this.constructs.some(c => c.chained) ? WORK : 1;
     this.world.step(this.events);
     this.time += this.dt;
     this.collectImpacts();
@@ -1596,14 +1752,20 @@ export class Simulation {
 
   /** world pose of a part: position of its LDraw origin and its rotation in the Y-up frame */
   pose(c: Construct, p: Placed): { p: V3; q: Quat } | null {
-    const e = c.partBody.get(p.id);
-    if (!e) return null;
+    let e = c.partBody.get(p.id),
+      m = p.m;
+    if (!e) {
+      const k = c.links.find(x => x.t.parts.some(y => y.id === p.id));
+      if (!k) return null;
+      e = { body: k.a };
+      m = this.linkShape(k).find(y => y.id === p.id)!.m;
+    }
     const bq = e.body.rb.rotation();
-    let l = sub(flip([p.m[0], p.m[1], p.m[2]]), e.body.com);
-    let q = physQuat(p.m);
-    if (e.shaft) {
-      const r = qaxis(e.shaft.axis, e.shaft.angle);
-      l = add(e.shaft.p, qrot(r, sub(l, e.shaft.p)));
+    let l = sub(flip([m[0], m[1], m[2]]), e.body.com);
+    let q = physQuat(m);
+    for (let s = e.shaft; s; s = e.body.shafts[s.on]) {
+      const r = qaxis(s.axis, s.angle);
+      l = add(s.p, qrot(r, sub(l, s.p)));
       q = qmul(r, q);
     }
     return { p: add(ov(e.body.rb.translation()), qrot(bq, l)), q: qmul(bq, q) };

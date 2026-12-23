@@ -36,7 +36,7 @@ export function manual(ps: Placed[], conns: Connection[], o: { perStep?: number;
   // sections: the larger rigid pieces; small ones such as wheels go with the piece they hang on
   let groups: number[][] = [ps.map(p => p.id)];
   if (o.sections !== false && ps.length > 24) {
-    const isl = assemble(ps, conns).islands.map(i => i.parts.map(p => p.id));
+    const isl = assemble(ps, conns).islands.map(i => i.parts.map(p => p.id).filter(i => i >= 0));
     const big = isl
       .filter(l => l.length >= Math.max(8, ps.length * 0.02))
       .sort((a, b) => b.length - a.length)

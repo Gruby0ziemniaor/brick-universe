@@ -275,6 +275,7 @@ export function planOffline(text: string, seed = 1): BuildPlan {
   has(/fast|szybk|speed/, 'fast');
   has(/strong|torque|siln[ay]|mocn/, 'torque');
   if (p.features.includes('offroad') || p.style === 'suv' || p.style === 'pickup') p.wheels = 'offroad';
+  if (kind === 'car') chooseChassis(p, t);
   if (/\bfly|lata(ć|c|jący)|flying/.test(t) && ['plane', 'robot', 'mech', 'armour'].includes(kind))
     limits.push(
       'It cannot fly. A brick model with this much weight and this motor power does not produce enough lift, so the simulator will not pretend otherwise.',
@@ -285,6 +286,20 @@ export function planOffline(text: string, seed = 1): BuildPlan {
   if (kind === 'tank') limits.push('It runs on driven wheels. Rubber or chain tracks are not simulated.');
   understood.unshift(`Subject: ${title.toLowerCase()}`);
   return p;
+}
+
+/** the running gear that suits the car, unless the words say otherwise */
+function chooseChassis(p: BuildPlan, t: string) {
+  const rigid = /solid axle|rigid axle|sztywn\w* (oś|os|osi)|bez zawieszenia|(no|without) suspension/.test(t);
+  const asked =
+    /suspension|zawieszeni\w*|wishbone|wahacz\w*|shock absorber|amortyzator\w*|differential|dyferencja\w*|mechanizm\w* różnicow\w*|4 ?x ?4|\b4wd\b|\bawd\b|four[- ]wheel|all[- ]wheel|cztery koła|czterech kół|napęd\w* na (4|cztery|wszystkie)/.test(
+      t,
+    );
+  if (rigid || !(asked || p.style === 'suv' || p.style === 'pickup')) return;
+  p.features.push('independent');
+  p.wheels = 'offroad';
+  if (/rear[- ]wheel drive|\brwd\b|napęd\w* na (tył|tyl|tylne)|tylnonapęd\w*/.test(t)) p.features.push('rwd');
+  else if (/front[- ]wheel drive|\bfwd\b|napęd\w* na (przód|przod|przednie)|przednionapęd\w*/.test(t)) p.features.push('fwd');
 }
 
 /** Applies a follow-up request such as "make it blue" or "two more floors" to an existing plan. */

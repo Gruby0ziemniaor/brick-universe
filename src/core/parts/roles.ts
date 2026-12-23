@@ -8,8 +8,17 @@ export interface MotorSpec {
   servo?: boolean;
   note: string;
 }
+/** where the teeth of a bevel gear are: height of their wide end along the axis, and the side their cone points to */
+export interface Cone {
+  at: number;
+  to: 1 | -1;
+}
 export interface PartRole {
-  gear?: { teeth: number; kind: GearKind };
+  gear?: { teeth: number; kind: GearKind; cone?: Cone[] };
+  /** housing of a differential: its short pins carry the bevel gears that turn between the two half shafts */
+  differential?: true;
+  /** a joint that hands on rotation between two shafts at an angle; its centre is the part's origin, its axis z */
+  cardan?: true;
   motor?: MotorSpec;
   wheel?: 'tyre' | 'rim' | 'complete';
   axle?: number;
@@ -17,8 +26,8 @@ export interface PartRole {
   battery?: boolean;
   propeller?: boolean;
   bush?: boolean;
-  /** shock absorber: stiffness N/cm, damping N·s/cm, preload length LDU */
-  spring?: { k: number; c: number; preload: number };
+  /** shock absorber: stiffness N/cm, damping N·s/cm, preload length LDU, and how far it can be pressed together, LDU */
+  spring?: { k: number; c: number; preload: number; travel: number };
 }
 
 // Third-party bench figures as commonly published for these motors. They are inputs to the
@@ -47,6 +56,38 @@ export const MOTORS: Record<string, MotorSpec> = {
   '21980c01': M(11, 380, 32),
   '2838c01': M(6, 350, 48),
 };
+/**
+ * Bevel gears with teeth on one side, read off their official shape: where the tips of the teeth are widest, and which way the
+ * cone goes. The large gear of a differential is part of its housing.
+ */
+const CONES: Record<string, Cone[]> = {
+  '6589': [{ at: 2, to: 1 }],
+  '32198': [{ at: -2, to: 1 }],
+  '62821': [{ at: 25, to: -1 }],
+  '73071': [
+    { at: 15, to: -1 },
+    { at: 25, to: 1 },
+  ],
+};
+/** housings of differentials with the teeth they carry */
+const HOUSING: Record<string, [teeth: number, kind: GearKind]> = { '62821': [28, 'bevel'], '73071': [28, 'double'] };
+/**
+ * Force that presses each shock absorber fully together, in grams, and its stroke in LDU. Measured by builders and published at
+ * bricks.stackexchange.com (question 15441) and in the Eurobricks spring rate guide. Not LEGO specifications.
+ */
+const SHOCKS: Record<string, [full: number, stroke: number]> = {
+  '41838': [530, 20],
+  '73129': [530, 20],
+  '76138': [1135, 20],
+  '76537': [1135, 20],
+  '74741-f1': [530, 40],
+  '75348-f1': [800, 40],
+  '41475-f1': [1000, 40],
+  '95292-f1': [1200, 40],
+  '65151-f1': [533, 40],
+  '76320-f1': [530, 60],
+};
+
 /** Parts whose hollow-shell mesh misses the electronics or cells inside; grams. */
 export const MASS_OVERRIDE: Record<string, number> = { '58123c01': 55, '58119': 55, '84599': 77 };
 
@@ -68,8 +109,10 @@ export function roleOf(id: string, name: string): PartRole {
   else if ((m = /^Technic Turntable .*?(\d+) Tooth/.exec(n)) && /Top/.test(n)) r.gear = { teeth: +m[1], kind: 'turntable' };
   else if ((m = /^Technic Gear\s+(\d+) Tooth/.exec(n))) {
     const kind: GearKind = /Double Bevel/.test(n) ? 'double' : /Bevel/.test(n) ? 'bevel' : /Crown/.test(n) ? 'crown' : 'spur';
-    r.gear = { teeth: +m[1], kind };
-  }
+    r.gear = { teeth: +m[1], kind, ...(CONES[id] ? { cone: CONES[id] } : {}) };
+  } else if (HOUSING[id]) r.gear = { teeth: HOUSING[id][0], kind: HOUSING[id][1], cone: CONES[id] };
+  if (HOUSING[id]) r.differential = true;
+  if (/^Technic Universal Joint .*\(Complete/.test(n)) r.cardan = true;
   if (/^Tyre/.test(n)) r.wheel = 'tyre';
   else if (/^Wheel (Rim )?\d/.test(n) || /^Wheel.*(Solid Rubber|Technic)/.test(n))
     r.wheel = / with .*Tyre/.test(n) ? 'complete' : /Solid Rubber|Integral/.test(n) ? 'complete' : 'rim';
@@ -78,7 +121,11 @@ export function roleOf(id: string, name: string): PartRole {
   if (/^Technic Bush/.test(n)) r.bush = true;
   if (/^Propell(e|o)r|Propeller/.test(n)) r.propeller = true;
   if (/Battery Box/.test(n) && !/Lid|Cover/.test(n)) r.battery = true;
-  if (/^Technic Shock Absorber .*\((Complete|Extended)\)/.test(n))
-    r.spring = { k: /Extra (Hard|Stiff)/.test(n) ? 9 : /Hard|Stiff/.test(n) ? 6 : 3, c: 0.12, preload: 4 };
+  if (/^Technic Shock Absorber .*\((Complete|Extended)\)/.test(n)) {
+    // a rate not on the list is taken from the closest relative
+    const [full, travel] = SHOCKS[id] ?? [/Hard|Stiff/.test(n) ? 1100 : 530, 40];
+    const preload = 0.12 * travel;
+    r.spring = { k: (full * 0.00981) / ((travel + preload) * 0.04), c: full * 2.2e-4, preload, travel };
+  }
   return r;
 }

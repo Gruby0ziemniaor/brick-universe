@@ -29,9 +29,24 @@ const meets = (a: Box, b: Box, s = 0.8) =>
   a[0] + s < b[3] && b[0] + s < a[3] && a[1] + s < b[4] && b[1] + s < a[4] && a[2] + s < b[5] && b[2] + s < a[5];
 const union = (l: Box[]): Box => [0, 1, 2, 3, 4, 5].map(i => (i < 3 ? Math.min(...l.map(b => b[i])) : Math.max(...l.map(b => b[i]))));
 
-/** a wheel, a gear or an axle that turns about its own centre line looks the same at every angle */
+/** a wheel, a gear or an axle that turns about its own centre line looks the same at every angle, and so does what is hidden inside a wheel */
 function round(l: Placed[], p: V3, axis: V3): boolean {
+  const far = (q: Placed) => {
+    const b = aabb(q.m, q.def.bb);
+    let m = 0;
+    for (const x of [b[0], b[3]])
+      for (const y of [b[1], b[4]])
+        for (const z of [b[2], b[5]]) {
+          const d = [x - p[0], y - p[1], z - p[2]];
+          const t = d[0] * axis[0] + d[1] * axis[1] + d[2] * axis[2];
+          m = Math.max(m, Math.hypot(d[0] - t * axis[0], d[1] - t * axis[1], d[2] - t * axis[2]));
+        }
+    return m;
+  };
+  const tyres = l.filter(q => q.def.role.wheel === 'tyre' || q.def.role.wheel === 'complete');
+  const room = tyres.length ? Math.max(...tyres.map(far)) / Math.SQRT2 : 0;
   return l.every(q => {
+    if (!tyres.includes(q) && far(q) < room) return true;
     const r = q.def.role;
     if (!(r.wheel || r.gear || r.axle || r.pin || r.bush || /Turntable|Bush|Disc|Wheel|Hub|Pulley/.test(q.def.name))) return false;
     const b = q.def.bb;
