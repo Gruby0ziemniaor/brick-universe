@@ -1,0 +1,44 @@
+{
+ "id": "BUG-029",
+ "title": "The joint slider shows the angle of the joint chosen before",
+ "severity": "Low",
+ "status": "open",
+ "area": "editor",
+ "cases": [
+  "EDT-13"
+ ],
+ "description": "The slider \"Turn\" in Details keeps its own number. It is not set back when another joint is selected or after undo, so it shows an angle the joint does not have, and turning is possible only from there to 180.",
+ "steps": [
+  "Open the excavator, select a part that turns on a joint",
+  "Slider \"Turn\" to 90",
+  "Select a part on another joint",
+  "Select the first again, Ctrl+Z"
+ ],
+ "expected": "0 for the joint that was never turned, 0 after undo.",
+ "actual": "90 in both cases.\n\nTest [EDT-13]: Error: a joint that was never turned stands at 0\nexpect(locator).toHaveValue(expected) failed\nLocator:  getByLabel('Turn', { exact: true }).and(locator('input[type=range]'))\nExpected: \"0\"\nReceived: \"90\"\nTimeout:  2000ms\nCall log:\n  - a joint that was never turned stands at 0 getByLabel('Turn', { exact: true }).and(locator('input[type=range]')) with timeout 2000ms\n  - waiting for getByLabel('Turn', { exact: true }).and(locator('input[type=range]'))\n    18 × locator resolved to <input step=\"1\" max=\"180\" min=\"-180\" value=\"90\" type=\"range\" aria-label=\"Turn\"/>\n       - unexpected value \"90\"\n  404 |   await select(p, [two[1]]);\n  405 |   await p.waitForTimeout(300);\n> 406 |   await expect.soft(turn, 'a joint that was never turned stands at 0').toHaveValue('0', { timeout: 2000 });",
+ "evidence": [
+  "AI_TESTER/bugs/evidence/BUG-029-test-failed-1.png"
+ ],
+ "suspect": [
+  "src/app/panels/Inspector.tsx:42",
+  "src/app/panels/Inspector.tsx:177"
+ ],
+ "recommendation": "Set hinge to 0 when the selection or the version changes by something else than the slider.",
+ "found": {
+  "time": "2026-12-23T17:02:52.824Z",
+  "version": "1.0.2",
+  "hash": "2e3777202ee52f10",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T17:02:52.928Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "2e3777202ee52f10",
+   "note": "Found and reproduced."
+  }
+ ]
+}

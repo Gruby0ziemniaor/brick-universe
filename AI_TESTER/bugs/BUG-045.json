@@ -1,0 +1,41 @@
+{
+ "id": "BUG-045",
+ "title": "In the light theme the empty part of sliders is nearly black",
+ "severity": "Low",
+ "status": "open",
+ "area": "visual",
+ "cases": [
+  "VIS-17"
+ ],
+ "description": "The empty rest of the track stands out much more than the yellow filled part, so the slider seems to be full. The browser picks a dark track itself because the accent colour is light. Seen in the test lab in all three sizes.",
+ "steps": [
+  "Settings: Light",
+  "Test lab, look at \"Height\""
+ ],
+ "expected": "A quiet grey track, as in the dark theme",
+ "actual": "An almost black bar; contrast 11 to 1 for the empty part, 1.5 to 1 for the filled part.\n\nTest [VIS-17]: Error: Light theme: contrast of the empty part 11.1, of the filled part 1.5\nexpect(received).toBeLessThanOrEqual(expected)\nExpected: <= 1.5303924431985536\nReceived:    11.086786514134864\n  377 |     expect\n  378 |       .soft(c.empty, `${theme} theme: contrast of the empty part ${c.empty.toFixed(1)}, of the filled part ${c.full.toFixed(1)}`)\n> 379 |       .toBeLessThanOrEqual(c.full);\n      |        ^\n  380 |   }\n  381 | });\n  382 |",
+ "evidence": [
+  "AI_TESTER/bugs/evidence/BUG-045-slider-light.png"
+ ],
+ "suspect": [
+  "src/app/theme.css:930"
+ ],
+ "recommendation": "Draw the track with own colours (appearance: none and ::-webkit-slider-runnable-track, ::-moz-range-track).",
+ "found": {
+  "time": "2026-12-23T17:03:00.370Z",
+  "version": "1.0.2",
+  "hash": "2e3777202ee52f10",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T17:03:00.466Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "2e3777202ee52f10",
+   "note": "Found and reproduced."
+  }
+ ]
+}

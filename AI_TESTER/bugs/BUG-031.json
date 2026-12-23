@@ -1,0 +1,39 @@
+{
+ "id": "BUG-031",
+ "title": "\"Without a spoiler\" builds a spoiler",
+ "severity": "Medium",
+ "status": "open",
+ "area": "ai",
+ "cases": [
+  "AIC-13"
+ ],
+ "description": "Words for features are only looked for, \"without\", \"no\" and \"bez\" are not understood. The person gets exactly what was excluded. The same with \"house without a chimney\"; there, houses of more than one floor get a chimney in any case.",
+ "steps": [
+  "AI build: \"red car without a spoiler\""
+ ],
+ "expected": "A car without a spoiler",
+ "actual": "The same car as for \"with a spoiler\".\n\nTest [AIC-13]: AssertionError: \"red car without a spoiler\" gives \"spoiler\", expected \"\"; \"red car, no spoiler\" gives \"spoiler\", expected \"\"; \"czerwony samochód bez spoilera\" gives \"spoiler\", expected \"\"; \"house without a chimney\" gives \"chimney\", expected \"\": expected 4 to be +0 // Object.is equality",
+ "evidence": [],
+ "suspect": [
+  "src/core/ai/plan.ts:269",
+  "src/core/ai/generators.ts:689"
+ ],
+ "recommendation": "In has(): ignore a match that follows without / no / bez / brak, and let the plan say \"no chimney\" to the house generator.",
+ "found": {
+  "time": "2026-12-23T17:02:53.777Z",
+  "version": "1.0.2",
+  "hash": "2e3777202ee52f10",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T17:02:53.883Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "2e3777202ee52f10",
+   "note": "Found and reproduced."
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+{
+ "id": "BUG-034",
+ "title": "The manager does not understand Polish orders such as \"Zmień kolor na niebieski\"",
+ "severity": "Medium",
+ "status": "open",
+ "area": "manager",
+ "cases": [
+  "MAN-06"
+ ],
+ "description": "The README promises Polish. Eight everyday orders work in English and fail in Polish: \"Zmień kolor na niebieski\", \"Usuń komin\", \"Usuń luźne klocki\", \"Usuń nakładające się klocki\", \"Chcę zbudować zamek\", \"Czy możesz zbudować zamek\", \"Podaj cenę\", \"Uderz kulą\". The reason is the same as for the Polish colours: \\b does not work beside a Polish letter. Written without Polish letters (\"usun komin\", \"zmien kolor na niebieski\") several of them work.",
+ "steps": [
+  "Manager: \"Zmień kolor na niebieski\""
+ ],
+ "expected": "The same tool as for \"Change the colour to blue\".",
+ "actual": "No tool is found, nothing is changed.\n\nTest [MAN-06]: AssertionError: \"Zmień kolor na niebieski\" gives \"\", expected \"change_model\"; \"Usuń komin\" gives \"\", expected \"change_model\"; \"Usuń luźne klocki\" gives \"\", expected \"fix\"; \"Usuń nakładające się klocki\" gives \"\", expected \"fix\"; \"Chcę zbudować zamek\" gives \"\", expected \"build_model\"; \"Czy możesz zbudować zamek\" gives \"\", expected \"build_model\"; \"Podaj cenę\" gives \"\", expected \"cost\"; \"Uderz kulą\" gives \"\", expected \"run_test\": expected 8 to be +0 // Object.is equality",
+ "evidence": [],
+ "suspect": [
+  "src/core/manager/intent.ts:70",
+  "src/core/manager/intent.ts:98",
+  "src/core/manager/intent.ts:120"
+ ],
+ "recommendation": "A word boundary that knows Polish letters, used in all expressions of intent.ts and plan.ts.",
+ "found": {
+  "time": "2026-12-23T17:02:55.178Z",
+  "version": "1.0.2",
+  "hash": "2e3777202ee52f10",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T17:02:55.269Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "2e3777202ee52f10",
+   "note": "Found and reproduced."
+  }
+ ]
+}

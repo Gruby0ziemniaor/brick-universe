@@ -1,0 +1,41 @@
+{
+ "id": "BUG-043",
+ "title": "\"1 visible parts\" in the list of savings",
+ "severity": "Low",
+ "status": "open",
+ "area": "cost",
+ "cases": [
+  "CNT-06"
+ ],
+ "description": "The number and the word do not fit when a saving concerns one brick. BUG-018 was the same at another place.",
+ "steps": [
+  "Two red bricks 2 x 4 and one in a rare colour",
+  "Manual, Cost, Find savings"
+ ],
+ "expected": "\"1 visible part\"",
+ "actual": "\"1 visible parts\"\n\nTest [CNT-06]: Error: expect(locator).toHaveText(expected) failed\nLocator: getByText(/^1 (visible|hidden) parts?$/).first()\nExpected pattern: /^1 (visible|hidden) part$/\nReceived string:  \"1 visible parts\"\nTimeout: 15000ms\nCall log:\n  - Expect \"toHaveText\" getByText(/^1 (visible|hidden) parts?$/).first() with timeout 15000ms\n  - waiting for getByText(/^1 (visible|hidden) parts?$/).first()\n    33 × locator resolved to <div>1 visible parts</div>\n       - unexpected value \"1 visible parts\"\n  246 |   const line = p.getByText(/^1 (visible|hidden) parts?$/);\n  247 |   await expect(line.first()).toBeVisible();\n> 248 |   await expect(line.first()).toHaveText(/^1 (visible|hidden) part$/);\n      |                              ^",
+ "evidence": [
+  "AI_TESTER/bugs/evidence/BUG-043-test-failed-1.png"
+ ],
+ "suspect": [
+  "src/app/manual/Manual.tsx:309"
+ ],
+ "recommendation": "Use count(), as elsewhere.",
+ "found": {
+  "time": "2026-12-23T17:02:59.462Z",
+  "version": "1.0.2",
+  "hash": "2e3777202ee52f10",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T17:02:59.542Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "2e3777202ee52f10",
+   "note": "Found and reproduced."
+  }
+ ]
+}

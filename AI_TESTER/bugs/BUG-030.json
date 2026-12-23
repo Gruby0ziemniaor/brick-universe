@@ -1,0 +1,39 @@
+{
+ "id": "BUG-030",
+ "title": "Polish colours and sizes with Polish letters are ignored: \"żółty\" is not yellow",
+ "severity": "Medium",
+ "status": "open",
+ "area": "ai",
+ "cases": [
+  "AIC-12"
+ ],
+ "description": "The README promises descriptions in Polish. \"żółty samochód\" becomes red and \"żółty dom\" tan; \"małą łódź\" and \"dużą ciężarówkę\" get the normal size. The word boundary \\b of JavaScript knows only a-z, so it does not work beside ż, ł, ą, ę. \"zolty\" without Polish letters works.",
+ "steps": [
+  "AI build: \"żółty samochód\""
+ ],
+ "expected": "A yellow car, as with \"yellow car\"",
+ "actual": "A red car.\n\nTest [AIC-12]: AssertionError: \"żółty samochód\" gives 4, expected 14; \"żółty dom\" gives 19, expected 14; \"małą łódź\" gives 1, expected 0.75; \"dużą ciężarówkę\" gives 1, expected 1.2: expected 4 to be +0 // Object.is equality",
+ "evidence": [],
+ "suspect": [
+  "src/core/ai/plan.ts:59",
+  "src/core/ai/plan.ts:240"
+ ],
+ "recommendation": "Use one helper for word boundaries that knows letters, for example (?<!\\p{L}) and (?!\\p{L}) with the flag u, in plan.ts and in intent.ts (see also the bug about Polish orders).",
+ "found": {
+  "time": "2026-12-23T17:02:53.300Z",
+  "version": "1.0.2",
+  "hash": "2e3777202ee52f10",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T17:02:53.390Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "2e3777202ee52f10",
+   "note": "Found and reproduced."
+  }
+ ]
+}

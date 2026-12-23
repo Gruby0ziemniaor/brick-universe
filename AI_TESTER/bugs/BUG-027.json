@@ -1,0 +1,41 @@
+{
+ "id": "BUG-027",
+ "title": "Building symmetrically puts the mirrored brick into the placed one",
+ "severity": "Medium",
+ "status": "open",
+ "area": "editor",
+ "cases": [
+  "EDT-11"
+ ],
+ "description": "With \"Mirror left and right\" on, a brick that reaches over the middle without being centred is placed together with a mirror image that stands half inside it. Normal placing refuses an overlap (\"Hold Alt to place it anyway\"), but the mirrored brick is not checked.",
+ "steps": [
+  "Build symmetrically: Mirror left and right",
+  "Take Brick 2 x 4 and place it 1 stud beside the middle"
+ ],
+ "expected": "The mirrored brick is left out or the placing is refused with the usual message.",
+ "actual": "Two bricks, 80 wide, at x -20 and x 20: they overlap by half.\n\nTest [EDT-11]: Error: bricks 80 wide at x -20, y -24, z 20 and x 20, y -24, z 20\nexpect(received).toBe(expected) // Object.is equality\nExpected: false\nReceived: true\n  159 |       const [a, b] = [l[i].m, l[j].m];\n  160 |       const inside = Math.abs(a[0] - b[0]) < 79 && Math.abs(a[1] - b[1]) < 24 && Math.abs(a[2] - b[2]) < 39;\n> 161 |       expect(inside, `bricks 80 wide at ${text}`).toBe(false);\n      |                                                   ^\n  162 |     }\n  163 | });\n  164 |",
+ "evidence": [
+  "AI_TESTER/bugs/evidence/BUG-027-test-failed-1.png"
+ ],
+ "suspect": [
+  "src/app/editor/editor.ts:755"
+ ],
+ "recommendation": "Check each mirrored item for a clash with the model and with the placed bricks, unless Alt is held.",
+ "found": {
+  "time": "2026-12-23T17:02:51.848Z",
+  "version": "1.0.2",
+  "hash": "2e3777202ee52f10",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T17:02:51.945Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "2e3777202ee52f10",
+   "note": "Found and reproduced."
+  }
+ ]
+}

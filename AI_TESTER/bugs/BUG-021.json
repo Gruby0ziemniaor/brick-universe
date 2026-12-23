@@ -1,0 +1,45 @@
+{
+ "id": "BUG-021",
+ "title": "A project renamed during a build gets its old name back when the build ends",
+ "severity": "Medium",
+ "status": "open",
+ "area": "projects",
+ "cases": [
+  "PRJ-15"
+ ],
+ "description": "Renaming on the start screen changes only the stored file (by the code, moving to a folder as well; not tested). The project that is being built is still open in memory with the old name; when the build ends it is saved over the new one. The name the person typed disappears without a word.",
+ "steps": [
+  "Start screen: type \"castle\", Build it",
+  "At once \"All projects\"",
+  "Project actions, Rename, \"Granny's castle\"",
+  "Wait until the build is ready"
+ ],
+ "expected": "The card says \"Granny's castle\".",
+ "actual": "The card says \"Castle\". \n\nTest [PRJ-15]: Error: expect(locator).toContainText(expected) failed\nLocator: getByTestId('project-card').first()\nExpected substring: \"Granny’s castle\"\nReceived string:    \"Castle5,435 parts · just now\"\nTimeout: 15000ms\nCall log:\n  - Expect \"toContainText\" getByTestId('project-card').first() with timeout 15000ms\n  - waiting for getByTestId('project-card').first()\n    34 × locator resolved to <div class=\"card\" tabindex=\"0\" role=\"button\" aria-label=\"Open Castle\" data-testid=\"project-card\">…</div>\n       - unexpected value \"Castle5,435 parts · just now\"\n  92 |   await p.waitForSelector('.home');\n  93 |   await expect(cards(p)).toHaveCount(1);\n> 94 |   await expect(cards(p).first()).toContainText('Granny’s castle');\n     |                                  ^",
+ "evidence": [
+  "AI_TESTER/bugs/evidence/BUG-021-test-failed-1.png"
+ ],
+ "suspect": [
+  "src/app/Home.tsx:45",
+  "src/app/Home.tsx:54",
+  "src/app/ai.ts:147"
+ ],
+ "recommendation": "When the renamed or moved project is app.state.project, change it there as well (as studio.ts rename() does), then save.",
+ "found": {
+  "time": "2026-12-23T17:02:48.906Z",
+  "version": "1.0.2",
+  "hash": "2e3777202ee52f10",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T17:02:49.014Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "2e3777202ee52f10",
+   "note": "Found and reproduced."
+  }
+ ]
+}

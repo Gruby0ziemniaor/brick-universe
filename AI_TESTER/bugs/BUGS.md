@@ -2,7 +2,7 @@
 
 > Written by `npm run qa`. The source is one JSON file per bug in this folder. How to register one: [BUG_REPORT_TEMPLATE.md](../BUG_REPORT_TEMPLATE.md).
 
-19 bugs, 0 open.
+45 bugs, 26 open.
 
 ## BUG-001
 
@@ -772,4 +772,1155 @@ History:
 - 2026-12-23 13:17 **open** by tester, version 1.0.2, source `95dffecede72105d`: Found and reproduced.
 - 2026-12-23 13:17 **fixed** by developer, version 1.0.2, source `95dffecede72105d`: The steering follows the time of the simulation, given by the frame.
 - 2026-12-23 13:20 **verified** by tester, version 1.0.2, source `2e3777202ee52f10`: Executed again: VEH-06 passed.
+
+## BUG-020
+
+**Restoring an earlier version throws away unsaved work and says it was kept**
+
+- Severity: **High**
+- Status: **open**
+- Area: projects; cases PRJ-14
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+Only with "Save automatically" switched off (it is on by default), but then it can cost hours: Restore puts away the last SAVED state, marks the project as not changed and opens the old version. Everything since the last Ctrl+S is gone, also for undo, although the message says "The version you had is kept in the list." At all other places where a project is left, the program saves first. High and not Critical, because the setting is off only for some people and the saved project stays whole.
+
+Steps:
+
+1. Settings: switch off "Save automatically"
+2. New project, place 1 brick, Ctrl+S
+3. Place 3 more bricks, do not save (4 bricks)
+4. Menu, "Earlier versions", Restore on the newest entry
+5. Bring back every entry of the list one after another
+
+Expected: One entry of the list has the 4 bricks, as the message promises.
+
+Actual:
+
+```text
+The entries have 1 and 0 bricks. The version with 4 bricks is nowhere.
+
+Test [PRJ-14]: Error: numbers of bricks in all kept versions
+expect(received).toContain(expected) // indexOf
+Expected value: 4
+Received array: [1, 0]
+  70 |     found.push(await count(p));
+  71 |   }
+> 72 |   expect(found, 'numbers of bricks in all kept versions').toContain(4);
+     |                                                           ^
+  73 | });
+  74 |
+  75 | test('[PRJ-15] a project renamed on the start screen keeps its new name when its build ends', async ({ page: p }) => {
+```
+
+Evidence: `AI_TESTER/bugs/evidence/BUG-020-test-failed-1.png`
+
+Suspected place: `src/app/ui/Dialogs.tsx:128`, `src/core/project/project.ts:223`
+
+Recommended repair: Before store.restore, save the open project when it is dirty (await save(true) of studio.ts), so that restore() files the real last version. Or ask first.
+
+History:
+
+- 2026-12-23 17:02 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+
+## BUG-021
+
+**A project renamed during a build gets its old name back when the build ends**
+
+- Severity: **Medium**
+- Status: **open**
+- Area: projects; cases PRJ-15
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+Renaming on the start screen changes only the stored file (by the code, moving to a folder as well; not tested). The project that is being built is still open in memory with the old name; when the build ends it is saved over the new one. The name the person typed disappears without a word.
+
+Steps:
+
+1. Start screen: type "castle", Build it
+2. At once "All projects"
+3. Project actions, Rename, "Granny's castle"
+4. Wait until the build is ready
+
+Expected: The card says "Granny's castle".
+
+Actual:
+
+```text
+The card says "Castle". 
+
+Test [PRJ-15]: Error: expect(locator).toContainText(expected) failed
+Locator: getByTestId('project-card').first()
+Expected substring: "Granny’s castle"
+Received string:    "Castle5,435 parts · just now"
+Timeout: 15000ms
+Call log:
+  - Expect "toContainText" getByTestId('project-card').first() with timeout 15000ms
+  - waiting for getByTestId('project-card').first()
+    34 × locator resolved to <div class="card" tabindex="0" role="button" aria-label="Open Castle" data-testid="project-card">…</div>
+       - unexpected value "Castle5,435 parts · just now"
+  92 |   await p.waitForSelector('.home');
+  93 |   await expect(cards(p)).toHaveCount(1);
+> 94 |   await expect(cards(p).first()).toContainText('Granny’s castle');
+     |                                  ^
+```
+
+Evidence: `AI_TESTER/bugs/evidence/BUG-021-test-failed-1.png`
+
+Suspected place: `src/app/Home.tsx:45`, `src/app/Home.tsx:54`, `src/app/ai.ts:147`
+
+Recommended repair: When the renamed or moved project is app.state.project, change it there as well (as studio.ts rename() does), then save.
+
+History:
+
+- 2026-12-23 17:02 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+
+## BUG-022
+
+**The project list says "1 days ago"**
+
+- Severity: **Low**
+- Status: **open**
+- Area: projects; cases PRJ-16
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+Every project between 24 and 48 hours old has this text on its card.
+
+Steps:
+
+1. Save a project
+2. Open the start screen 30 hours later
+
+Expected: "1 day ago"
+
+Actual:
+
+```text
+"1 days ago"
+
+Test [PRJ-16]: Error: expect(locator).toContainText(expected) failed
+Locator: getByTestId('project-card').first()
+Expected substring: "1 day ago"
+Received string:    "New project1 part · 1 days ago"
+Timeout: 15000ms
+Call log:
+  - Expect "soft toContainText" getByTestId('project-card').first() with timeout 15000ms
+  - waiting for getByTestId('project-card').first()
+    34 × locator resolved to <div class="card" tabindex="0" role="button" data-testid="project-card" aria-label="Open New project">…</div>
+       - unexpected value "New project1 part · 1 days ago"
+  109 |     await p.reload();
+  110 |     await p.waitForSelector('.home');
+> 111 |     await expect.soft(cards(p).first()).toContainText(text);
+      |                                         ^
+```
+
+Evidence: `AI_TESTER/bugs/evidence/BUG-022-test-failed-1.png`
+
+Suspected place: `src/app/Home.tsx:36`
+
+Recommended repair: Use the singular for 1 (there is already a count() helper for parts).
+
+History:
+
+- 2026-12-23 17:02 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+
+## BUG-023
+
+**After deleting a found project all others stay hidden and the search field is gone**
+
+- Severity: **Medium**
+- Status: **open**
+- Area: projects; cases PRJ-17
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+The search field of the start screen is shown only with more than 4 projects, but its text goes on filtering when it is hidden. After deleting the found one of 5 projects the screen says "No project matches." and there is nothing to empty. It looks as if all projects were deleted. Leaving the start screen or reloading helps, but nobody is told.
+
+Steps:
+
+1. Have 5 projects, one of them "Tower"
+2. Search projects: Tower
+3. Delete "Tower"
+
+Expected: The 4 other projects are shown, or the field stays until it is empty.
+
+Actual:
+
+```text
+"No project matches.", 0 cards, no search field.
+
+Test [PRJ-17]: Error: four projects are left
+expect(locator).toHaveCount(expected) failed
+Locator:  getByTestId('project-card')
+Expected: 4
+Received: 0
+Timeout:  15000ms
+Call log:
+  - four projects are left getByTestId('project-card') with timeout 15000ms
+  - waiting for getByTestId('project-card')
+    34 × locator resolved to 0 elements
+       - unexpected value "0"
+  282 |   // either the field is still there and can be emptied, or the four other projects are shown
+  283 |   if (await p.getByLabel('Search projects').count()) await p.getByLabel('Search projects').fill('');
+> 284 |   await expect(cards(p), 'four projects are left').toHaveCount(4);
+```
+
+Evidence: `AI_TESTER/bugs/evidence/BUG-023-test-failed-1.png`
+
+Suspected place: `src/app/Home.tsx:224`, `src/app/Home.tsx:259`
+
+Recommended repair: Show the field while it has text: projects.length > 4 || q.
+
+History:
+
+- 2026-12-23 17:02 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+
+## BUG-024
+
+**A double click on "New project" makes two projects**
+
+- Severity: **Low**
+- Status: **open**
+- Area: projects; cases PRJ-18
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+Many people double-click everything. create() is not protected while it runs, so an empty second project stays in the list.
+
+Steps:
+
+1. Double-click "New project"
+2. "All projects"
+
+Expected: One project
+
+Actual:
+
+```text
+Two projects called "New project"
+
+Test [PRJ-18]: Error: expect(locator).toHaveCount(expected) failed
+Locator:  getByTestId('project-card')
+Expected: 1
+Received: 2
+Timeout:  15000ms
+Call log:
+  - Expect "toHaveCount" getByTestId('project-card') with timeout 15000ms
+  - waiting for getByTestId('project-card')
+    34 × locator resolved to 2 elements
+       - unexpected value "2"
+  292 |   await p.getByRole('button', { name: 'All projects' }).click();
+  293 |   await p.waitForSelector('.home');
+> 294 |   await expect(cards(p)).toHaveCount(1);
+      |                          ^
+```
+
+Evidence: `AI_TESTER/bugs/evidence/BUG-024-test-failed-1.png`
+
+Suspected place: `src/app/studio.ts:223`
+
+Recommended repair: Ignore a second call while the first is running, or disable the button.
+
+History:
+
+- 2026-12-23 17:02 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+
+## BUG-025
+
+**650 old part numbers are not found by the search**
+
+- Severity: **Medium**
+- Status: **open**
+- Area: library; cases LIB-11
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+Older instructions and shops use numbers that were changed later. The database knows them (the import of LDraw files translates them), but the search does not look there, so a person who types the number printed in an old booklet gets no result although the part exists. A way around is to search by name.
+
+Steps:
+
+1. Build, "Search parts"
+2. Type 6188 (today 4589, a common 1 x 1 cone)
+
+Expected: The part of today, 4589.
+
+Actual:
+
+```text
+No matching part.
+
+Test [LIB-11]: AssertionError: old numbers without a result, for example 14 (now 3350),30 (now 70644),37 (now 44658),38 (now 57467),39 (now 3087c),43 (now 2525): expected 650 to be +0 // Object.is equality
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/parts/library.ts:230`
+
+Recommended repair: In search(): when the text is a key of alias, put the resolved part first, perhaps with the note "formerly 6188".
+
+History:
+
+- 2026-12-23 17:02 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+
+## BUG-026
+
+**"Mirror a copy" puts the copy exactly into the original**
+
+- Severity: **Medium**
+- Status: **open**
+- Area: editor; cases EDT-10
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+For a brick that lies on the middle of the model the mirror image is the brick itself. The copy is added at the same place without a word. Nothing can be seen, but the parts list, the price and the weight are wrong and Check reports an overlap. Same with a copy that lands in another brick: mirrorSelection never looks for a clash.
+
+Steps:
+
+1. Three bricks in a row: 2 x 2, 2 x 4, 2 x 2
+2. Select the middle one
+3. Press "Mirror a copy"
+
+Expected: No copy inside the original: put it beside, or refuse with the usual message about overlapping.
+
+Actual:
+
+```text
+Two bricks 3001 at the same place 0 -24 0.
+
+Test [EDT-10]: Error: 3003 at -100 -24 0; 3001 at 0 -24 0; 3003 at 100 -24 0; 3001 at 0 -24 0
+expect(received).toBe(expected) // Object.is equality
+Expected: 4
+Received: 3
+  124 |   await p.waitForTimeout(300);
+  125 |   const at = (await bricks(p)).map(b => `${b.part} at ${b.m.slice(0, 3).join(' ')}`);
+> 126 |   expect(new Set(at).size, at.join('; ')).toBe(at.length);
+      |                                           ^
+  127 | });
+  128 |
+  129 | test('[EDT-11] building symmetrically never puts two bricks into each other', async ({ page: p }) => {
+```
+
+Evidence: `AI_TESTER/bugs/evidence/BUG-026-test-failed-1.png`
+
+Suspected place: `src/app/editor/editor.ts:580`
+
+Recommended repair: Leave out copies equal to their original and hold the rest like a pasted part, so that the usual clash check works.
+
+History:
+
+- 2026-12-23 17:02 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+
+## BUG-027
+
+**Building symmetrically puts the mirrored brick into the placed one**
+
+- Severity: **Medium**
+- Status: **open**
+- Area: editor; cases EDT-11
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+With "Mirror left and right" on, a brick that reaches over the middle without being centred is placed together with a mirror image that stands half inside it. Normal placing refuses an overlap ("Hold Alt to place it anyway"), but the mirrored brick is not checked.
+
+Steps:
+
+1. Build symmetrically: Mirror left and right
+2. Take Brick 2 x 4 and place it 1 stud beside the middle
+
+Expected: The mirrored brick is left out or the placing is refused with the usual message.
+
+Actual:
+
+```text
+Two bricks, 80 wide, at x -20 and x 20: they overlap by half.
+
+Test [EDT-11]: Error: bricks 80 wide at x -20, y -24, z 20 and x 20, y -24, z 20
+expect(received).toBe(expected) // Object.is equality
+Expected: false
+Received: true
+  159 |       const [a, b] = [l[i].m, l[j].m];
+  160 |       const inside = Math.abs(a[0] - b[0]) < 79 && Math.abs(a[1] - b[1]) < 24 && Math.abs(a[2] - b[2]) < 39;
+> 161 |       expect(inside, `bricks 80 wide at ${text}`).toBe(false);
+      |                                                   ^
+  162 |     }
+  163 | });
+  164 |
+```
+
+Evidence: `AI_TESTER/bugs/evidence/BUG-027-test-failed-1.png`
+
+Suspected place: `src/app/editor/editor.ts:755`
+
+Recommended repair: Check each mirrored item for a clash with the model and with the placed bricks, unless Alt is held.
+
+History:
+
+- 2026-12-23 17:02 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+
+## BUG-028
+
+**Undo after copying a motor needs two steps**
+
+- Severity: **Low**
+- Status: **open**
+- Area: editor; cases EDT-12
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+A copied motor brings its control along. The part and the control are two entries in the undo list, so after one Ctrl+Z only the control is gone and the motor still stands there. Same after pasting.
+
+Steps:
+
+1. Open the supercar, select a motor with a control
+2. Ctrl+D, place it, Escape
+3. Ctrl+Z once
+
+Expected: As before the copy
+
+Actual:
+
+```text
+The control is gone, the part is still there.
+
+Test [EDT-12]: Error: after one undo
+expect(received).toBe(expected) // Object.is equality
+Expected: "1563 parts, 3 controls"
+Received: "1564 parts, 3 controls"
+  187 |   await p.keyboard.press('Escape');
+  188 |   await undoes(p);
+> 189 |   expect(await state(), 'after one undo').toBe(before);
+      |                                           ^
+  190 | });
+  191 |
+  192 | test('[MAN-09] an order for bricks of one colour leaves the others alone', async ({ page: p }) => {
+```
+
+Evidence: `AI_TESTER/bugs/evidence/BUG-028-test-failed-1.png`
+
+Suspected place: `src/app/editor/editor.ts:768`
+
+Recommended repair: Put model.add and model.setControls into one undo step.
+
+History:
+
+- 2026-12-23 17:02 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+
+## BUG-029
+
+**The joint slider shows the angle of the joint chosen before**
+
+- Severity: **Low**
+- Status: **open**
+- Area: editor; cases EDT-13
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+The slider "Turn" in Details keeps its own number. It is not set back when another joint is selected or after undo, so it shows an angle the joint does not have, and turning is possible only from there to 180.
+
+Steps:
+
+1. Open the excavator, select a part that turns on a joint
+2. Slider "Turn" to 90
+3. Select a part on another joint
+4. Select the first again, Ctrl+Z
+
+Expected: 0 for the joint that was never turned, 0 after undo.
+
+Actual:
+
+```text
+90 in both cases.
+
+Test [EDT-13]: Error: a joint that was never turned stands at 0
+expect(locator).toHaveValue(expected) failed
+Locator:  getByLabel('Turn', { exact: true }).and(locator('input[type=range]'))
+Expected: "0"
+Received: "90"
+Timeout:  2000ms
+Call log:
+  - a joint that was never turned stands at 0 getByLabel('Turn', { exact: true }).and(locator('input[type=range]')) with timeout 2000ms
+  - waiting for getByLabel('Turn', { exact: true }).and(locator('input[type=range]'))
+    18 × locator resolved to <input step="1" max="180" min="-180" value="90" type="range" aria-label="Turn"/>
+       - unexpected value "90"
+  404 |   await select(p, [two[1]]);
+  405 |   await p.waitForTimeout(300);
+> 406 |   await expect.soft(turn, 'a joint that was never turned stands at 0').toHaveValue('0', { timeout: 2000 });
+```
+
+Evidence: `AI_TESTER/bugs/evidence/BUG-029-test-failed-1.png`
+
+Suspected place: `src/app/panels/Inspector.tsx:42`, `src/app/panels/Inspector.tsx:177`
+
+Recommended repair: Set hinge to 0 when the selection or the version changes by something else than the slider.
+
+History:
+
+- 2026-12-23 17:02 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+
+## BUG-030
+
+**Polish colours and sizes with Polish letters are ignored: "żółty" is not yellow**
+
+- Severity: **Medium**
+- Status: **open**
+- Area: ai; cases AIC-12
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+The README promises descriptions in Polish. "żółty samochód" becomes red and "żółty dom" tan; "małą łódź" and "dużą ciężarówkę" get the normal size. The word boundary \b of JavaScript knows only a-z, so it does not work beside ż, ł, ą, ę. "zolty" without Polish letters works.
+
+Steps:
+
+1. AI build: "żółty samochód"
+
+Expected: A yellow car, as with "yellow car"
+
+Actual:
+
+```text
+A red car.
+
+Test [AIC-12]: AssertionError: "żółty samochód" gives 4, expected 14; "żółty dom" gives 19, expected 14; "małą łódź" gives 1, expected 0.75; "dużą ciężarówkę" gives 1, expected 1.2: expected 4 to be +0 // Object.is equality
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/ai/plan.ts:59`, `src/core/ai/plan.ts:240`
+
+Recommended repair: Use one helper for word boundaries that knows letters, for example (?<!\p{L}) and (?!\p{L}) with the flag u, in plan.ts and in intent.ts (see also the bug about Polish orders).
+
+History:
+
+- 2026-12-23 17:02 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+
+## BUG-031
+
+**"Without a spoiler" builds a spoiler**
+
+- Severity: **Medium**
+- Status: **open**
+- Area: ai; cases AIC-13
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+Words for features are only looked for, "without", "no" and "bez" are not understood. The person gets exactly what was excluded. The same with "house without a chimney"; there, houses of more than one floor get a chimney in any case.
+
+Steps:
+
+1. AI build: "red car without a spoiler"
+
+Expected: A car without a spoiler
+
+Actual:
+
+```text
+The same car as for "with a spoiler".
+
+Test [AIC-13]: AssertionError: "red car without a spoiler" gives "spoiler", expected ""; "red car, no spoiler" gives "spoiler", expected ""; "czerwony samochód bez spoilera" gives "spoiler", expected ""; "house without a chimney" gives "chimney", expected "": expected 4 to be +0 // Object.is equality
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/ai/plan.ts:269`, `src/core/ai/generators.ts:689`
+
+Recommended repair: In has(): ignore a match that follows without / no / bez / brak, and let the plan say "no chimney" to the house generator.
+
+History:
+
+- 2026-12-23 17:02 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+
+## BUG-032
+
+**School bus becomes a house, firefighter truck a plane, tower crane a skyscraper**
+
+- Severity: **Medium**
+- Status: **open**
+- Area: ai; cases AIC-14
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+The first rule that matches any word wins, so a side word decides: "school" and "building" mean house, "fighter" inside "firefighter" means plane, "tower" beats "crane". No message says that something else was understood. For "warship" and "battleship" the program does say that it does not know the subject, although it can build a warship.
+
+Steps:
+
+1. AI build: "school bus", then "firefighter truck", "tower crane", "I am building a castle", "warship"
+
+Expected: Bus, truck, crane, castle, ship
+
+Actual:
+
+```text
+House, plane, skyscraper, house, and for warship the message that the subject is not recognised.
+
+Test [AIC-14]: AssertionError: "school bus" gives "house", expected "truck"; "firefighter truck" gives "plane", expected "truck"; "tower crane" gives "skyscraper", expected "crane"; "I am building a castle" gives "house", expected "castle"; "warship" gives "says it does not know", expected "ship"; "battleship" gives "says it does not know", expected "ship": expected 6 to be +0 // Object.is equality
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/ai/plan.ts:101`, `src/core/ai/plan.ts:116`
+
+Recommended repair: Match whole words, prefer the last noun of the phrase or the more special rule, leave out "building" as a verb, add warship and battleship.
+
+History:
+
+- 2026-12-23 17:02 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+
+## BUG-033
+
+**Usual Polish forms for the number of floors are ignored**
+
+- Severity: **Low**
+- Status: **open**
+- Area: ai; cases AIC-15
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+"dom trzy piętra" works, "dom z dwoma piętrami", "dom dwa piętra", "dom cztery piętra" and "dom 5 pięter" give the default.
+
+Steps:
+
+1. AI build: "dom 5 pięter"
+
+Expected: Five floors
+
+Actual:
+
+```text
+The default number of floors.
+
+Test [AIC-15]: AssertionError: "dom z dwoma piętrami" gives undefined, expected 2; "dom dwa piętra" gives undefined, expected 2; "dom cztery piętra" gives undefined, expected 4; "dom 5 pięter" gives undefined, expected 5: expected 4 to be +0 // Object.is equality
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/ai/plan.ts:255`
+
+Recommended repair: Add dwa, dwoma, cztery, pięć and so on, and the form "pięter".
+
+History:
+
+- 2026-12-23 17:02 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+
+## BUG-034
+
+**The manager does not understand Polish orders such as "Zmień kolor na niebieski"**
+
+- Severity: **Medium**
+- Status: **open**
+- Area: manager; cases MAN-06
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+The README promises Polish. Eight everyday orders work in English and fail in Polish: "Zmień kolor na niebieski", "Usuń komin", "Usuń luźne klocki", "Usuń nakładające się klocki", "Chcę zbudować zamek", "Czy możesz zbudować zamek", "Podaj cenę", "Uderz kulą". The reason is the same as for the Polish colours: \b does not work beside a Polish letter. Written without Polish letters ("usun komin", "zmien kolor na niebieski") several of them work.
+
+Steps:
+
+1. Manager: "Zmień kolor na niebieski"
+
+Expected: The same tool as for "Change the colour to blue".
+
+Actual:
+
+```text
+No tool is found, nothing is changed.
+
+Test [MAN-06]: AssertionError: "Zmień kolor na niebieski" gives "", expected "change_model"; "Usuń komin" gives "", expected "change_model"; "Usuń luźne klocki" gives "", expected "fix"; "Usuń nakładające się klocki" gives "", expected "fix"; "Chcę zbudować zamek" gives "", expected "build_model"; "Czy możesz zbudować zamek" gives "", expected "build_model"; "Podaj cenę" gives "", expected "cost"; "Uderz kulą" gives "", expected "run_test": expected 8 to be +0 // Object.is equality
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/manager/intent.ts:70`, `src/core/manager/intent.ts:98`, `src/core/manager/intent.ts:120`
+
+Recommended repair: A word boundary that knows Polish letters, used in all expressions of intent.ts and plan.ts.
+
+History:
+
+- 2026-12-23 17:02 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+
+## BUG-035
+
+**Polish questions about weight, number of parts, height and stability are not understood**
+
+- Severity: **Low**
+- Status: **open**
+- Area: manager; cases MAN-07
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+"Ile to waży?", "Ile ma części?", "Jak wysoki jest?" find no answer, "Czy jest stabilny?" searches the parts library for "stabilny". In English all of them work.
+
+Steps:
+
+1. Manager: "Ile to waży?"
+
+Expected: The answer to "How much does it weigh?"
+
+Actual:
+
+```text
+No answer; for "Czy jest stabilny?" a search in the parts library.
+
+Test [MAN-07]: AssertionError: "Ile to waży?" gives "", expected "project_status"; "Ile waży ten model?" gives "", expected "project_status"; "Ile ma części?" gives "", expected "project_status"; "Jak wysoki jest?" gives "", expected "project_status"; "Jak ciężki jest?" gives "", expected "project_status"; "Czy jest stabilny?" gives "find_library_parts", expected "check_model": expected 6 to be +0 // Object.is equality
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/manager/intent.ts:136`, `src/core/manager/intent.ts:152`, `src/core/manager/intent.ts:160`
+
+Recommended repair: Add waży/ciężki/części/wysoki/stabilny, and let the search need an object that is a part.
+
+History:
+
+- 2026-12-23 17:02 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+
+## BUG-036
+
+**"Paint the red bricks green" paints the whole model red**
+
+- Severity: **Medium**
+- Status: **open**
+- Area: manager; cases MAN-08, MAN-09
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+The manager takes the first colour of the sentence and paints everything with it. "Change red to blue" keeps red; on a model built by hand "paint the red bricks green" and even "remove the red bricks" turn all blue, yellow and white bricks red. It says that it is done. Undo brings the colours back.
+
+Steps:
+
+1. Four bricks: red, blue, yellow, white
+2. Manager: "paint the red bricks green"
+
+Expected: Only the red brick becomes green, or the manager says that it cannot do this.
+
+Actual:
+
+```text
+All four bricks are red.
+
+Test [MAN-08]: AssertionError: "change red to blue" gives 4, expected 1; "change the colour from red to blue" gives 4, expected 1; "paint the red parts black" gives 4, expected 0; "zmien czerwony na niebieski" gives 4, expected 1: expected 4 to be +0 // Object.is equality
+
+Test [MAN-09]: Error: "paint the red bricks green": red 4 becomes green 2, blue, yellow and white stay
+expect(received).toBe(expected) // Object.is equality
+Expected: "2,1,14,15"
+Received: "4,4,4,4"
+  201 |   const colours = async () => (await bricks(p)).map(b => b.color).join();
+  202 |   await ask(p, 'paint the red bricks green');
+> 203 |   expect.soft(await colours(), '"paint the red bricks green": red 4 becomes green 2, blue, yellow and white stay').toBe('2,1,14,15');
+      |                                                                                                                    ^
+  204 |   await ask(p, 'undo');
+  205 |   await ask(p, 'remove the red bricks');
+  206 |   expect.soft(await colours(), '"remove the red bricks" must not paint blue, yellow and white bricks red').not.toBe('4,4,4,4');
+Error: "remove the red bricks" must not paint blue, yellow and white bricks red
+expect(received)
+```
+
+Evidence: `AI_TESTER/bugs/evidence/BUG-036-test-failed-1.png`
+
+Suspected place: `src/app/manager.ts:407`, `src/core/manager/intent.ts:105`, `src/core/ai/plan.ts:290`
+
+Recommended repair: Read "from X to Y", "the X bricks Y" and "remove the X bricks" before the general rule: X limits the bricks, Y is the goal. If only a limit is found, ask.
+
+History:
+
+- 2026-12-23 17:02 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+
+## BUG-037
+
+**The manager does not find parts of the model by Polish names**
+
+- Severity: **Low**
+- Status: **open**
+- Area: manager; cases MAN-10
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+"Where are the motors?" marks the motors, "Gdzie są silniki?" and "Pokaż koła" say that the model has no such part, which is wrong.
+
+Steps:
+
+1. Open the supercar
+2. Manager: "Gdzie są silniki?"
+
+Expected: The motors are marked.
+
+Actual:
+
+```text
+The model has no part that matches "silniki".
+
+Test [MAN-10]: Error: expect(received).toMatch(expected)
+Expected pattern: /Marked \d+ part/
+Received string:  "The model has no part that matches “silniki”.·
+Marked parts
+Search the library"
+  212 |   await manager(p);
+  213 |   expect(await ask(p, 'Where are the motors?')).toMatch(/Marked \d+ part/);
+> 214 |   expect.soft(await ask(p, 'Gdzie są silniki?')).toMatch(/Marked \d+ part/);
+      |                                                  ^
+  215 |   expect.soft(await ask(p, 'Pokaż koła')).toMatch(/Marked \d+ part/);
+  216 | });
+  217 |
+Error: expect(received).toMatch(expected)
+Expected pattern: /Marked \d+ part/
+```
+
+Evidence: `AI_TESTER/bugs/evidence/BUG-037-test-failed-1.png`
+
+Suspected place: `src/app/manager.ts:92`
+
+Recommended repair: Translate the usual words (silnik, koło, koło zębate, oś, okno, drzwi) before matching().
+
+History:
+
+- 2026-12-23 17:02 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+
+## BUG-038
+
+**Arrow keys push the motor power over 100 % and below 0**
+
+- Severity: **Low**
+- Status: **open**
+- Area: vehicles; cases VEH-09
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+Typed values are kept between 5 and 100, the arrow keys go past the limits. 130 % makes the motor faster than its real data, -25 % turns it round although "Reverse direction" is off. The number is stored and used in the world.
+
+Steps:
+
+1. Open the supercar, Controls
+2. Power 100, press arrow up three times
+3. Power 5, press arrow down three times
+
+Expected: 100 and 5
+
+Actual:
+
+```text
+130 and -25
+
+Test [VEH-09]: Error: highest value is 100
+expect(received).toBeLessThanOrEqual(expected)
+Expected: <= 100
+Received:    130
+  304 |   await expect(f).toHaveValue('100');
+  305 |   for (let i = 0; i < 3; i++) await f.press('ArrowUp');
+> 306 |   expect.soft(Number(await f.inputValue()), 'highest value is 100').toBeLessThanOrEqual(100);
+      |                                                                     ^
+  307 |   await f.fill('5');
+  308 |   await f.press('Enter');
+  309 |   for (let i = 0; i < 3; i++) await f.press('ArrowDown');
+Error: lowest value is 5
+expect(received).toBeGreaterThanOrEqual(expected)
+Expected: >= 5
+```
+
+Evidence: `AI_TESTER/bugs/evidence/BUG-038-test-failed-1.png`
+
+Suspected place: `src/app/ui/kit.tsx:140`
+
+Recommended repair: Use the same limits for the arrow keys as in done(), and limit speed when a project is read.
+
+History:
+
+- 2026-12-23 17:02 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+
+## BUG-039
+
+**The name of an imported LDraw model is wrong or missing**
+
+- Severity: **Low**
+- Status: **open**
+- Area: files; cases IOX-09
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+A file that has its name only in the line "0 Name:" is called "Imported model", and a file without a title gets the name "ROTSTEP 0 0 0" or "CLEAR" from an order for the viewer.
+
+Steps:
+
+1. Import a file that begins with "0 Name: Cool car.ldr" and "0 Author: Me"
+2. Import a file without a title that has a ROTSTEP line
+
+Expected: "Cool car"; the name of the file
+
+Actual:
+
+```text
+"Imported model"; "ROTSTEP 0 0 0"
+
+Test [IOX-09]: AssertionError: "0 Name: Cool car.ldr
+0 Author: Me
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat" gives "Imported model", expected "Cool car"; "1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 ROTSTEP 0 0 0
+" gives "ROTSTEP 0 0 0", expected "Imported model"; "0 CLEAR
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat" gives "CLEAR", expected "Imported model": expected 3 to be +0 // Object.is equality
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/model/ldraw-io.ts:64`
+
+Recommended repair: Leave out CLEAR, ROTSTEP, SAVE, PAUSE, WRITE, PRINT; use "0 Name:" when there is no title.
+
+History:
+
+- 2026-12-23 17:02 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+
+## BUG-040
+
+**LDraw files with old Mac line ends are empty, parts of size zero come in unseen**
+
+- Severity: **Low**
+- Status: **open**
+- Area: files; cases IOX-10
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+A rare case. With CR alone as the line end the whole file is one line, so no part is found. A part whose matrix is all zero is accepted, although it has no size and cannot be seen.
+
+Steps:
+
+1. Import a model saved with CR line ends
+2. Import a part line with nine zeros as its matrix
+
+Expected: 1 part; 0 parts and a note
+
+Actual:
+
+```text
+0 parts; 1 invisible part
+
+Test [IOX-10]: AssertionError: old Mac: expected +0 to be 1 // Object.is equality
+AssertionError: a part of size zero: expected 1 to be +0 // Object.is equality
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/model/ldraw-io.ts:50`
+
+Recommended repair: Split at /\r\n?|\n/ and leave out parts whose determinant is close to 0.
+
+History:
+
+- 2026-12-23 17:02 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+
+## BUG-041
+
+**Polish letters disappear from the names of exported files**
+
+- Severity: **Low**
+- Status: **open**
+- Area: files; cases IOX-11
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+The project "Żółty dźwig" is exported as "ty dwig.brick". The title inside the LDraw file is cut in the same way, so the name is also lost after importing it again. A name in another alphabet disappears completely. Lab.tsx does the same with the report of a test.
+
+Steps:
+
+1. Name the project "Żółty dźwig"
+2. Export project, Export LDraw
+
+Expected: "Żółty dźwig.brick", first line "0 Żółty dźwig"
+
+Actual:
+
+```text
+"ty dwig.brick", "0 ty dwig"
+
+Test [IOX-11]: Error: expect(received).toBe(expected) // Object.is equality
+Expected: "Żółty dźwig.brick"
+Received: "ty dwig.brick"
+  227 |   };
+  228 |   const a = await get('Export project');
+> 229 |   expect.soft(a.name).toBe('Żółty dźwig.brick');
+      |                       ^
+  230 |   const b = await get(/ldr/);
+  231 |   expect.soft(b.name).toBe('Żółty dźwig.ldr');
+  232 |   expect.soft(b.text.split(/\r?\n/)[0], 'first line of the file: the name of the model').toBe('0 Żółty dźwig');
+Error: expect(received).toBe(expected) // Object.is equality
+Expected: "Żółty dźwig.ldr"
+Received: "ty dwig.ldr"
+  229 |   expect.soft(a.name).toBe('Żółty dźwig.brick');
+```
+
+Evidence: `AI_TESTER/bugs/evidence/BUG-041-test-failed-1.png`
+
+Suspected place: `src/app/studio.ts:298`, `src/app/studio.ts:302`, `src/app/lab/Lab.tsx:361`
+
+Recommended repair: Remove only what file systems forbid: \ / : * ? " < > | and control characters; keep all letters (\p{L}).
+
+History:
+
+- 2026-12-23 17:02 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+
+## BUG-042
+
+**Own parts are missing in an exported project, and nobody is told**
+
+- Severity: **Medium**
+- Status: **open**
+- Area: files; cases IOX-12
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+Own parts are stored apart from the projects. "Export project" writes only their number. On another computer, or after the browser data were cleared, these bricks cannot be shown. The person who exports a copy to keep or to give away gets only "Project exported".
+
+Steps:
+
+1. Add your own part (block.dat)
+2. Use it in a project
+3. Export project, look into the file
+
+Expected: The shape of the part is in the file (the format already has the field "custom"), or a clear message.
+
+Actual:
+
+```text
+The file names "my-block" but does not contain it; the program says "Project exported".
+
+Test [IOX-12]: Error: shape of the part in the file: false; the program said: Project exported
+expect(received).toBe(expected) // Object.is equality
+Expected: true
+Received: false
+  436 |     inside || /own part|my parts/i.test(said),
+  437 |     `shape of the part in the file: ${inside}; the program said: ${said.replace(/\n/g, ' ')}`,
+> 438 |   ).toBe(true);
+      |     ^
+  439 | });
+  440 |
+```
+
+Evidence: `AI_TESTER/bugs/evidence/BUG-042-test-failed-1.png`
+
+Suspected place: `src/app/studio.ts:299`, `src/core/project/project.ts:41`, `src/app/customparts.ts:27`
+
+Recommended repair: Write the used own parts into "custom" when exporting and offer them to restore() when importing, with the same checks as for a .dat file.
+
+History:
+
+- 2026-12-23 17:02 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+
+## BUG-043
+
+**"1 visible parts" in the list of savings**
+
+- Severity: **Low**
+- Status: **open**
+- Area: cost; cases CNT-06
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+The number and the word do not fit when a saving concerns one brick. BUG-018 was the same at another place.
+
+Steps:
+
+1. Two red bricks 2 x 4 and one in a rare colour
+2. Manual, Cost, Find savings
+
+Expected: "1 visible part"
+
+Actual:
+
+```text
+"1 visible parts"
+
+Test [CNT-06]: Error: expect(locator).toHaveText(expected) failed
+Locator: getByText(/^1 (visible|hidden) parts?$/).first()
+Expected pattern: /^1 (visible|hidden) part$/
+Received string:  "1 visible parts"
+Timeout: 15000ms
+Call log:
+  - Expect "toHaveText" getByText(/^1 (visible|hidden) parts?$/).first() with timeout 15000ms
+  - waiting for getByText(/^1 (visible|hidden) parts?$/).first()
+    33 × locator resolved to <div>1 visible parts</div>
+       - unexpected value "1 visible parts"
+  246 |   const line = p.getByText(/^1 (visible|hidden) parts?$/);
+  247 |   await expect(line.first()).toBeVisible();
+> 248 |   await expect(line.first()).toHaveText(/^1 (visible|hidden) part$/);
+      |                              ^
+```
+
+Evidence: `AI_TESTER/bugs/evidence/BUG-043-test-failed-1.png`
+
+Suspected place: `src/app/manual/Manual.tsx:309`
+
+Recommended repair: Use count(), as elsewhere.
+
+History:
+
+- 2026-12-23 17:02 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+
+## BUG-044
+
+**The ring around the chosen colour is cut off in the first row and at the sides**
+
+- Severity: **Low**
+- Status: **open**
+- Area: visual; cases VIS-16
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+Seen on the pictures of Build in all sizes and in both themes: the ring needs 4 pixels, the box around the palette leaves 2. Red, the colour every new project starts with, is in the first row, so this is the first thing one sees.
+
+Steps:
+
+1. Open Build
+2. Look at the red field in the palette
+
+Expected: A complete ring
+
+Actual:
+
+```text
+The upper edge of the ring is missing; in the first and last column a side too.
+
+Test [VIS-16]: Error: expect(received).toEqual(expected) // deep equality
+- Expected  - 1
++ Received  + 7
+- Array []
++ Array [
++   "Dark Grey: top 2.0 px of room for a mark of 4 px",
++   "Dark Grey: left 2.0 px of room for a mark of 4 px",
++   "White: top 2.0 px of room for a mark of 4 px",
++   "Fabuland Brown: top 2.0 px of room for a mark of 4 px",
++   "Fabuland Brown: right 2.0 px of room for a mark of 4 px",
++ ]
+  340 |       if (r[s] < r.ring - 0.5) cut.push(`${r.name}: ${s} ${r[s].toFixed(1)} px of room for a mark of ${r.ring} px`);
+  341 |   }
+> 342 |   expect(cut).toEqual([]);
+```
+
+Evidence: `AI_TESTER/bugs/evidence/BUG-044-palette-ring.png`
+
+Suspected place: `src/app/panels/Parts.tsx:462`, `src/app/theme.css:750`
+
+Recommended repair: padding: 4 for the palette box.
+
+History:
+
+- 2026-12-23 17:02 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+
+## BUG-045
+
+**In the light theme the empty part of sliders is nearly black**
+
+- Severity: **Low**
+- Status: **open**
+- Area: visual; cases VIS-17
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+The empty rest of the track stands out much more than the yellow filled part, so the slider seems to be full. The browser picks a dark track itself because the accent colour is light. Seen in the test lab in all three sizes.
+
+Steps:
+
+1. Settings: Light
+2. Test lab, look at "Height"
+
+Expected: A quiet grey track, as in the dark theme
+
+Actual:
+
+```text
+An almost black bar; contrast 11 to 1 for the empty part, 1.5 to 1 for the filled part.
+
+Test [VIS-17]: Error: Light theme: contrast of the empty part 11.1, of the filled part 1.5
+expect(received).toBeLessThanOrEqual(expected)
+Expected: <= 1.5303924431985536
+Received:    11.086786514134864
+  377 |     expect
+  378 |       .soft(c.empty, `${theme} theme: contrast of the empty part ${c.empty.toFixed(1)}, of the filled part ${c.full.toFixed(1)}`)
+> 379 |       .toBeLessThanOrEqual(c.full);
+      |        ^
+  380 |   }
+  381 | });
+  382 |
+```
+
+Evidence: `AI_TESTER/bugs/evidence/BUG-045-slider-light.png`
+
+Suspected place: `src/app/theme.css:930`
+
+Recommended repair: Draw the track with own colours (appearance: none and ::-webkit-slider-runnable-track, ::-moz-range-track).
+
+History:
+
+- 2026-12-23 17:03 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
 

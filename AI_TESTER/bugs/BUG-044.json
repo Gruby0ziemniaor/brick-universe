@@ -1,0 +1,42 @@
+{
+ "id": "BUG-044",
+ "title": "The ring around the chosen colour is cut off in the first row and at the sides",
+ "severity": "Low",
+ "status": "open",
+ "area": "visual",
+ "cases": [
+  "VIS-16"
+ ],
+ "description": "Seen on the pictures of Build in all sizes and in both themes: the ring needs 4 pixels, the box around the palette leaves 2. Red, the colour every new project starts with, is in the first row, so this is the first thing one sees.",
+ "steps": [
+  "Open Build",
+  "Look at the red field in the palette"
+ ],
+ "expected": "A complete ring",
+ "actual": "The upper edge of the ring is missing; in the first and last column a side too.\n\nTest [VIS-16]: Error: expect(received).toEqual(expected) // deep equality\n- Expected  - 1\n+ Received  + 7\n- Array []\n+ Array [\n+   \"Dark Grey: top 2.0 px of room for a mark of 4 px\",\n+   \"Dark Grey: left 2.0 px of room for a mark of 4 px\",\n+   \"White: top 2.0 px of room for a mark of 4 px\",\n+   \"Fabuland Brown: top 2.0 px of room for a mark of 4 px\",\n+   \"Fabuland Brown: right 2.0 px of room for a mark of 4 px\",\n+ ]\n  340 |       if (r[s] < r.ring - 0.5) cut.push(`${r.name}: ${s} ${r[s].toFixed(1)} px of room for a mark of ${r.ring} px`);\n  341 |   }\n> 342 |   expect(cut).toEqual([]);",
+ "evidence": [
+  "AI_TESTER/bugs/evidence/BUG-044-palette-ring.png"
+ ],
+ "suspect": [
+  "src/app/panels/Parts.tsx:462",
+  "src/app/theme.css:750"
+ ],
+ "recommendation": "padding: 4 for the palette box.",
+ "found": {
+  "time": "2026-12-23T17:02:59.903Z",
+  "version": "1.0.2",
+  "hash": "2e3777202ee52f10",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T17:02:59.988Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "2e3777202ee52f10",
+   "note": "Found and reproduced."
+  }
+ ]
+}

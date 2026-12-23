@@ -1,0 +1,45 @@
+{
+ "id": "BUG-020",
+ "title": "Restoring an earlier version throws away unsaved work and says it was kept",
+ "severity": "High",
+ "status": "open",
+ "area": "projects",
+ "cases": [
+  "PRJ-14"
+ ],
+ "description": "Only with \"Save automatically\" switched off (it is on by default), but then it can cost hours: Restore puts away the last SAVED state, marks the project as not changed and opens the old version. Everything since the last Ctrl+S is gone, also for undo, although the message says \"The version you had is kept in the list.\" At all other places where a project is left, the program saves first. High and not Critical, because the setting is off only for some people and the saved project stays whole.",
+ "steps": [
+  "Settings: switch off \"Save automatically\"",
+  "New project, place 1 brick, Ctrl+S",
+  "Place 3 more bricks, do not save (4 bricks)",
+  "Menu, \"Earlier versions\", Restore on the newest entry",
+  "Bring back every entry of the list one after another"
+ ],
+ "expected": "One entry of the list has the 4 bricks, as the message promises.",
+ "actual": "The entries have 1 and 0 bricks. The version with 4 bricks is nowhere.\n\nTest [PRJ-14]: Error: numbers of bricks in all kept versions\nexpect(received).toContain(expected) // indexOf\nExpected value: 4\nReceived array: [1, 0]\n  70 |     found.push(await count(p));\n  71 |   }\n> 72 |   expect(found, 'numbers of bricks in all kept versions').toContain(4);\n     |                                                           ^\n  73 | });\n  74 |\n  75 | test('[PRJ-15] a project renamed on the start screen keeps its new name when its build ends', async ({ page: p }) => {",
+ "evidence": [
+  "AI_TESTER/bugs/evidence/BUG-020-test-failed-1.png"
+ ],
+ "suspect": [
+  "src/app/ui/Dialogs.tsx:128",
+  "src/core/project/project.ts:223"
+ ],
+ "recommendation": "Before store.restore, save the open project when it is dirty (await save(true) of studio.ts), so that restore() files the real last version. Or ask first.",
+ "found": {
+  "time": "2026-12-23T17:02:48.356Z",
+  "version": "1.0.2",
+  "hash": "2e3777202ee52f10",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T17:02:48.451Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "2e3777202ee52f10",
+   "note": "Found and reproduced."
+  }
+ ]
+}

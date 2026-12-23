@@ -1,0 +1,44 @@
+{
+ "id": "BUG-042",
+ "title": "Own parts are missing in an exported project, and nobody is told",
+ "severity": "Medium",
+ "status": "open",
+ "area": "files",
+ "cases": [
+  "IOX-12"
+ ],
+ "description": "Own parts are stored apart from the projects. \"Export project\" writes only their number. On another computer, or after the browser data were cleared, these bricks cannot be shown. The person who exports a copy to keep or to give away gets only \"Project exported\".",
+ "steps": [
+  "Add your own part (block.dat)",
+  "Use it in a project",
+  "Export project, look into the file"
+ ],
+ "expected": "The shape of the part is in the file (the format already has the field \"custom\"), or a clear message.",
+ "actual": "The file names \"my-block\" but does not contain it; the program says \"Project exported\".\n\nTest [IOX-12]: Error: shape of the part in the file: false; the program said: Project exported\nexpect(received).toBe(expected) // Object.is equality\nExpected: true\nReceived: false\n  436 |     inside || /own part|my parts/i.test(said),\n  437 |     `shape of the part in the file: ${inside}; the program said: ${said.replace(/\\n/g, ' ')}`,\n> 438 |   ).toBe(true);\n      |     ^\n  439 | });\n  440 |",
+ "evidence": [
+  "AI_TESTER/bugs/evidence/BUG-042-test-failed-1.png"
+ ],
+ "suspect": [
+  "src/app/studio.ts:299",
+  "src/core/project/project.ts:41",
+  "src/app/customparts.ts:27"
+ ],
+ "recommendation": "Write the used own parts into \"custom\" when exporting and offer them to restore() when importing, with the same checks as for a .dat file.",
+ "found": {
+  "time": "2026-12-23T17:02:59.003Z",
+  "version": "1.0.2",
+  "hash": "2e3777202ee52f10",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T17:02:59.095Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "2e3777202ee52f10",
+   "note": "Found and reproduced."
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+{
+ "id": "BUG-023",
+ "title": "After deleting a found project all others stay hidden and the search field is gone",
+ "severity": "Medium",
+ "status": "open",
+ "area": "projects",
+ "cases": [
+  "PRJ-17"
+ ],
+ "description": "The search field of the start screen is shown only with more than 4 projects, but its text goes on filtering when it is hidden. After deleting the found one of 5 projects the screen says \"No project matches.\" and there is nothing to empty. It looks as if all projects were deleted. Leaving the start screen or reloading helps, but nobody is told.",
+ "steps": [
+  "Have 5 projects, one of them \"Tower\"",
+  "Search projects: Tower",
+  "Delete \"Tower\""
+ ],
+ "expected": "The 4 other projects are shown, or the field stays until it is empty.",
+ "actual": "\"No project matches.\", 0 cards, no search field.\n\nTest [PRJ-17]: Error: four projects are left\nexpect(locator).toHaveCount(expected) failed\nLocator:  getByTestId('project-card')\nExpected: 4\nReceived: 0\nTimeout:  15000ms\nCall log:\n  - four projects are left getByTestId('project-card') with timeout 15000ms\n  - waiting for getByTestId('project-card')\n    34 × locator resolved to 0 elements\n       - unexpected value \"0\"\n  282 |   // either the field is still there and can be emptied, or the four other projects are shown\n  283 |   if (await p.getByLabel('Search projects').count()) await p.getByLabel('Search projects').fill('');\n> 284 |   await expect(cards(p), 'four projects are left').toHaveCount(4);",
+ "evidence": [
+  "AI_TESTER/bugs/evidence/BUG-023-test-failed-1.png"
+ ],
+ "suspect": [
+  "src/app/Home.tsx:224",
+  "src/app/Home.tsx:259"
+ ],
+ "recommendation": "Show the field while it has text: projects.length > 4 || q.",
+ "found": {
+  "time": "2026-12-23T17:02:49.873Z",
+  "version": "1.0.2",
+  "hash": "2e3777202ee52f10",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T17:02:49.976Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "2e3777202ee52f10",
+   "note": "Found and reproduced."
+  }
+ ]
+}

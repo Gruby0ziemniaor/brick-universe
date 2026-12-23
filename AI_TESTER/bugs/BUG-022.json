@@ -1,0 +1,41 @@
+{
+ "id": "BUG-022",
+ "title": "The project list says \"1 days ago\"",
+ "severity": "Low",
+ "status": "open",
+ "area": "projects",
+ "cases": [
+  "PRJ-16"
+ ],
+ "description": "Every project between 24 and 48 hours old has this text on its card.",
+ "steps": [
+  "Save a project",
+  "Open the start screen 30 hours later"
+ ],
+ "expected": "\"1 day ago\"",
+ "actual": "\"1 days ago\"\n\nTest [PRJ-16]: Error: expect(locator).toContainText(expected) failed\nLocator: getByTestId('project-card').first()\nExpected substring: \"1 day ago\"\nReceived string:    \"New project1 part · 1 days ago\"\nTimeout: 15000ms\nCall log:\n  - Expect \"soft toContainText\" getByTestId('project-card').first() with timeout 15000ms\n  - waiting for getByTestId('project-card').first()\n    34 × locator resolved to <div class=\"card\" tabindex=\"0\" role=\"button\" data-testid=\"project-card\" aria-label=\"Open New project\">…</div>\n       - unexpected value \"New project1 part · 1 days ago\"\n  109 |     await p.reload();\n  110 |     await p.waitForSelector('.home');\n> 111 |     await expect.soft(cards(p).first()).toContainText(text);\n      |                                         ^",
+ "evidence": [
+  "AI_TESTER/bugs/evidence/BUG-022-test-failed-1.png"
+ ],
+ "suspect": [
+  "src/app/Home.tsx:36"
+ ],
+ "recommendation": "Use the singular for 1 (there is already a count() helper for parts).",
+ "found": {
+  "time": "2026-12-23T17:02:49.375Z",
+  "version": "1.0.2",
+  "hash": "2e3777202ee52f10",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T17:02:49.468Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "2e3777202ee52f10",
+   "note": "Found and reproduced."
+  }
+ ]
+}

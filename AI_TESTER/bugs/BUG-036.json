@@ -1,0 +1,44 @@
+{
+ "id": "BUG-036",
+ "title": "\"Paint the red bricks green\" paints the whole model red",
+ "severity": "Medium",
+ "status": "open",
+ "area": "manager",
+ "cases": [
+  "MAN-08",
+  "MAN-09"
+ ],
+ "description": "The manager takes the first colour of the sentence and paints everything with it. \"Change red to blue\" keeps red; on a model built by hand \"paint the red bricks green\" and even \"remove the red bricks\" turn all blue, yellow and white bricks red. It says that it is done. Undo brings the colours back.",
+ "steps": [
+  "Four bricks: red, blue, yellow, white",
+  "Manager: \"paint the red bricks green\""
+ ],
+ "expected": "Only the red brick becomes green, or the manager says that it cannot do this.",
+ "actual": "All four bricks are red.\n\nTest [MAN-08]: AssertionError: \"change red to blue\" gives 4, expected 1; \"change the colour from red to blue\" gives 4, expected 1; \"paint the red parts black\" gives 4, expected 0; \"zmien czerwony na niebieski\" gives 4, expected 1: expected 4 to be +0 // Object.is equality\n\nTest [MAN-09]: Error: \"paint the red bricks green\": red 4 becomes green 2, blue, yellow and white stay\nexpect(received).toBe(expected) // Object.is equality\nExpected: \"2,1,14,15\"\nReceived: \"4,4,4,4\"\n  201 |   const colours = async () => (await bricks(p)).map(b => b.color).join();\n  202 |   await ask(p, 'paint the red bricks green');\n> 203 |   expect.soft(await colours(), '\"paint the red bricks green\": red 4 becomes green 2, blue, yellow and white stay').toBe('2,1,14,15');\n      |                                                                                                                    ^\n  204 |   await ask(p, 'undo');\n  205 |   await ask(p, 'remove the red bricks');\n  206 |   expect.soft(await colours(), '\"remove the red bricks\" must not paint blue, yellow and white bricks red').not.toBe('4,4,4,4');\nError: \"remove the red bricks\" must not paint blue, yellow and white bricks red\nexpect(received)",
+ "evidence": [
+  "AI_TESTER/bugs/evidence/BUG-036-test-failed-1.png"
+ ],
+ "suspect": [
+  "src/app/manager.ts:407",
+  "src/core/manager/intent.ts:105",
+  "src/core/ai/plan.ts:290"
+ ],
+ "recommendation": "Read \"from X to Y\", \"the X bricks Y\" and \"remove the X bricks\" before the general rule: X limits the bricks, Y is the goal. If only a limit is found, ask.",
+ "found": {
+  "time": "2026-12-23T17:02:56.137Z",
+  "version": "1.0.2",
+  "hash": "2e3777202ee52f10",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T17:02:56.235Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "2e3777202ee52f10",
+   "note": "Found and reproduced."
+  }
+ ]
+}

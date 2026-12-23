@@ -1,0 +1,39 @@
+{
+ "id": "BUG-025",
+ "title": "650 old part numbers are not found by the search",
+ "severity": "Medium",
+ "status": "open",
+ "area": "library",
+ "cases": [
+  "LIB-11"
+ ],
+ "description": "Older instructions and shops use numbers that were changed later. The database knows them (the import of LDraw files translates them), but the search does not look there, so a person who types the number printed in an old booklet gets no result although the part exists. A way around is to search by name.",
+ "steps": [
+  "Build, \"Search parts\"",
+  "Type 6188 (today 4589, a common 1 x 1 cone)"
+ ],
+ "expected": "The part of today, 4589.",
+ "actual": "No matching part.\n\nTest [LIB-11]: AssertionError: old numbers without a result, for example 14 (now 3350),30 (now 70644),37 (now 44658),38 (now 57467),39 (now 3087c),43 (now 2525): expected 650 to be +0 // Object.is equality",
+ "evidence": [],
+ "suspect": [
+  "src/core/parts/library.ts:230"
+ ],
+ "recommendation": "In search(): when the text is a key of alias, put the resolved part first, perhaps with the note \"formerly 6188\".",
+ "found": {
+  "time": "2026-12-23T17:02:50.846Z",
+  "version": "1.0.2",
+  "hash": "2e3777202ee52f10",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T17:02:50.942Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "2e3777202ee52f10",
+   "note": "Found and reproduced."
+  }
+ ]
+}

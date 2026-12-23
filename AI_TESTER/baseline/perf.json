@@ -23,5 +23,30 @@
   "large openMs": 598,
   "large heapMB": 77,
   "large p50Ms": 516.6
+ },
+ "Intel(R) Xeon(R) Processor @ 2.10GHz x4, ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)": {
+  "startMs": 762,
+  "worldOpenMs": 4913,
+  "physics red_supercar meanStepMs": 0.574,
+  "physics tank meanStepMs": 1.274,
+  "physics excavator meanStepMs": 1.283,
+  "physics crane meanStepMs": 1.405,
+  "physics robot meanStepMs": 0.752,
+  "physics house meanStepMs": 0.201,
+  "small showMs": 96,
+  "small saveMs": 156,
+  "small openMs": 397,
+  "small heapMB": 24,
+  "small p50Ms": 83.4,
+  "medium showMs": 43,
+  "medium saveMs": 521,
+  "medium openMs": 332,
+  "medium heapMB": 28.4,
+  "medium p50Ms": 216.7,
+  "large showMs": 340,
+  "large saveMs": 2158,
+  "large openMs": 675,
+  "large heapMB": 77,
+  "large p50Ms": 449.9
  }
 }

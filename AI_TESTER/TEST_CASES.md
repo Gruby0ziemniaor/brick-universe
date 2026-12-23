@@ -2,7 +2,7 @@
 
 > Written from `cases.json` by `npm run qa -- check`. Change the cases there.
 
-169 cases: 41 critical, 99 high, 25 medium, 4 low. 163 run automatically, 6 are done by hand.
+197 cases: 41 critical, 100 high, 38 medium, 18 low. 191 run automatically, 6 are done by hand.
 
 One case: `npm run qa -- run PHY-03`. One area: `npm run qa -- run physics`. The present result of each case is in [TEST_RESULTS.md](TEST_RESULTS.md).
 
@@ -178,6 +178,63 @@ Expected: The last state wins, nothing is damaged.
 
 Automatic: `unit:project store > serialises overlapping saves`, `unit:files on disk > keeps the newest of many quick writes and leaves no half files`, `unit:files on disk > stores, lists and deletes entries with any name`
 
+### PRJ-14 Bringing back an earlier version keeps unsaved work
+
+Priority **high**, unusual.
+
+1. Settings: switch off "Save automatically"
+2. Save a model of one brick with Ctrl+S, then add three bricks without saving
+3. Menu, "Earlier versions", Restore
+4. Bring back every version of the list and count the bricks
+
+Expected: As the message promises, the version with four bricks is in the list; no work is lost.
+
+Automatic: `[PRJ-14]`
+
+### PRJ-15 A new name given during a build stays
+
+Priority **medium**, unusual.
+
+1. Start a build from the start screen
+2. Go back to "All projects" while it runs, rename the project there
+3. Wait until the build is ready, look at the start screen
+
+Expected: The project keeps the name the person gave it.
+
+Automatic: `[PRJ-15]`
+
+### PRJ-16 Times in the project list are written correctly
+
+Priority **low**, unusual.
+
+1. Look at a project saved 3 hours, 30 hours and 75 hours ago
+
+Expected: "3 h ago", "1 day ago", "3 days ago".
+
+Automatic: `[PRJ-16]`
+
+### PRJ-17 A search that is no longer shown does not hide projects
+
+Priority **medium**, unusual.
+
+1. Have five projects, search for one of them
+2. Delete the one that was found
+
+Expected: The four other projects can be seen, or the search field is still there and can be emptied.
+
+Automatic: `[PRJ-17]`
+
+### PRJ-18 A double click on "New project" makes one project
+
+Priority **low**, unusual.
+
+1. Double-click "New project"
+2. Go back to the start screen
+
+Expected: One new project.
+
+Automatic: `[PRJ-18]`
+
 ## Parts library, search and filters (`library`)
 
 ### LIB-01 Every row of the parts database is complete
@@ -284,6 +341,16 @@ Priority **critical**, normal.
 Expected: All parts are there and correct.
 
 Automatic: `unit:parts database >`
+
+### LIB-11 Old part numbers are found
+
+Priority **medium**, normal.
+
+1. Search for every old number the database knows
+
+Expected: The part of today appears, as it does when a file with the old number is imported.
+
+Automatic: `[LIB-11]`
 
 ## 3D editor: placing, turning, undo (`editor`)
 
@@ -396,6 +463,51 @@ Priority **medium**, normal.
 Expected: The part stands exactly there.
 
 Automatic: `e2e:selected part: exact position and turning`
+
+### EDT-10 "Mirror a copy" does not put the copy into the original
+
+Priority **medium**, unusual.
+
+1. Put three bricks in a row, select the middle one
+2. Press "Mirror a copy"
+
+Expected: No two equal bricks at the same place; a copy that has no room is put aside or refused with a message.
+
+Automatic: `[EDT-10]`
+
+### EDT-11 Building symmetrically makes no overlapping bricks
+
+Priority **medium**, unusual.
+
+1. Switch on "Mirror left and right"
+2. Place a brick that reaches over the middle, but is not centred
+
+Expected: The program refuses or leaves the mirrored brick out, like at any other overlap.
+
+Automatic: `[EDT-11]`
+
+### EDT-12 A copied motor goes away with one undo
+
+Priority **low**, unusual.
+
+1. Copy a motor that has a control, place it
+2. Ctrl+Z once
+
+Expected: Parts and controls are as before.
+
+Automatic: `[EDT-12]`
+
+### EDT-13 The joint slider shows the chosen joint
+
+Priority **low**, unusual.
+
+1. Turn a joint to 90 degrees with the slider
+2. Select a part on another joint
+3. Go back to the first and undo
+
+Expected: The other joint shows 0; after undo the first shows 0 again.
+
+Automatic: `[EDT-13]`
 
 ## Connections and snapping (`snapping`)
 
@@ -582,6 +694,46 @@ Expected: The plan comes from Claude; a wrong key gives a clear message.
 
 By hand: Needs a real, paid API key. Never ask for one in chat: the person types it into the program.
 
+### AIC-12 Polish colours and sizes are used
+
+Priority **medium**, normal.
+
+1. Describe models with a colour or size in Polish, also with ż, ł, ą, ę at the edge of the word
+
+Expected: Same colour and size as with the English word.
+
+Automatic: `[AIC-12]`
+
+### AIC-13 "Without" is respected
+
+Priority **medium**, normal.
+
+1. Describe a car without a spoiler and a house without a chimney, in English and Polish
+
+Expected: The part is not built.
+
+Automatic: `[AIC-13]`
+
+### AIC-14 Subjects of two words are recognised
+
+Priority **medium**, normal.
+
+1. Ask for a school bus, firefighter truck, tower crane, warship, battleship and "I am building a castle"
+
+Expected: The right kind of model, or the honest message that the subject is not known.
+
+Automatic: `[AIC-14]`
+
+### AIC-15 The number of floors is understood in Polish
+
+Priority **low**, normal.
+
+1. Ask for houses with 2 to 5 floors in the usual Polish forms
+
+Expected: The house has that many floors.
+
+Automatic: `[AIC-15]`
+
 ## AI Manager (`manager`)
 
 ### MAN-01 The same order in English and Polish
@@ -634,6 +786,58 @@ Priority **medium**, normal.
 Expected: The numbers follow from motors, gears and wheels.
 
 Automatic: `unit:manager: mechanics >`
+
+### MAN-06 Polish orders are understood like English ones
+
+Priority **medium**, normal.
+
+1. Give eight everyday orders in English and in Polish with Polish letters
+
+Expected: Each pair starts the same tool.
+
+Automatic: `[MAN-06]`
+
+### MAN-07 Questions about weight, parts and size work in Polish
+
+Priority **medium**, normal.
+
+1. Ask how heavy, how tall and how many parts, and whether it is stable, in both languages
+
+Expected: Same answer in both languages.
+
+Automatic: `[MAN-07]`
+
+### MAN-08 "From red to blue" becomes blue
+
+Priority **medium**, normal.
+
+1. Say "change red to blue" and three similar sentences to a red model
+
+Expected: The colour named as the goal is used.
+
+Automatic: `[MAN-08]`
+
+### MAN-09 An order for bricks of one colour leaves the others alone
+
+Priority **medium**, normal.
+
+1. Four bricks: red, blue, yellow, white
+2. "paint the red bricks green", undo, "remove the red bricks"
+
+Expected: Only the red brick changes, or the manager says that it cannot do that.
+
+Automatic: `[MAN-09]`
+
+### MAN-10 Parts of the model are found by Polish names
+
+Priority **low**, normal.
+
+1. Open the supercar
+2. "Gdzie są silniki?", "Pokaż koła"
+
+Expected: The same parts are marked as for "Where are the motors?" and "Show the wheels".
+
+Automatic: `[MAN-10]`
 
 ## Physics (`physics`)
 
@@ -899,6 +1103,17 @@ Expected: Sticks, triggers and buttons work.
 
 By hand: Needs a real gamepad on a computer with a screen.
 
+### VEH-09 Arrow keys respect the limits of the motor power
+
+Priority **low**, unusual.
+
+1. Set the power of a motor to 100, press arrow up
+2. Set it to 5, press arrow down
+
+Expected: The value stays between 5 and 100, as when it is typed.
+
+Automatic: `[VEH-09]`
+
 ## Virtual world (`world`)
 
 ### WLD-01 Keys drive the car on the screen
@@ -1144,6 +1359,48 @@ Expected: Complete models come back.
 
 Automatic: `e2e:export and import: own format and LDraw`, `e2e:bad files are refused and change nothing`
 
+### IOX-09 The name of an LDraw model comes from its title lines
+
+Priority **low**, unusual.
+
+1. Import files with only "0 Name:", with ROTSTEP and with CLEAR
+
+Expected: The name of the file line, never an order for the viewer.
+
+Automatic: `[IOX-09]`
+
+### IOX-10 Every kind of line end is read, parts of size zero are not
+
+Priority **low**, unusual.
+
+1. Import the same model with Linux, Windows and old Mac line ends
+2. Import a part whose matrix is all zero
+
+Expected: One brick each time; the part without a size is left out and counted.
+
+Automatic: `[IOX-10]`
+
+### IOX-11 Polish letters of the name stay in exported files
+
+Priority **low**, normal.
+
+1. Name the project "Żółty dźwig"
+2. Export as .brick and .ldr
+
+Expected: File names and the title line contain the full name.
+
+Automatic: `[IOX-11]`
+
+### IOX-12 Own parts travel with an exported project
+
+Priority **medium**, unusual.
+
+1. Add an own part, use it, "Export project"
+
+Expected: The part is in the file, or the program says that it is missing there.
+
+Automatic: `[IOX-12]`
+
 ## Building instructions (`manual`)
 
 ### INS-01 Every part appears in exactly one step
@@ -1251,6 +1508,27 @@ Priority **medium**, normal. Needs: key.
 Expected: Current prices with their source.
 
 By hand: Needs real access keys, which the person types into the program.
+
+### CNT-06 One part is called "part"
+
+Priority **low**, normal.
+
+1. Model with one brick of a rare colour
+2. Cost, "Find savings"
+
+Expected: "1 visible part".
+
+Automatic: `[CNT-06]`
+
+### CNT-07 Escape leaves a price as it was
+
+Priority **low**, normal.
+
+1. Click a price, type 99, press Escape
+
+Expected: The old price.
+
+Automatic: `[CNT-07]`
 
 ## Settings and interface (`settings`)
 
@@ -1476,6 +1754,26 @@ Priority **high**, visual.
 Expected: It looks like one finished product.
 
 By hand: The tester must open the pictures and look. Note what was seen as evidence.
+
+### VIS-16 The mark around the chosen colour is complete
+
+Priority **low**, visual.
+
+1. Choose the first, the sixth and the twelfth colour of the palette
+
+Expected: The ring can be seen on all four sides.
+
+Automatic: `[VIS-16]`
+
+### VIS-17 Sliders look right in the light theme
+
+Priority **low**, visual.
+
+1. Test lab in the dark and in the light theme, look at the height slider
+
+Expected: The empty part of the track is quieter than the filled part.
+
+Automatic: `[VIS-17]`
 
 ## Performance (`performance`)
 

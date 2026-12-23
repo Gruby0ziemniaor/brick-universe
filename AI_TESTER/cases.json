@@ -538,6 +538,83 @@
    ]
   },
   {
+   "id": "PRJ-14",
+   "area": "projects",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "Bringing back an earlier version keeps unsaved work",
+   "steps": [
+    "Settings: switch off \"Save automatically\"",
+    "Save a model of one brick with Ctrl+S, then add three bricks without saving",
+    "Menu, \"Earlier versions\", Restore",
+    "Bring back every version of the list and count the bricks"
+   ],
+   "expected": "As the message promises, the version with four bricks is in the list; no work is lost.",
+   "auto": [
+    "[PRJ-14]"
+   ]
+  },
+  {
+   "id": "PRJ-15",
+   "area": "projects",
+   "priority": "medium",
+   "kind": "unusual",
+   "title": "A new name given during a build stays",
+   "steps": [
+    "Start a build from the start screen",
+    "Go back to \"All projects\" while it runs, rename the project there",
+    "Wait until the build is ready, look at the start screen"
+   ],
+   "expected": "The project keeps the name the person gave it.",
+   "auto": [
+    "[PRJ-15]"
+   ]
+  },
+  {
+   "id": "PRJ-16",
+   "area": "projects",
+   "priority": "low",
+   "kind": "unusual",
+   "title": "Times in the project list are written correctly",
+   "steps": [
+    "Look at a project saved 3 hours, 30 hours and 75 hours ago"
+   ],
+   "expected": "\"3 h ago\", \"1 day ago\", \"3 days ago\".",
+   "auto": [
+    "[PRJ-16]"
+   ]
+  },
+  {
+   "id": "PRJ-17",
+   "area": "projects",
+   "priority": "medium",
+   "kind": "unusual",
+   "title": "A search that is no longer shown does not hide projects",
+   "steps": [
+    "Have five projects, search for one of them",
+    "Delete the one that was found"
+   ],
+   "expected": "The four other projects can be seen, or the search field is still there and can be emptied.",
+   "auto": [
+    "[PRJ-17]"
+   ]
+  },
+  {
+   "id": "PRJ-18",
+   "area": "projects",
+   "priority": "low",
+   "kind": "unusual",
+   "title": "A double click on \"New project\" makes one project",
+   "steps": [
+    "Double-click \"New project\"",
+    "Go back to the start screen"
+   ],
+   "expected": "One new project.",
+   "auto": [
+    "[PRJ-18]"
+   ]
+  },
+  {
    "id": "LIB-01",
    "area": "library",
    "priority": "high",
@@ -681,6 +758,20 @@
    "expected": "All parts are there and correct.",
    "auto": [
     "unit:parts database >"
+   ]
+  },
+  {
+   "id": "LIB-11",
+   "area": "library",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "Old part numbers are found",
+   "steps": [
+    "Search for every old number the database knows"
+   ],
+   "expected": "The part of today appears, as it does when a file with the old number is imported.",
+   "auto": [
+    "[LIB-11]"
    ]
   },
   {
@@ -828,6 +919,67 @@
    "expected": "The part stands exactly there.",
    "auto": [
     "e2e:selected part: exact position and turning"
+   ]
+  },
+  {
+   "id": "EDT-10",
+   "area": "editor",
+   "priority": "medium",
+   "kind": "unusual",
+   "title": "\"Mirror a copy\" does not put the copy into the original",
+   "steps": [
+    "Put three bricks in a row, select the middle one",
+    "Press \"Mirror a copy\""
+   ],
+   "expected": "No two equal bricks at the same place; a copy that has no room is put aside or refused with a message.",
+   "auto": [
+    "[EDT-10]"
+   ]
+  },
+  {
+   "id": "EDT-11",
+   "area": "editor",
+   "priority": "medium",
+   "kind": "unusual",
+   "title": "Building symmetrically makes no overlapping bricks",
+   "steps": [
+    "Switch on \"Mirror left and right\"",
+    "Place a brick that reaches over the middle, but is not centred"
+   ],
+   "expected": "The program refuses or leaves the mirrored brick out, like at any other overlap.",
+   "auto": [
+    "[EDT-11]"
+   ]
+  },
+  {
+   "id": "EDT-12",
+   "area": "editor",
+   "priority": "low",
+   "kind": "unusual",
+   "title": "A copied motor goes away with one undo",
+   "steps": [
+    "Copy a motor that has a control, place it",
+    "Ctrl+Z once"
+   ],
+   "expected": "Parts and controls are as before.",
+   "auto": [
+    "[EDT-12]"
+   ]
+  },
+  {
+   "id": "EDT-13",
+   "area": "editor",
+   "priority": "low",
+   "kind": "unusual",
+   "title": "The joint slider shows the chosen joint",
+   "steps": [
+    "Turn a joint to 90 degrees with the slider",
+    "Select a part on another joint",
+    "Go back to the first and undo"
+   ],
+   "expected": "The other joint shows 0; after undo the first shows 0 again.",
+   "auto": [
+    "[EDT-13]"
    ]
   },
   {
@@ -1082,6 +1234,62 @@
    "needs": "key"
   },
   {
+   "id": "AIC-12",
+   "area": "ai",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "Polish colours and sizes are used",
+   "steps": [
+    "Describe models with a colour or size in Polish, also with ż, ł, ą, ę at the edge of the word"
+   ],
+   "expected": "Same colour and size as with the English word.",
+   "auto": [
+    "[AIC-12]"
+   ]
+  },
+  {
+   "id": "AIC-13",
+   "area": "ai",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "\"Without\" is respected",
+   "steps": [
+    "Describe a car without a spoiler and a house without a chimney, in English and Polish"
+   ],
+   "expected": "The part is not built.",
+   "auto": [
+    "[AIC-13]"
+   ]
+  },
+  {
+   "id": "AIC-14",
+   "area": "ai",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "Subjects of two words are recognised",
+   "steps": [
+    "Ask for a school bus, firefighter truck, tower crane, warship, battleship and \"I am building a castle\""
+   ],
+   "expected": "The right kind of model, or the honest message that the subject is not known.",
+   "auto": [
+    "[AIC-14]"
+   ]
+  },
+  {
+   "id": "AIC-15",
+   "area": "ai",
+   "priority": "low",
+   "kind": "normal",
+   "title": "The number of floors is understood in Polish",
+   "steps": [
+    "Ask for houses with 2 to 5 floors in the usual Polish forms"
+   ],
+   "expected": "The house has that many floors.",
+   "auto": [
+    "[AIC-15]"
+   ]
+  },
+  {
    "id": "MAN-01",
    "area": "manager",
    "priority": "high",
@@ -1151,6 +1359,78 @@
    "expected": "The numbers follow from motors, gears and wheels.",
    "auto": [
     "unit:manager: mechanics >"
+   ]
+  },
+  {
+   "id": "MAN-06",
+   "area": "manager",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "Polish orders are understood like English ones",
+   "steps": [
+    "Give eight everyday orders in English and in Polish with Polish letters"
+   ],
+   "expected": "Each pair starts the same tool.",
+   "auto": [
+    "[MAN-06]"
+   ]
+  },
+  {
+   "id": "MAN-07",
+   "area": "manager",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "Questions about weight, parts and size work in Polish",
+   "steps": [
+    "Ask how heavy, how tall and how many parts, and whether it is stable, in both languages"
+   ],
+   "expected": "Same answer in both languages.",
+   "auto": [
+    "[MAN-07]"
+   ]
+  },
+  {
+   "id": "MAN-08",
+   "area": "manager",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "\"From red to blue\" becomes blue",
+   "steps": [
+    "Say \"change red to blue\" and three similar sentences to a red model"
+   ],
+   "expected": "The colour named as the goal is used.",
+   "auto": [
+    "[MAN-08]"
+   ]
+  },
+  {
+   "id": "MAN-09",
+   "area": "manager",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "An order for bricks of one colour leaves the others alone",
+   "steps": [
+    "Four bricks: red, blue, yellow, white",
+    "\"paint the red bricks green\", undo, \"remove the red bricks\""
+   ],
+   "expected": "Only the red brick changes, or the manager says that it cannot do that.",
+   "auto": [
+    "[MAN-09]"
+   ]
+  },
+  {
+   "id": "MAN-10",
+   "area": "manager",
+   "priority": "low",
+   "kind": "normal",
+   "title": "Parts of the model are found by Polish names",
+   "steps": [
+    "Open the supercar",
+    "\"Gdzie są silniki?\", \"Pokaż koła\""
+   ],
+   "expected": "The same parts are marked as for \"Where are the motors?\" and \"Show the wheels\".",
+   "auto": [
+    "[MAN-10]"
    ]
   },
   {
@@ -1515,6 +1795,21 @@
    "needs": "gamepad"
   },
   {
+   "id": "VEH-09",
+   "area": "vehicles",
+   "priority": "low",
+   "kind": "unusual",
+   "title": "Arrow keys respect the limits of the motor power",
+   "steps": [
+    "Set the power of a motor to 100, press arrow up",
+    "Set it to 5, press arrow down"
+   ],
+   "expected": "The value stays between 5 and 100, as when it is typed.",
+   "auto": [
+    "[VEH-09]"
+   ]
+  },
+  {
    "id": "WLD-01",
    "area": "world",
    "priority": "critical",
@@ -1848,6 +2143,64 @@
    ]
   },
   {
+   "id": "IOX-09",
+   "area": "files",
+   "priority": "low",
+   "kind": "unusual",
+   "title": "The name of an LDraw model comes from its title lines",
+   "steps": [
+    "Import files with only \"0 Name:\", with ROTSTEP and with CLEAR"
+   ],
+   "expected": "The name of the file line, never an order for the viewer.",
+   "auto": [
+    "[IOX-09]"
+   ]
+  },
+  {
+   "id": "IOX-10",
+   "area": "files",
+   "priority": "low",
+   "kind": "unusual",
+   "title": "Every kind of line end is read, parts of size zero are not",
+   "steps": [
+    "Import the same model with Linux, Windows and old Mac line ends",
+    "Import a part whose matrix is all zero"
+   ],
+   "expected": "One brick each time; the part without a size is left out and counted.",
+   "auto": [
+    "[IOX-10]"
+   ]
+  },
+  {
+   "id": "IOX-11",
+   "area": "files",
+   "priority": "low",
+   "kind": "normal",
+   "title": "Polish letters of the name stay in exported files",
+   "steps": [
+    "Name the project \"Żółty dźwig\"",
+    "Export as .brick and .ldr"
+   ],
+   "expected": "File names and the title line contain the full name.",
+   "auto": [
+    "[IOX-11]"
+   ]
+  },
+  {
+   "id": "IOX-12",
+   "area": "files",
+   "priority": "medium",
+   "kind": "unusual",
+   "title": "Own parts travel with an exported project",
+   "steps": [
+    "Add an own part, use it, \"Export project\""
+   ],
+   "expected": "The part is in the file, or the program says that it is missing there.",
+   "auto": [
+    "[IOX-12]"
+   ]
+  },
+  {
    "id": "INS-01",
    "area": "manual",
    "priority": "critical",
@@ -1990,6 +2343,35 @@
    "expected": "Current prices with their source.",
    "manual": "Needs real access keys, which the person types into the program.",
    "needs": "key"
+  },
+  {
+   "id": "CNT-06",
+   "area": "cost",
+   "priority": "low",
+   "kind": "normal",
+   "title": "One part is called \"part\"",
+   "steps": [
+    "Model with one brick of a rare colour",
+    "Cost, \"Find savings\""
+   ],
+   "expected": "\"1 visible part\".",
+   "auto": [
+    "[CNT-06]"
+   ]
+  },
+  {
+   "id": "CNT-07",
+   "area": "cost",
+   "priority": "low",
+   "kind": "normal",
+   "title": "Escape leaves a price as it was",
+   "steps": [
+    "Click a price, type 99, press Escape"
+   ],
+   "expected": "The old price.",
+   "auto": [
+    "[CNT-07]"
+   ]
   },
   {
    "id": "SET-01",
@@ -2289,6 +2671,34 @@
    ],
    "expected": "It looks like one finished product.",
    "manual": "The tester must open the pictures and look. Note what was seen as evidence."
+  },
+  {
+   "id": "VIS-16",
+   "area": "visual",
+   "priority": "low",
+   "kind": "visual",
+   "title": "The mark around the chosen colour is complete",
+   "steps": [
+    "Choose the first, the sixth and the twelfth colour of the palette"
+   ],
+   "expected": "The ring can be seen on all four sides.",
+   "auto": [
+    "[VIS-16]"
+   ]
+  },
+  {
+   "id": "VIS-17",
+   "area": "visual",
+   "priority": "low",
+   "kind": "visual",
+   "title": "Sliders look right in the light theme",
+   "steps": [
+    "Test lab in the dark and in the light theme, look at the height slider"
+   ],
+   "expected": "The empty part of the track is quieter than the filled part.",
+   "auto": [
+    "[VIS-17]"
+   ]
   },
   {
    "id": "PRF-01",

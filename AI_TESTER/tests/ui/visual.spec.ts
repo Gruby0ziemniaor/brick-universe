@@ -284,13 +284,17 @@ for (const [id, name, open] of SCREENS)
     const found: string[] = [];
     await open(p);
     for (const theme of ['dark', 'light'] as const) {
-      // the switch in the bar sits under an open dialog: there the setting itself is used, elsewhere the page is changed directly
+      // always through the program's own switches, so that the 3D view changes with the page; the one in the bar sits under an open dialog
       if (name === 'settings')
         await p
           .getByRole('dialog')
           .getByText(theme === 'dark' ? 'Dark' : 'Light', { exact: true })
           .click();
-      else await p.evaluate(t => (document.documentElement.dataset.theme = t), theme);
+      else if (theme === 'light') {
+        await p.getByRole('button', { name: 'Light theme' }).click();
+        await p.mouse.move(300, 2); // no hint of a button in the picture
+      }
+      await expect(p.locator('html')).toHaveAttribute('data-theme', theme);
       for (const [w, h] of [
         [1440, 860],
         [1024, 700],

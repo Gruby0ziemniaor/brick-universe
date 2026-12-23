@@ -1,0 +1,42 @@
+{
+ "id": "BUG-028",
+ "title": "Undo after copying a motor needs two steps",
+ "severity": "Low",
+ "status": "open",
+ "area": "editor",
+ "cases": [
+  "EDT-12"
+ ],
+ "description": "A copied motor brings its control along. The part and the control are two entries in the undo list, so after one Ctrl+Z only the control is gone and the motor still stands there. Same after pasting.",
+ "steps": [
+  "Open the supercar, select a motor with a control",
+  "Ctrl+D, place it, Escape",
+  "Ctrl+Z once"
+ ],
+ "expected": "As before the copy",
+ "actual": "The control is gone, the part is still there.\n\nTest [EDT-12]: Error: after one undo\nexpect(received).toBe(expected) // Object.is equality\nExpected: \"1563 parts, 3 controls\"\nReceived: \"1564 parts, 3 controls\"\n  187 |   await p.keyboard.press('Escape');\n  188 |   await undoes(p);\n> 189 |   expect(await state(), 'after one undo').toBe(before);\n      |                                           ^\n  190 | });\n  191 |\n  192 | test('[MAN-09] an order for bricks of one colour leaves the others alone', async ({ page: p }) => {",
+ "evidence": [
+  "AI_TESTER/bugs/evidence/BUG-028-test-failed-1.png"
+ ],
+ "suspect": [
+  "src/app/editor/editor.ts:768"
+ ],
+ "recommendation": "Put model.add and model.setControls into one undo step.",
+ "found": {
+  "time": "2026-12-23T17:02:52.337Z",
+  "version": "1.0.2",
+  "hash": "2e3777202ee52f10",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T17:02:52.427Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "2e3777202ee52f10",
+   "note": "Found and reproduced."
+  }
+ ]
+}

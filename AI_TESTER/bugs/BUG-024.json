@@ -1,0 +1,41 @@
+{
+ "id": "BUG-024",
+ "title": "A double click on \"New project\" makes two projects",
+ "severity": "Low",
+ "status": "open",
+ "area": "projects",
+ "cases": [
+  "PRJ-18"
+ ],
+ "description": "Many people double-click everything. create() is not protected while it runs, so an empty second project stays in the list.",
+ "steps": [
+  "Double-click \"New project\"",
+  "\"All projects\""
+ ],
+ "expected": "One project",
+ "actual": "Two projects called \"New project\"\n\nTest [PRJ-18]: Error: expect(locator).toHaveCount(expected) failed\nLocator:  getByTestId('project-card')\nExpected: 1\nReceived: 2\nTimeout:  15000ms\nCall log:\n  - Expect \"toHaveCount\" getByTestId('project-card') with timeout 15000ms\n  - waiting for getByTestId('project-card')\n    34 × locator resolved to 2 elements\n       - unexpected value \"2\"\n  292 |   await p.getByRole('button', { name: 'All projects' }).click();\n  293 |   await p.waitForSelector('.home');\n> 294 |   await expect(cards(p)).toHaveCount(1);\n      |                          ^",
+ "evidence": [
+  "AI_TESTER/bugs/evidence/BUG-024-test-failed-1.png"
+ ],
+ "suspect": [
+  "src/app/studio.ts:223"
+ ],
+ "recommendation": "Ignore a second call while the first is running, or disable the button.",
+ "found": {
+  "time": "2026-12-23T17:02:50.375Z",
+  "version": "1.0.2",
+  "hash": "2e3777202ee52f10",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T17:02:50.470Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "2e3777202ee52f10",
+   "note": "Found and reproduced."
+  }
+ ]
+}
