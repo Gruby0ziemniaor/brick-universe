@@ -44,6 +44,12 @@ const wheelRoom = (g: { wheels: { x: number; y: number; z: number; r: number; w:
     ] as KeepOut[];
   });
 
+/** room that a turning platform needs: its motor and ring inside, and the corners of its two layers of plates with a gap for studs */
+const sweep = (top: number): KeepOut[] => [
+  { p: [0, top + 40, 0], axis: Y, r: 122, len: 66 },
+  { p: [0, top + 10, 0], axis: Y, r: 158, len: 4 },
+];
+
 // ---- windows and doors --------------------------------------------------------
 type Side = 'n' | 's' | 'w' | 'e';
 const FACE: Record<Side, { r: number[]; ux: number; uz: number }> = {
@@ -440,7 +446,7 @@ function carrier(d: Design, p: BuildPlan, frame: number) {
   box(v, -10, 11, -3, 6, -12, 12, (x, y, z) =>
     y > 3 && (z < -10 || z > 9) ? -1 : Math.abs(x) >= 6 ? (y >= 4 ? p.colors.second : 72) : p.colors.main,
   );
-  d.keepOut.push({ p: [0, s.top + 40, 0], axis: Y, r: 122, len: 66 });
+  d.keepOut.push(...sweep(s.top));
   d.bodies.push({ vol: v, off: [-10, -16, 0], group: 'Drive chassis', smooth: 'tile' });
   return { g, s };
 }
@@ -520,7 +526,7 @@ function tank(p: BuildPlan): Design {
     if (z < -15 && y > 2 && y < 5 && ax > 6 && ax < 10) return TRANS.clear;
     return ax >= 9 && y < 7 ? second : main;
   });
-  d.keepOut.push({ p: [0, s.top + 40, 0], axis: Y, r: 122, len: 66 });
+  d.keepOut.push(...sweep(s.top));
   d.bodies.push({ vol: hull, off: [-10, -16, 0], group: 'Drive chassis', smooth: 'curve' });
   const v = new Volume();
   box(v, -8, 9, 0, 15, -9, 11, (x, y, z) => {
@@ -558,7 +564,7 @@ function robot(p: BuildPlan): Design {
     if (z < -12 && y > 5) return -1;
     return y >= 7 ? second : y < -1 ? 72 : ax === 11 && y > 1 && y < 5 ? accent : main;
   });
-  d.keepOut.push({ p: [0, s.top + 40, 0], axis: Y, r: 122, len: 66 });
+  d.keepOut.push(...sweep(s.top));
   d.bodies.push({ vol: legs, off: [-10, -16, 0], group: 'Drive chassis', smooth: 'curve' });
   battery(d.kit, 'Slewing platform', 10, s.top - 24, s.z + 160, 'x');
   const v = new Volume();

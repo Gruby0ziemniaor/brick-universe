@@ -37,7 +37,7 @@ interface Hud {
   loose: number;
   pace: number;
   power: boolean;
-  motors: { name: string; rpm: number; load: number }[];
+  motors: { name: string; rpm: number; load: number; stopped?: string }[];
   lap: { on: boolean; time: number; last: number; best: number } | null;
   hook: number;
   carrying: number;
@@ -231,7 +231,12 @@ export default function Play() {
             ),
             pace: a.pace,
             power: c.powered,
-            motors: ms.map(m => ({ name: controls.find(k => k.brick === m.brick)?.name ?? m.name, rpm: m.rpm, load: Math.abs(m.load) })),
+            motors: ms.map(m => ({
+              name: controls.find(k => k.brick === m.brick)?.name ?? m.name,
+              rpm: m.rpm,
+              load: Math.abs(m.load),
+              stopped: m.stopped,
+            })),
             lap: v.lap.on || v.lap.best ? { ...v.lap } : null,
             hook: v.hasHook ? v.hookDistance() : 1e9,
             hasHook: v.hasHook,
@@ -466,6 +471,13 @@ export default function Play() {
                 ))}
             </>
           )}
+          {hud.motors
+            .filter(m => m.stopped !== undefined)
+            .map(m => (
+              <div key={m.name} className="small" role="status" style={{ color: '#ffd27a' }}>
+                {m.name} is at its stop{m.stopped ? `: ${m.stopped}` : ''}
+              </div>
+            ))}
           {hud.broken > 0 && (
             <div className="small" style={{ color: '#ff9a8f' }}>
               {count(hud.broken, 'connection')} broken{hud.loose ? `, ${count(hud.loose, 'part')} off` : ''}

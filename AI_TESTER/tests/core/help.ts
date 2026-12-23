@@ -4,8 +4,8 @@ import { readFile } from 'node:fs/promises';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { PartsLibrary } from '../../../src/core/parts/library.ts';
 import { findConnections, type Connection, type Placed } from '../../../src/core/connect/connect.ts';
-import { findClashes, pairKey } from '../../../src/core/analysis/collide.ts';
-import { initPhysics, Simulation, SURFACES, type Construct } from '../../../src/core/sim/simulation.ts';
+import { findClashes, overlappingPairs, overlapVolume, pairKey } from '../../../src/core/analysis/collide.ts';
+import { initPhysics, qrot, Simulation, SURFACES, type Construct } from '../../../src/core/sim/simulation.ts';
 import { aabb } from '../../../src/core/math.ts';
 
 const ROOT = new URL('../../../', import.meta.url);
@@ -91,3 +91,30 @@ export const random = (seed: number) => () => {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
+/**
+ * Parts of different moving pieces of one machine that are inside each other right now, measured in their real shape.
+ * `least` in LDU³: a 1 x 1 plate has about 1,900. Parts that hold each other, such as a pin in its hole, do not count.
+ */
+export function inside(s: Simulation, c: Construct, least = 600): string[] {
+  const now = c.parts.flatMap(p => {
+    const w = s.pose(c, p);
+    if (!w) return [];
+    const f = [1, -1, -1];
+    const e = [0, 1, 2].map(j =>
+      qrot(
+        w.q,
+        [0, 1, 2].map(k => (k === j ? 1 : 0)),
+      ),
+    ); // columns of the rotation, Y up
+    return [{ ...p, m: [...w.p.map((v, i) => (v * f[i]) / 0.04), ...[0, 1, 2].flatMap(i => [0, 1, 2].map(j => e[j][i] * f[i] * f[j]))] }];
+  });
+  const held = new Set(c.conns.map(k => pairKey(k.a, k.b)));
+  const body = (id: number) => c.partBody.get(id)?.body;
+  const out: string[] = [];
+  for (const [a, b] of overlappingPairs(now)) {
+    if (body(a.id) === body(b.id) || held.has(pairKey(a.id, b.id)) || (a.def.role.gear && b.def.role.gear)) continue;
+    const v = overlapVolume(a, b, least * 4);
+    if (v > least) out.push(`${a.def.name} in ${b.def.name}: ${Math.round(v)}`);
+  }
+  return out;
+}

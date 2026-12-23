@@ -2,7 +2,7 @@
 
 > Written by `npm run qa`. The source is one JSON file per bug in this folder. How to register one: [BUG_REPORT_TEMPLATE.md](../BUG_REPORT_TEMPLATE.md).
 
-19 bugs, 0 open.
+21 bugs, 0 open.
 
 ## BUG-001
 
@@ -772,4 +772,77 @@ History:
 - 2026-12-23 13:17 **open** by tester, version 1.0.2, source `95dffecede72105d`: Found and reproduced.
 - 2026-12-23 13:17 **fixed** by developer, version 1.0.2, source `95dffecede72105d`: The steering follows the time of the simulation, given by the frame.
 - 2026-12-23 13:20 **verified** by tester, version 1.0.2, source `2e3777202ee52f10`: Executed again: VEH-06 passed.
+
+## BUG-020
+
+**Arms pass through their own machine**
+
+- Severity: **High**
+- Status: **verified**
+- Area: mechanics; cases MEC-06, MEC-08
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+Reported by the user with a screen recording. In the World the boom of the excavator turns on through its own motor, cab and body. Reproduced in the core: excavator Boom turns 209 degrees with up to 109 overlapping pairs of parts, the stick goes through the gear and the motor, the crane's boom and hook go through beams and body. All bodies of one machine share a collision group that excludes itself, and hinges have no limits, so nothing stops a moving part at its own machine.
+
+Steps:
+
+1. Build: open the example excavator
+2. World: hold the lever Boom up for ten seconds
+3. Watch the arm and the cab
+
+Expected: The arm stops just before it touches the cab. The other direction stays free.
+
+Actual:
+
+```text
+The arm turns on through motor, cab and body.
+```
+
+Evidence: `AI_TESTER/bugs/evidence/BUG-020-ev20.png`
+
+Suspected place: `src/core/sim/simulation.ts:398`, `src/core/sim/simulation.ts:574`
+
+Recommended repair: Look a little ahead in the direction each hinge turns, with the real shape of the parts, and stop the motor and the hinge before the touch.
+
+History:
+
+- 2026-12-23 16:43 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+- 2026-12-23 16:51 **fixed** by developer, version 1.0.3, source `b00a712917e3e638`: New src/core/sim/stops.ts: thirty times a second the moving side of every hinge is laid over the rest of the machine a little ahead of its movement, in the real shape of the parts. The hinge gets an end stop before the first touch, its motor slows down and holds, and the World names the two parts.
+- 2026-12-23 16:52 **verified** by tester, version 1.0.3, source `b00a712917e3e638`: Executed again: MEC-06, MEC-08 passed.
+
+## BUG-021
+
+**Upper part of robot, mech and tank hits the lower part when it turns**
+
+- Severity: **Medium**
+- Status: **verified**
+- Area: ai; cases MEC-07, AIC-12
+- Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
+
+The AI builder keeps free room for the turning platform only up to a radius of 122 LDU and not in the layer of its lowest plates. The corners of the platform reach 148 LDU. The robot's legs stand one layer too high, and studs of the tank's hull stand in the way of the turret. A model built from real parts would jam.
+
+Steps:
+
+1. Open the example robot
+2. World: hold the lever Slew
+
+Expected: The upper part turns all the way round without touching anything.
+
+Actual:
+
+```text
+Plates of the platform pass through slopes and tiles of the legs.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/ai/generators.ts:523`, `src/core/ai/generators.ts:561`
+
+Recommended repair: Reserve the whole room that the platform sweeps. Check every moving assembly over its full travel before a model is handed over.
+
+History:
+
+- 2026-12-23 16:43 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
+- 2026-12-23 16:51 **fixed** by developer, version 1.0.3, source `b00a712917e3e638`: The AI builder now keeps the whole room free that the turning platform sweeps, radius 158 LDU, with a gap for studs.
+- 2026-12-23 16:52 **verified** by tester, version 1.0.3, source `b00a712917e3e638`: Executed again: MEC-07, AIC-12 passed.
 

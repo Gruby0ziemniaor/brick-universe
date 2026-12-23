@@ -9,7 +9,9 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { Connection, Placed } from '../connect/connect.ts';
 import { assemble, type Hinge, type Mechanism } from './assemble.ts';
-import { buildTrains, solveSmall, type Train } from './drivetrain.ts';
+import { buildTrains, ratioFrom, solveSmall, type Train } from './drivetrain.ts';
+import { Stops } from './stops.ts';
+import { pairKey } from '../analysis/collide.ts';
 import { type Load } from '../analysis/structure.ts';
 import { findFracture, type Standing, type Fracture, type SolverCache } from '../analysis/fracture.ts';
 import { shell, type PartBox } from './shell.ts';
@@ -32,6 +34,9 @@ export const NCM = 1e5; // 1 N·cm in g·cm²/s²
 export const TYRE_TIME = 0.05;
 /** the hub brings a motor up to full speed over this time, s */
 export const RAMP = 0.4;
+/** steps between two looks at what a moving arm is about to touch, and the gap it keeps, rad */
+const LOOK = 8;
+const GAP = 0.008;
 export const TYRE_GRIP = 1.05;
 /** bodies with more boxes than this collide as a merged shell */
 export const SHELL_FROM = 80;
@@ -70,6 +75,7 @@ export interface MotorState {
   powered: boolean;
   load: number;
   angle: number;
+  /** held by an end stop: what the arm would run into in its own machine */ stopped?: string;
 }
 
 export interface Body {
@@ -114,6 +120,16 @@ interface TrainState {
   w: number[];
   D: number[][];
   free: number[];
+  /** for each motor: speed of every hinge of the train per unit speed of the motor */ ratio: Map<number, number>[];
+}
+/** end stops of the moving parts, found while they move */
+interface Guard {
+  stops: Stops;
+  /** hinge angles that must not be passed */ lo: Float64Array;
+  hi: Float64Array;
+  /** what each hinge would run into */ touch: Map<number, string>;
+  /** limits the solver was told last */ told: Map<number, string>;
+  /** hinge angles at the last look; where nothing has turned since, the answer is the same */ seen: Float64Array;
 }
 
 interface Blow {
@@ -160,6 +176,8 @@ export interface Construct {
   peakForce: number;
   peakUse: number;
   motorTorque: Map<number, number>;
+  guard?: Guard;
+  /** motors that hold still because their arm is about to touch its own machine, and what it would hit */ stopped: Map<number, string>;
 }
 export interface SimStats {
   bodies: number;
@@ -325,6 +343,7 @@ export class Simulation {
       peakForce: 0,
       peakUse: 0,
       motorTorque: new Map(),
+      stopped: new Map(),
     };
     this.build(c, new Map());
     this.constructs.push(c);
@@ -614,6 +633,28 @@ export class Simulation {
         return j;
       });
     });
+    const no = new Map(bodies.map((b, i) => [b, i]));
+    const at = (island: number) => no.get(isl.get(host.get(island) ?? island)!) ?? 0;
+    const stops = new Stops(
+      bodies.map(b => ({ parts: [...b.parts, ...b.shafts.flatMap(x => x.parts)] })),
+      [
+        ...c.joints.map(J => (J ? { a: no.get(J.a)!, b: no.get(J.b)!, p: J.h.p, axis: J.h.axis } : { a: 0, b: 0 })),
+        ...m.balls.map(h => ({ a: at(h.a), b: at(h.b) })),
+        ...m.springs.map(h => ({ a: at(h.a), b: at(h.b) })),
+      ],
+      new Set(c.conns.map(k => pairKey(k.a, k.b))),
+    );
+    c.stopped = new Map();
+    c.guard = stops.idle
+      ? undefined
+      : {
+          stops,
+          lo: new Float64Array(m.hinges.length).fill(-Infinity),
+          hi: new Float64Array(m.hinges.length).fill(Infinity),
+          told: new Map(),
+          touch: new Map(),
+          seen: new Float64Array(m.hinges.length).fill(NaN),
+        };
   }
   /**
    * Sets mass and inertia. A steering link of 2 g in a car of 1,700 g is more than the joint solver can hold: the joints
@@ -688,7 +729,15 @@ export class Simulation {
         D[e][k] = n.reduce((s, v, q) => s + v * y[q], 0);
       });
     });
-    return { t, ext, cN, w: ext.map(i => c.joints[t.hinges[i]]!.ie), D, free: new Array(r).fill(0) };
+    return {
+      t,
+      ext,
+      cN,
+      w: ext.map(i => c.joints[t.hinges[i]]!.ie),
+      D,
+      free: new Array(r).fill(0),
+      ratio: t.motors.map(m => ratioFrom(t, m)),
+    };
   }
 
   setInput(c: Construct, brick: number, value: number, mode: 'speed' | 'servo' = 'speed', speed = 1) {
@@ -772,6 +821,8 @@ export class Simulation {
         c.hingeAngle[i] = J.angle;
       }
     if (this.atRest(c)) return;
+    if (c.guard && this.tick % LOOK === 0) this.lookAhead(c, c.guard);
+    c.stopped.clear();
     for (const T of c.trains) {
       const { t, ext, cN, D } = T;
       const r = t.dof;
@@ -841,6 +892,9 @@ export class Simulation {
           goal = servo
             ? Math.max(-w0, Math.min(w0, (val * inp!.speed * (Math.PI / 2) * s - c.hingeAngle[mh]) * 60))
             : val * inp!.speed * w0 * s;
+          const slow = this.easeOff(c, T, k, goal);
+          if (slow.k < 0.05 && Math.abs(goal) > 0.05 * w0) c.stopped.set(brick, c.guard!.touch.get(slow.at) ?? '');
+          goal *= slow.k;
         }
         const tau = Math.max(-most, Math.min(most, cm * (goal - w)));
         c.motorTorque.set(brick, on ? Math.min(1, Math.abs(tau) / (spec.stall * NCM)) : 0);
@@ -875,6 +929,89 @@ export class Simulation {
       if (J && !done.has(i)) this.stick(J, Math.max(J.h.friction, J.h.motor ? 3 : FREE) * NCM, 0, 0, 0);
     });
     for (const b of c.bodies) for (const s of b.shafts) s.angle = c.hingeAngle[s.hinge] * s.sign;
+  }
+  /**
+   * Where are the parts that can move about to touch their own machine? Looks a tenth of a second ahead, thirty times a second,
+   * and gives each hinge end stops. A hinge that swings freely gets them too: a crane's hook comes to rest against the boom.
+   */
+  private lookAhead(c: Construct, g: Guard) {
+    const want = new Float64Array(c.joints.length);
+    if (c.powered)
+      for (const T of c.trains)
+        T.t.motors.forEach((mh, k) => {
+          const H = c.mech.hinges[mh].motor!;
+          const inp = c.inputs.get(H.brick);
+          if (!inp || T.t.locked) return;
+          const spec = c.partBody.get(H.brick)!.body.construct.parts.find(p => p.id === H.brick)!.def.role.motor!;
+          const w0 = (spec.rpm * 2 * Math.PI) / 60;
+          const servo = inp.mode === 'servo' || (!!spec.servo && inp.mode !== 'speed');
+          const goal = servo
+            ? Math.max(-w0, Math.min(w0, (inp.value * inp.speed * (Math.PI / 2) * H.sign - c.hingeAngle[mh]) * 60))
+            : inp.value * inp.speed * w0 * H.sign;
+          for (const [i, q] of T.ratio[k]) want[i] += q * goal;
+        });
+    // an arm that rests at its stop needs no new look
+    const still = c.joints.every((J, i) => !J || !g.stops.matters[i] || Math.abs(J.angle - g.seen[i]) < 0.002);
+    if (!still) c.joints.forEach((J, i) => J && (g.seen[i] = J.angle));
+    const now: Mat[] = [];
+    const pose = (k: number) => (now[k] ??= this.bodyPose(c.bodies[k]));
+    for (const [i, J] of c.joints.entries()) {
+      if (!J || !g.stops.side[i]) continue;
+      for (const dir of [1, -1]) {
+        const end = dir > 0 ? g.hi : g.lo;
+        const rate = Math.max(want[i] * dir, J.w * dir, 0);
+        if (rate < 0.03 && !Number.isFinite(end[i])) continue;
+        if (still && Number.isFinite(end[i])) continue;
+        const { free, touch } = g.stops.room(i, dir, Math.min(0.5, 0.03 + rate * 0.12), pose);
+        end[i] = touch ? J.angle + dir * (free - GAP) : dir * Infinity;
+        if (touch) g.touch.set(i, `${touch[0].def.name} would hit ${touch[1].def.name}`);
+      }
+      if (g.lo[i] > g.hi[i]) g.lo[i] = g.hi[i] = (g.lo[i] + g.hi[i]) / 2;
+      const turn = J.angle - Math.atan2(Math.sin(J.angle), Math.cos(J.angle));
+      const lo = Math.max(-Math.PI, g.lo[i] - turn),
+        hi = Math.min(Math.PI, g.hi[i] - turn);
+      const say = lo.toFixed(4) + hi.toFixed(4);
+      if ((g.told.get(i) ?? '') !== say && (g.told.has(i) || lo > -Math.PI || hi < Math.PI)) {
+        J.j.setLimits(lo, hi);
+        g.told.set(i, say);
+      }
+    }
+  }
+  /** a motor slows down on the last degrees before an end stop; 1 = full speed, 0 = it holds still */
+  private easeOff(c: Construct, T: TrainState, motor: number, goal: number): { k: number; at: number } {
+    let k = 1,
+      at = -1;
+    if (!c.guard) return { k, at };
+    for (const e of T.ext) {
+      const i = T.t.hinges[e];
+      const w = (T.ratio[motor].get(i) ?? 0) * goal;
+      const end = w > 0 ? c.guard.hi[i] : c.guard.lo[i];
+      if (Math.abs(w) < 1e-6 || !Number.isFinite(end)) continue;
+      const q = (Math.max(0, (end - c.joints[i]!.angle) * Math.sign(w)) * 12) / Math.abs(w);
+      if (q < k) {
+        k = q;
+        at = i;
+      }
+    }
+    return { k, at };
+  }
+  /** where a body is, as a placement of the model frame in LDU */
+  private bodyPose(b: Body): Mat {
+    const { x, y, z, w } = b.rb.rotation();
+    const t = b.rb.translation();
+    const R = [
+      1 - 2 * (y * y + z * z),
+      -2 * (x * y - z * w),
+      -2 * (x * z + y * w),
+      -2 * (x * y + z * w),
+      1 - 2 * (x * x + z * z),
+      2 * (y * z - x * w),
+      -2 * (x * z - y * w),
+      2 * (y * z + x * w),
+      1 - 2 * (x * x + y * y),
+    ];
+    const at: Mat = [t.x / LDU, -t.y / LDU, -t.z / LDU, ...R];
+    return [...xf(at, [-b.com[0] / LDU, b.com[1] / LDU, b.com[2] / LDU]), ...R];
   }
   /** Dry friction: hold position up to the limit torque, then slide with constant torque. */
   private stick(J: Joint, limit: number, extra: number, sync: number, want: number) {
@@ -1440,6 +1577,7 @@ export class Simulation {
           load: c.motorTorque.get(p.id) ?? 0,
           powered: c.powered,
           angle: c.hingeAngle[h.id] * h.motor!.sign,
+          stopped: c.stopped.get(p.id),
         };
       });
   }

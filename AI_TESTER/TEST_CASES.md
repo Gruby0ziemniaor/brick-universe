@@ -2,7 +2,7 @@
 
 > Written from `cases.json` by `npm run qa -- check`. Change the cases there.
 
-169 cases: 41 critical, 99 high, 25 medium, 4 low. 163 run automatically, 6 are done by hand.
+173 cases: 41 critical, 103 high, 25 medium, 4 low. 167 run automatically, 6 are done by hand.
 
 One case: `npm run qa -- run PHY-03`. One area: `npm run qa -- run physics`. The present result of each case is in [TEST_RESULTS.md](TEST_RESULTS.md).
 
@@ -582,6 +582,17 @@ Expected: The plan comes from Claude; a wrong key gives a clear message.
 
 By hand: Needs a real, paid API key. Never ask for one in chat: the person types it into the program.
 
+### AIC-12 Turning upper parts of new models are free
+
+Priority **high**, normal.
+
+1. Build a tank, a robot and a mech with the AI builder
+2. Turn the upper part all the way round
+
+Expected: No part of the upper piece touches the lower piece.
+
+Automatic: `[AIC-12]`
+
 ## AI Manager (`manager`)
 
 ### MAN-01 The same order in English and Polish
@@ -793,6 +804,38 @@ Priority **low**, normal.
 Expected: It swings down, comes to rest hanging and never rises above its start.
 
 Automatic: `[MEC-05]`
+
+### MEC-06 Arms stop before they hit their own machine
+
+Priority **high**, normal.
+
+1. Excavator and crane: hold each arm lever in one direction for 12 s
+2. Measure in the real shape of the parts whether moving pieces are inside each other
+3. Turn the lever round
+
+Expected: The arm moves, stops before the touch, nothing breaks, and it comes back at once.
+
+Automatic: `[MEC-06]`
+
+### MEC-07 Upper parts turn all the way round
+
+Priority **high**, normal.
+
+1. Excavator, crane, tank, robot: turn the upper part more than 360 degrees, both ways
+
+Expected: It turns freely and touches nothing.
+
+Automatic: `[MEC-07]`
+
+### MEC-08 Changing orders to all arms at once
+
+Priority **high**, unusual.
+
+1. Excavator and crane: random orders to slew, boom and stick for 20 s
+
+Expected: Nothing passes through the machine and nothing breaks.
+
+Automatic: `[MEC-08]`
 
 ### SUS-01 A shock absorber without load is calm
 

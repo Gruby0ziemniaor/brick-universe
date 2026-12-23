@@ -48,27 +48,41 @@ export function overlapVolume(A: Placed, B: Placed, limit = Infinity): number {
   const lo = [0, 1, 2].map(x => Math.max(0, Math.floor((Math.min(...c.map(v => v[x])) - s.o[x]) / s.h[x]))),
     hi = [0, 1, 2].map(x => Math.min(s.n[x] - 1, Math.ceil((Math.max(...c.map(v => v[x])) - s.o[x]) / s.h[x])));
   const cv = s.h[0] * s.h[1] * s.h[2];
-  let v = 0;
+  // cell centres of a in b's own frame: p = O + i·X + j·Y + k·Z
+  const at = (i: number, j: number, k: number) =>
+    xfi(b.m, xf(a.m, [s.o[0] + (i + 0.5) * s.h[0], s.o[1] + (j + 0.5) * s.h[1], s.o[2] + (k + 0.5) * s.h[2]]));
+  const O = at(0, 0, 0);
+  const [X, Y, Z] = [at(1, 0, 0), at(0, 1, 0), at(0, 0, 1)].map(q => [q[0] - O[0], q[1] - O[1], q[2] - O[2]]);
   const e = 0.45;
+  const m = b.def.bb;
+  const x0 = m[0] + e,
+    y0 = m[1] + e,
+    z0 = m[2] + e,
+    x1 = m[3] - e,
+    y1 = m[4] - e,
+    z1 = m[5] - e;
+  const [n0, n1, n2] = t.n;
+  let v = 0;
   for (let i = lo[0]; i <= hi[0]; i++)
-    for (let j = lo[1]; j <= hi[1]; j++)
+    for (let j = lo[1]; j <= hi[1]; j++) {
+      const row = (i * s.n[1] + j) * s.n[2];
+      const px = O[0] + i * X[0] + j * Y[0],
+        py = O[1] + i * X[1] + j * Y[1],
+        pz = O[2] + i * X[2] + j * Y[2];
       for (let k = lo[2]; k <= hi[2]; k++) {
-        if (!s.bits[(i * s.n[1] + j) * s.n[2] + k]) continue;
-        const p = xfi(b.m, xf(a.m, [s.o[0] + (i + 0.5) * s.h[0], s.o[1] + (j + 0.5) * s.h[1], s.o[2] + (k + 0.5) * s.h[2]]));
-        if (
-          p[0] < b.def.bb[0] + e ||
-          p[1] < b.def.bb[1] + e ||
-          p[2] < b.def.bb[2] + e ||
-          p[0] > b.def.bb[3] - e ||
-          p[1] > b.def.bb[4] - e ||
-          p[2] > b.def.bb[5] - e
-        )
-          continue;
-        if (filled(t, p)) {
-          v += cv;
-          if (v > limit) return v;
-        }
+        if (!s.bits[row + k]) continue;
+        const x = px + k * Z[0],
+          y = py + k * Z[1],
+          z = pz + k * Z[2];
+        if (x < x0 || y < y0 || z < z0 || x > x1 || y > y1 || z > z1) continue;
+        const f = Math.floor((x - t.o[0]) / t.h[0]),
+          g = Math.floor((y - t.o[1]) / t.h[1]),
+          h = Math.floor((z - t.o[2]) / t.h[2]);
+        if (f < 0 || g < 0 || h < 0 || f >= n0 || g >= n1 || h >= n2 || t.bits[(f * n1 + g) * n2 + h] !== 1) continue;
+        v += cv;
+        if (v > limit) return v;
       }
+    }
   return v;
 }
 /** Volume of overlap that counts as a clash for this pair: fits and gear teeth interfere slightly by design. */

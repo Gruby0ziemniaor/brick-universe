@@ -1,0 +1,60 @@
+{
+ "id": "BUG-020",
+ "title": "Arms pass through their own machine",
+ "severity": "High",
+ "status": "verified",
+ "area": "mechanics",
+ "cases": [
+  "MEC-06",
+  "MEC-08"
+ ],
+ "description": "Reported by the user with a screen recording. In the World the boom of the excavator turns on through its own motor, cab and body. Reproduced in the core: excavator Boom turns 209 degrees with up to 109 overlapping pairs of parts, the stick goes through the gear and the motor, the crane's boom and hook go through beams and body. All bodies of one machine share a collision group that excludes itself, and hinges have no limits, so nothing stops a moving part at its own machine.",
+ "steps": [
+  "Build: open the example excavator",
+  "World: hold the lever Boom up for ten seconds",
+  "Watch the arm and the cab"
+ ],
+ "expected": "The arm stops just before it touches the cab. The other direction stays free.",
+ "actual": "The arm turns on through motor, cab and body.",
+ "evidence": [
+  "AI_TESTER/bugs/evidence/BUG-020-ev20.png"
+ ],
+ "suspect": [
+  "src/core/sim/simulation.ts:398",
+  "src/core/sim/simulation.ts:574"
+ ],
+ "recommendation": "Look a little ahead in the direction each hinge turns, with the real shape of the parts, and stop the motor and the hinge before the touch.",
+ "found": {
+  "time": "2026-12-23T16:43:58.962Z",
+  "version": "1.0.2",
+  "hash": "2e3777202ee52f10",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T16:43:59.150Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "2e3777202ee52f10",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-23T16:51:47.212Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.0.3",
+   "hash": "b00a712917e3e638",
+   "note": "New src/core/sim/stops.ts: thirty times a second the moving side of every hinge is laid over the rest of the machine a little ahead of its movement, in the real shape of the parts. The hinge gets an end stop before the first touch, its motor slows down and holds, and the World names the two parts."
+  },
+  {
+   "time": "2026-12-23T16:52:40.124Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.0.3",
+   "hash": "b00a712917e3e638",
+   "note": "Executed again: MEC-06, MEC-08 passed."
+  }
+ ]
+}

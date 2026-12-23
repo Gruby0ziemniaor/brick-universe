@@ -1082,6 +1082,21 @@
    "needs": "key"
   },
   {
+   "id": "AIC-12",
+   "area": "ai",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Turning upper parts of new models are free",
+   "steps": [
+    "Build a tank, a robot and a mech with the AI builder",
+    "Turn the upper part all the way round"
+   ],
+   "expected": "No part of the upper piece touches the lower piece.",
+   "auto": [
+    "[AIC-12]"
+   ]
+  },
+  {
    "id": "MAN-01",
    "area": "manager",
    "priority": "high",
@@ -1367,6 +1382,50 @@
    "expected": "It swings down, comes to rest hanging and never rises above its start.",
    "auto": [
     "[MEC-05]"
+   ]
+  },
+  {
+   "id": "MEC-06",
+   "area": "mechanics",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Arms stop before they hit their own machine",
+   "steps": [
+    "Excavator and crane: hold each arm lever in one direction for 12 s",
+    "Measure in the real shape of the parts whether moving pieces are inside each other",
+    "Turn the lever round"
+   ],
+   "expected": "The arm moves, stops before the touch, nothing breaks, and it comes back at once.",
+   "auto": [
+    "[MEC-06]"
+   ]
+  },
+  {
+   "id": "MEC-07",
+   "area": "mechanics",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Upper parts turn all the way round",
+   "steps": [
+    "Excavator, crane, tank, robot: turn the upper part more than 360 degrees, both ways"
+   ],
+   "expected": "It turns freely and touches nothing.",
+   "auto": [
+    "[MEC-07]"
+   ]
+  },
+  {
+   "id": "MEC-08",
+   "area": "mechanics",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "Changing orders to all arms at once",
+   "steps": [
+    "Excavator and crane: random orders to slew, boom and stick for 20 s"
+   ],
+   "expected": "Nothing passes through the machine and nothing breaks.",
+   "auto": [
+    "[MEC-08]"
    ]
   },
   {
