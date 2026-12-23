@@ -1450,6 +1450,60 @@ input[type='checkbox'] {
   width: 318px;
   overflow: auto;
 }
+.labcam {
+  left: calc(50% - 23px);
+  bottom: 14px;
+  transform: translateX(-50%);
+  padding: 8px 10px;
+  gap: 8px;
+  max-width: calc(100% - 640px);
+}
+.labcam .seg button {
+  padding-inline: 9px;
+}
+.labcam .tl {
+  position: relative;
+  flex: 1;
+  min-width: 90px;
+  display: flex;
+}
+.labcam .tl input {
+  width: 100%;
+}
+.labcam .tl i {
+  position: absolute;
+  top: -3px;
+  width: 0;
+  height: 0;
+  margin-left: -4px;
+  border: 4px solid transparent;
+  border-bottom: 0;
+  border-top: 6px solid #ff8f82;
+  pointer-events: none;
+}
+.cmp {
+  width: 100%;
+  border-collapse: collapse;
+}
+.cmp th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--ink3);
+  padding: 2px 6px 4px 0;
+}
+.cmp td {
+  padding: 3px 6px 3px 0;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+.cmp td:first-child {
+  color: var(--ink2);
+}
+summary {
+  cursor: pointer;
+  color: var(--ink2);
+  font-weight: 600;
+}
 .labtests {
   display: grid;
   grid-template-columns: 1fr 1fr;

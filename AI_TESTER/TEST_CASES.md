@@ -2,7 +2,7 @@
 
 > Written from `cases.json` by `npm run qa -- check`. Change the cases there.
 
-173 cases: 41 critical, 103 high, 25 medium, 4 low. 167 run automatically, 6 are done by hand.
+186 cases: 46 critical, 110 high, 26 medium, 4 low. 180 run automatically, 6 are done by hand.
 
 One case: `npm run qa -- run PHY-03`. One area: `npm run qa -- run physics`. The present result of each case is in [TEST_RESULTS.md](TEST_RESULTS.md).
 
@@ -1030,7 +1030,7 @@ By hand: Needs loudspeakers and somebody who listens.
 
 ## Destruction laboratory (`lab`)
 
-### LAB-01 All thirteen tests end with sound numbers
+### LAB-01 All tests end with sound numbers
 
 Priority **high**, normal.
 
@@ -1102,6 +1102,147 @@ Priority **high**, normal.
 Expected: They agree.
 
 Automatic: `unit:test laboratory >`
+
+### LAB-08 Crash test: the whole track is driven
+
+Priority **critical**, normal.
+
+1. Crash test with 5, 10, 20 and 50 m to the wall
+2. Follow the place of the model at every step
+
+Expected: The nose starts on the line, the model is never moved by hand, the blow comes at the end of the track at the speed that was set.
+
+Automatic: `[LAB-08]`
+
+### LAB-09 Energy and damage fit the speed
+
+Priority **high**, normal.
+
+1. Crash a house at 1 and at 4 m/s
+
+Expected: The energy is half the mass times the speed squared; the faster crash opens more connections.
+
+Automatic: `[LAB-09]`
+
+### LAB-10 Collision of two models
+
+Priority **high**, normal.
+
+1. Head-on with a twin at 2 m/s
+2. Compare with a steel wall at 2 m/s
+
+Expected: Twice the energy in all and the same order of damage for each model.
+
+Automatic: `[LAB-10]`
+
+### LAB-11 The flood covers the whole hall
+
+Priority **critical**, normal.
+
+1. Each of the five kinds of flood
+2. Measure the depth all over the floor
+
+Expected: Dry before the front comes, then water in every corner at the depth that was set.
+
+Automatic: `[LAB-11]`, `e2e:flood: the water covers the whole floor of the hall and stands at the depth that was set`
+
+### LAB-12 Water and obstacles
+
+Priority **high**, normal.
+
+1. Put a block into the stream
+2. Leave a hall with still water alone
+
+Expected: The water piles up before the block and flows round it; still water comes to rest at the depth that was set.
+
+Automatic: `[LAB-12]`
+
+### LAB-13 Models float and sink
+
+Priority **high**, normal.
+
+1. Flood a house that is tight and one that leaks
+
+Expected: The tight one floats, the leaking one fills up and sinks.
+
+Automatic: `[LAB-13]`
+
+### LAB-14 Nothing falls out of the world
+
+Priority **critical**, unusual.
+
+1. Every test in the hall and outdoors
+2. Look at every loose body all the time
+
+Expected: Nothing goes through the floor or behind a wall.
+
+Automatic: `[LAB-14]`
+
+### LAB-15 Suspension test of a stiff model
+
+Priority **medium**, normal.
+
+1. Drive a model without shock absorbers over the bumps
+
+Expected: The report says that it has no suspension.
+
+Automatic: `[LAB-15]`
+
+### LAB-16 Durability
+
+Priority **high**, normal.
+
+1. Load a house again and again with 0.5 kg and with 50 kg
+
+Expected: The small load does no harm, the big one does.
+
+Automatic: `[LAB-16]`
+
+### LAB-17 The report shows what the simulation computed
+
+Priority **critical**, normal.
+
+1. Crash a model
+2. Compare speed and charts with the bodies in the simulation
+
+Expected: The same numbers.
+
+Automatic: `[LAB-17]`
+
+### LAB-18 Water against the exact solution
+
+Priority **high**, normal.
+
+1. Break a dam of 20 cm
+2. Compare the profile with the solution of Ritter
+
+Expected: The mean error is below 0.6 cm and nothing runs faster than theory allows.
+
+Automatic: `[LAB-18]`
+
+### LAB-19 Crash test on the screen: preview, replay, cameras, comparison
+
+Priority **critical**, normal.
+
+1. Set 10 m and 4 m/s
+2. Run
+3. Replay from the start
+4. All seven cameras
+5. Run at 2 m/s and compare
+
+Expected: The model stands on the start line before the test. The replay shows the way to the wall. The cameras stay in the hall. Both tests stand side by side.
+
+Automatic: `e2e:crash test: preview, the whole way to the wall, replay, cameras, comparison`
+
+### LAB-20 Load on a pitched roof
+
+Priority **high**, unusual.
+
+1. Load test of a house with a gable roof
+
+Expected: The plate is guided and stays on the roof while the weight grows.
+
+Automatic: `[LAB-20]`
 
 ## Import and export (`files`)
 

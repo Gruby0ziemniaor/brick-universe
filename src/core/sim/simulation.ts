@@ -164,6 +164,7 @@ export interface Construct {
   origin: V3;
   yaw: Quat;
   breakable: boolean;
+  /** the motors are taken out of gear, so the wheels roll freely while the model is towed */ neutral?: boolean;
   /** knocks before this time do no harm: the model is still being set down */ safeUntil: number;
   strength: number;
   powered: boolean;
@@ -228,6 +229,8 @@ export class Simulation {
   wind: ((p: V3, t: number) => V3) | null = null;
   /** uneven ground made of several surfaces: which one is under a wheel; null in the air. Such ground is added with friction 1. */
   ground: ((x: number, y: number, z: number) => Surface | null) | null = null;
+  /** seconds in which two thirds of the air trapped between bricks under water escape; 0 = it stays */ leak = 0;
+  airLeft = new Map<number, number>();
   private tick = 0;
   private gripOf = new WeakMap<Body, number>();
   private tyreOf = new WeakMap<Body, number>();
@@ -290,7 +293,8 @@ export class Simulation {
     const rb = this.world.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic()
         .setTranslation(...pos)
-        .setCcdEnabled(true),
+        .setCcdEnabled(true)
+        .setSoftCcdPrediction(6),
     );
     if (q) rb.setRotation(q, true);
     desc
@@ -434,7 +438,8 @@ export class Simulation {
           RAPIER.RigidBodyDesc.dynamic()
             .setCanSleep(true)
             .setAngularDamping(0.05)
-            .setCcdEnabled(mass > 1),
+            .setCcdEnabled(mass > 1)
+            .setSoftCcdPrediction(3),
         );
         if (prev) {
           const q = prev.rb.rotation(),
@@ -899,6 +904,10 @@ export class Simulation {
         const tau = Math.max(-most, Math.min(most, cm * (goal - w)));
         c.motorTorque.set(brick, on ? Math.min(1, Math.abs(tau) / (spec.stall * NCM)) : 0);
         ext.forEach((_, e) => {
+          if (c.neutral && !on) {
+            hold[e] += FREE * NCM;
+            return;
+          }
           if (on) tq[e] += D[e][k] * tau;
           damp[e] += cm * D[e][k] ** 2 * ext.length;
           if (!on) hold[e] += Math.abs(D[e][k]) * 3 * NCM * (t.worm ? 1e3 : 1);
@@ -1046,8 +1055,17 @@ export class Simulation {
             // assembled bricks trap most of the air inside them
             const outer = (bd[3] - bd[0]) * (bd[4] - bd[1]) * (bd[5] - bd[2]) * 6.4e-5;
             const plastic = p.def.mass / 1.05;
-            const vol =
-              p.def.role.motor || p.def.role.battery ? outer * 0.9 : plastic + 0.6 * Math.max(0, Math.min(outer, plastic * 4) - plastic);
+            const air =
+              p.def.role.motor || p.def.role.battery
+                ? Math.max(0, outer * 0.9 - plastic)
+                : 0.6 * Math.max(0, Math.min(outer, plastic * 4) - plastic);
+            let left = 1;
+            if (this.leak > 0) {
+              // the air between the bricks finds its way out while they are under water
+              left = (this.airLeft.get(p.id) ?? 1) * Math.exp((-h * f) / this.leak);
+              this.airLeft.set(p.id, left);
+            }
+            const vol = plastic + air * left;
             const v = ov(b.rb.velocityAtPoint(vo(wp)));
             const rel = sub(v, [w.vx ?? 0, 0, w.vz ?? 0]);
             const A = Math.pow(outer, 2 / 3);
@@ -1217,19 +1235,25 @@ export class Simulation {
     const vel = (rb: RAPIER.RigidBody, v: V3, w: V3) => add(v, cross(w, sub(at, ov(rb.worldCom()))));
     const was = b.was ? vel(b.rb, b.was.v, b.was.w) : vel(b.rb, ov(b.rb.linvel()), ov(b.rb.angvel()));
     let o: V3 = [0, 0, 0],
-      ow: V3 = [0, 0, 0];
+      ow: V3 = [0, 0, 0],
+      peer = false;
     if (other && !other.isFixed()) {
       const k = this.bodyOf.get(other.handle);
       const n = vel(other, ov(other.linvel()), ov(other.angvel()));
       const pr = k ? k.was : this.prior.get(other.handle);
       ow = pr ? vel(other, pr.v, pr.w) : other.isDynamic() ? [0, 0, 0] /* it was asleep */ : n;
       o = mulS(add(n, ow), 0.5);
+      if (k && k.construct !== b.construct) {
+        // two constructions give way alike: the surface between them moves at the mean speed, and each takes half of what is lost
+        peer = true;
+        o = mulS(add(o, mulS(add(was, vel(b.rb, ov(b.rb.linvel()), ov(b.rb.angvel()))), 0.5)), 0.5);
+      }
     }
     const J = mulS(f, s * this.dt * 1e-7);
     const own = !!other && this.bodyOf.get(other.handle)?.construct === b.construct;
     /* between two pieces of one construction nothing comes in from outside, and the pair is visited twice */ return {
       gain: own ? 0 : Math.max(0, dot(J, o)),
-      loss: Math.max(0, -dot(J, sub(was, ow))) * (own ? 0.21 : 0.42),
+      loss: Math.max(0, -dot(J, sub(was, ow))) * (own || peer ? 0.21 : 0.42),
     };
   }
   /** speeds of loose bodies before the step; what they had cannot be worked out afterwards when a hinge holds them */
@@ -1444,8 +1468,27 @@ export class Simulation {
   launch(c: Construct, v: V3) {
     for (const b of c.bodies) b.rb.setLinvel(vo(v), true);
   }
+  /** how far each shock absorber is pressed together, as a share of the length it was built with */
+  springs(c: Construct): number[] {
+    return c.mech.springs.flatMap(s => {
+      const a = c.partBody.get(this.partOn(c, s.a))?.body,
+        b = c.partBody.get(this.partOn(c, s.b))?.body;
+      if (!a || !b || a === b) return [];
+      const at = (B: Body, p: V3) => add(ov(B.rb.translation()), qrot(B.rb.rotation(), sub(flip(p), B.com)));
+      const built = norm(sub(s.pb, s.pa)) * LDU;
+      return [1 - norm(sub(at(b, s.pb), at(a, s.pa))) / built];
+    });
+  }
+  private partOn = (c: Construct, island: number) => c.mech.islands[island].parts[0].id;
+  /** steps per second: 240, or 120 for a heap of debris in which nothing fast happens any more */
+  setRate(hz: 120 | 240) {
+    if (Math.abs(this.dt * hz - 1) < 1e-6) return;
+    this.dt = 1 / hz;
+    this.world.timestep = this.dt;
+  }
   /** called before every step, for moving platforms and changing loads */
   beforeStep?: (dt: number) => void;
+  /** called when a step is complete */ afterStep?: () => void;
   /** force of flowing water on each part (N, LDraw axes of the model), kept when set to a map */
   flow: Map<number, V3> | null = null;
   /** one check per construction at a time; while it runs only the hardest later blow is kept */
@@ -1521,6 +1564,7 @@ export class Simulation {
     this.collectImpacts();
     this.tame();
     this.resolveImpacts();
+    this.afterStep?.();
     this.stepMs = this.stepMs * 0.95 + (performance.now() - t0) * 0.05;
   }
   /** hang a load on a part, as a person would with a sling: a ball joint between two points that are close together */

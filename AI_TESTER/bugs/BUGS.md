@@ -2,7 +2,7 @@
 
 > Written by `npm run qa`. The source is one JSON file per bug in this folder. How to register one: [BUG_REPORT_TEMPLATE.md](../BUG_REPORT_TEMPLATE.md).
 
-21 bugs, 0 open.
+25 bugs, 4 open.
 
 ## BUG-001
 
@@ -845,4 +845,145 @@ History:
 - 2026-12-23 16:43 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
 - 2026-12-23 16:51 **fixed** by developer, version 1.0.3, source `b00a712917e3e638`: The AI builder now keeps the whole room free that the turning platform sweeps, radius 158 LDU, with a gap for studs.
 - 2026-12-23 16:52 **verified** by tester, version 1.0.3, source `b00a712917e3e638`: Executed again: MEC-07, AIC-12 passed.
+
+## BUG-022
+
+**A rolling model hops on the lab floor far from the centre**
+
+- Severity: **High**
+- Status: **fixed**
+- Area: lab; cases LAB-08, LAB-09
+- Found: 2026-12-23 in version 1.0.3 (source `a8cd986c7c4de62b`), Linux 6.18.44-fc-v5705
+
+The floor was a very large slab. Far from its centre the rounding of its contact points lifts a rolling model by millimetres and throws it back. A run-up of 20 m or more ended with a wrong speed at the wall.
+
+Steps:
+
+1. Test lab: crash test
+2. Distance 20 m, 5 m/s
+3. Follow the height of the wheels
+
+Expected: The wheels stay on the floor and the speed at the wall is the one that was set.
+
+Actual:
+
+```text
+The model hops and arrives slower and turned.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/lab/lab.ts:546`
+
+Recommended repair: Use an endless plane as floor.
+
+History:
+
+- 2026-12-23 18:01 **open** by tester, version 1.0.3, source `a8cd986c7c4de62b`: Found and reproduced.
+- 2026-12-23 18:01 **fixed** by developer, version 1.0.3, source `a8cd986c7c4de62b`: The floor is an endless plane.
+
+## BUG-023
+
+**Collision of two models: the energy does not fit the speed**
+
+- Severity: **High**
+- Status: **fixed**
+- Area: lab; cases LAB-10
+- Found: 2026-12-23 in version 1.0.3 (source `a8cd986c7c4de62b`), Linux 6.18.44-fc-v5705
+
+When a model meets a second one, only the contact work of one of them was used to decide which joints open. The other one took no damage, and the total did not fit the energy of both.
+
+Steps:
+
+1. Test lab: collision with a twin, 2 m/s each
+
+Expected: Both models take damage of the same order.
+
+Actual:
+
+```text
+One model is destroyed, the other one stays whole.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/sim/simulation.ts:1`
+
+Recommended repair: Share the work of a contact between both bodies.
+
+History:
+
+- 2026-12-23 18:01 **open** by tester, version 1.0.3, source `a8cd986c7c4de62b`: Found and reproduced.
+- 2026-12-23 18:01 **fixed** by developer, version 1.0.3, source `a8cd986c7c4de62b`: The work of a contact is shared between both models.
+
+## BUG-024
+
+**Load test: the plate slides off a pitched roof and the weight still grows**
+
+- Severity: **Medium**
+- Status: **fixed**
+- Area: lab; cases LAB-20
+- Found: 2026-12-23 in version 1.0.3 (source `a8cd986c7c4de62b`), Linux 6.18.44-fc-v5705
+
+The plate with the weights was a free body. On a gable roof it slid down and lay beside the house, while the test went on to add load in the calculation. The picture did not show what was computed.
+
+Steps:
+
+1. Open the example house
+2. Test lab: Load
+3. Run the test
+
+Expected: The plate stays on the roof until something breaks.
+
+Actual:
+
+```text
+The plate lies on the floor beside the house at 1 kg, the report says that the house gave way at 5.5 kg.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/lab/lab.ts:1`
+
+Recommended repair: Guide the plate like the plate of a press.
+
+History:
+
+- 2026-12-23 18:01 **open** by tester, version 1.0.3, source `a8cd986c7c4de62b`: Found and reproduced.
+- 2026-12-23 18:01 **fixed** by developer, version 1.0.3, source `a8cd986c7c4de62b`: The plate is guided: it can only go up and down.
+
+## BUG-025
+
+**Loose parts dip through the floor for a moment**
+
+- Severity: **Medium**
+- Status: **fixed**
+- Area: lab; cases LAB-14
+- Found: 2026-12-23 in version 1.0.3 (source `a8cd986c7c4de62b`), Linux 6.18.44-fc-v5705
+
+Fast parts and hail went up to 2 cm into the floor for one step, because the continuous collision detection of the physics library does not work with an endless plane.
+
+Steps:
+
+1. Test lab: crash at 8 m/s
+2. Look at the height of every loose part at every step
+
+Expected: No part is ever below the floor.
+
+Actual:
+
+```text
+Single parts are 2 cm below it for one step.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/sim/simulation.ts:1`
+
+Recommended repair: Predict contacts for fast bodies (soft CCD).
+
+History:
+
+- 2026-12-23 18:01 **open** by tester, version 1.0.3, source `a8cd986c7c4de62b`: Found and reproduced.
+- 2026-12-23 18:01 **fixed** by developer, version 1.0.3, source `a8cd986c7c4de62b`: Soft CCD predicts contacts of fast bodies.
 

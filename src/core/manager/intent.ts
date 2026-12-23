@@ -1,5 +1,5 @@
 /** Turns a sentence (English or Polish) into calls of the manager's tools, without any network. */
-import { testDef, type TestId } from '../lab/lab.ts';
+import { DISTANCE, testDef, type TestId } from '../lab/lab.ts';
 import { topicOf } from './topics.ts';
 export interface Call {
   tool: string;
@@ -15,12 +15,21 @@ const TEST: [TestId, RegExp][] = [
   ['wave', /\bwaves?\b|tsunami|\bfal[aęiy]\b|fale\b/],
   ['bridge', /bridge load|load the bridge|obciąż\w* most/],
   ['wind', /\bwind\b|hurricane|tornado|\bwiatr\w*|huragan\w*/],
-  ['storm', /\bstorm|hail|\bburz[aęy]\b|\bgrad\b|flood|powód\w*|powodz\w*/],
+  ['storm', /\bstorm|hail|\bburz[aęy]\b|\bgrad\b/],
+  ['flood', /flood|under water|powód\w*|powodz\w*|zala[ćn]\w*|zalej\w*|zalew\w*/],
   ['drop', /\bdrop|let it fall|\bfall from|falls? from|upu[sś]\w*|zrzu\w*|spadn\w*/],
+  [
+    'collision',
+    /head-?on|(into|with|against) (another|a second|the other|each other|its twin)|collision (of|between) two|two (cars|models|vehicles)|czołow\w*|czolow\w*|z drugim|ze sobą|dw(a|óch|och) (aut\w*|samoch\w*|model\w*)/,
+  ],
   ['crash', /\bcrash|into (a|the) wall|collision|zderz\w*|rozbi\w*|w ścian\w*|w scian\w*/],
   ['ball', /wrecking ball|\bball\b|kul[aąęi]\b/],
-  ['jump', /\bjump|\bramp\b|skok\w*|skocz\w*|ramp[aęyi]\b/],
-  ['rough', /rough|bumpy|\bbumps\b|wybo\w*|nierówn\w*|nierown\w*/],
+  ['jump', /\bjump|climb|uphill|pod górę|pod gore|podjazd\w*|\bramp\b|skok\w*|skocz\w*|ramp[aęyi]\b/],
+  ['durability', /durab|wear out|fatigue|trwałoś\w*|trwalosc\w*|zmęczen\w*|zmeczen\w*/],
+  [
+    'rough',
+    /rough|suspension test|test (the|its) suspension|(test|spraw\S*|przetest\S*) zawiesz\w*|bumpy|\bbumps\b|wybo\w*|nierówn\w*|nierown\w*/,
+  ],
   ['tilt', /\btilt|\bslant|przechyl\w*|pochyl\w*/],
   ['endurance', /endurance|long run|wytrzymałoś\w* silnik|przez długi czas/],
   [
@@ -41,6 +50,7 @@ export function testParams(id: TestId, text: string): Record<string, number> {
       if (p.options || out[p.id] !== undefined) continue;
       let x: number | null = null;
       const w = p.unit;
+      if (p.id === 'angle' && id === 'crash' && !/angle|kąt\w*|kat\w*/.test(text.toLowerCase())) continue;
       if (w === 'cm') x = u === 'cm' ? v : u === 'm' ? v * 100 : u === 'mm' ? v / 10 : null;
       else if (w === 'm/s') x = u === 'm/s' ? v : u === 'km/h' || u === 'kph' ? v / 3.6 : u === 'cm/s' ? v / 100 : null;
       else if (w === 'km/h') x = u === 'km/h' || u === 'kph' ? v : u === 'm/s' ? v * 3.6 : null;
@@ -62,6 +72,32 @@ export function testParams(id: TestId, text: string): Record<string, number> {
     else if (/\bside|bok/.test(t)) out.pose = 2;
     else if (/upside|roof|\btop\b|dach/.test(t)) out.pose = 3;
   }
+  if (id === 'crash' || id === 'collision') {
+    const m = /(\d+(?:[.,]\d+)?)\s*(?:m|metres?|meters?|metr\w*)(?=[\s.,!?)]|$)/.exec(t);
+    if (m) {
+      const v = parseFloat(m[1].replace(',', '.'));
+      out.distance = DISTANCE.reduce((b, d, i) => (Math.abs(d - v) < Math.abs(DISTANCE[b] - v) ? i : b), 0);
+    }
+  }
+  if (id === 'crash') {
+    if (/\bpost|pole|\btree|słup\w*|slup\w*|drzew\w*/.test(t)) out.obstacle = 2;
+    else if (/\bsteel|stalow\w*/.test(t)) out.obstacle = 1;
+    else if (/\bblocks|blok\w*/.test(t)) out.obstacle = 3;
+  }
+  if (id === 'collision') {
+    if (/trolley|wóz\w*|wozek|wózek|wózk\w*/.test(t)) out.other = 2;
+    else if (/side|bok/.test(t)) out.other = 1;
+  }
+  if (id === 'flood') {
+    if (/\bwaves?\b|fal[aąeęi]\w*/.test(t)) out.kind = 4;
+    else if (/current|stream|nurt\w*|prąd\w*|prad\w*/.test(t)) out.kind = 3;
+    else if (/fast|rapid|sudden|szybk\w*|gwałtown\w*|gwaltown\w*/.test(t)) out.kind = 1;
+    else if (/deep|głębok\w*|glebok\w*/.test(t)) out.kind = 2;
+  }
+  if (id === 'jump' && /climb|uphill|gór[ęy]|gore|podjazd/.test(t)) out.mode = 1;
+  if (/outdoors?|outside|na dworze|na zewnątrz|na zewnatrz|w terenie/.test(t)) out.env = 1;
+  if (/\bice\b|\bicy|lodzie|lód|lod\b|oblodz\w*/.test(t)) out.surface = 3;
+  else if (/\bwet\b|mokr\w*/.test(t)) out.surface = 2;
   if (id === 'wind' && /side|bok/.test(t)) out.side = 1;
   if (id === 'quake' && out.strength === undefined && /strong|huge|massive|siln\w*|potężn\w*/.test(t)) out.strength = 9;
   if (id === 'wave' && out.height === undefined && /giant|huge|gigant\w*|ogromn\w*/.test(t)) out.height = 60;
@@ -77,6 +113,11 @@ const BUILD = new RegExp(
     START +
       '(?:to )?(make (it|the)|change|add|remove|turn it|give it|paint|recolou?r|zmień|zmien|dodaj|usuń|usun|pomaluj|zrób (go|ją|to)|przemaluj)\\b',
   );
+function trial(t: string, c: Context): Call[] | null {
+  for (const [id, rx] of TEST)
+    if (rx.test(t) && !(id === 'bridge' && !c.parts)) return [{ tool: 'run_test', input: { test: id, params: testParams(id, t) } }];
+  return null;
+}
 export function understand(text: string, c: Context): Call[] {
   const t = text.trim().toLowerCase().normalize('NFC').replace(/\s+/g, ' ');
   if (!t) return [];
@@ -104,6 +145,11 @@ export function understand(text: string, c: Context): Call[] {
     return one('fix', { what: 'overlaps' });
   if (CHANGE.test(t) && !question && !paper)
     return one(c.plan ? 'change_model' : 'recolour', c.plan ? { change: text.trim() } : { to: text.trim() });
+  // a sentence that names a test is a wish for the test, whatever else it is about
+  if (/\b(crash|smash|test)|przetestuj|rozbij|rozbić|zderz/.test(t)) {
+    const r = trial(t, c);
+    if (r) return r;
+  }
   if (/\b(fly|flying|hover|lift off|take off)\b|lata\w*|poleci\w*|wzbi\w*/.test(t)) return one('mechanics', { question: 'fly' });
   if (/how fast|top speed|max\w* speed|jak szybk\w*|prędkoś\w*|predkos\w*/.test(t)) return one('mechanics', { question: 'speed' });
   if (/\b(climb|slope|incline|uphill)\b|podjazd\w*|pod górę|wzniesieni\w*/.test(t)) return one('mechanics', { question: 'slope' });
@@ -114,8 +160,8 @@ export function understand(text: string, c: Context): Call[] {
     /\b(my|this|model|ratios)\b/.test(t)
   )
     return one('mechanics', { question: 'gears' });
-  for (const [id, rx] of TEST)
-    if (rx.test(t) && !(id === 'bridge' && !c.parts)) return one('run_test', { test: id, params: testParams(id, t) });
+  const asked = trial(t, c);
+  if (asked) return asked;
   if (/cheap|save money|less expensive|spend less|taniej|tańsz\w*|tansz\w*|oszczęd\w*|oszczed\w*/.test(t)) return one('save_money');
   if (/\b(price|cost|expensive|how much money|budget)\b|koszt\w*|cen[aęy]\b|ile (to )?kosztuj\w*/.test(t)) return one('cost');
   if (paper) return one('make_manual');

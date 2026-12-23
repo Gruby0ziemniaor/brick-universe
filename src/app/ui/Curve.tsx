@@ -12,12 +12,16 @@ export function Curve({
   xUnit,
   pts,
   marks = [],
+  other,
+  at: now,
 }: {
   name: string;
   unit: string;
   xUnit: string;
   pts: [number, number][];
   marks?: { t: number; n: number }[];
+  /** the same quantity of another test, drawn as a dashed line */ other?: [number, number][];
+  /** a moment to mark, for a replay */ at?: number;
 }) {
   const r = useRef<SVGSVGElement>(null);
   const [at, setAt] = useState<number | null>(null);
@@ -29,11 +33,13 @@ export function Curve({
     T = 8,
     B = 20;
   const x0 = Math.min(0, pts[0][0]),
-    x1 = Math.max(...pts.map(p => p[0]), 1e-6),
-    y1 = nice(Math.max(...pts.map(p => p[1]), 1e-6));
+    all = other?.length ? [...pts, ...other] : pts,
+    x1 = Math.max(...all.map(p => p[0]), 1e-6),
+    y1 = nice(Math.max(...all.map(p => p[1]), 1e-6));
   const X = (v: number) => L + ((v - x0) / (x1 - x0 || 1)) * (W - L - R),
     Y = (v: number) => H - B - (v / y1) * (H - T - B);
-  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('');
+  const path = (l: [number, number][]) => l.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('');
+  const d = path(pts);
   const move = (e: React.PointerEvent) => {
     const b = r.current!.getBoundingClientRect();
     const v = x0 + ((((e.clientX - b.left) / b.width) * W - L) / (W - L - R)) * (x1 - x0);
@@ -82,6 +88,10 @@ export function Curve({
           .map((m, i) => (
             <path key={i} d={`M${X(m.t) - 3.5} ${H - B + 7}h7l-3.5 -6z`} fill="var(--bad)" />
           ))}
+        {other && other.length > 1 && <path d={path(other)} fill="none" stroke="var(--ink3)" strokeWidth="1.5" strokeDasharray="4 3" />}
+        {now !== undefined && now >= x0 && now <= x1 && (
+          <line x1={X(now)} x2={X(now)} y1={T} y2={H - B} stroke="var(--accent)" strokeWidth="1.5" />
+        )}
         <path d={d} fill="none" stroke="var(--info)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
         {p && (
           <>
@@ -90,6 +100,14 @@ export function Curve({
           </>
         )}
       </svg>
+      {other && other.length > 1 && (
+        <div className="small muted row" style={{ gap: 5 }}>
+          <svg width="18" height="4" aria-hidden>
+            <path d="M0 2h18" stroke="var(--ink3)" strokeWidth="1.5" strokeDasharray="4 3" />
+          </svg>
+          earlier test
+        </div>
+      )}
       {marks.length > 0 && (
         <div className="small muted row" style={{ gap: 5 }}>
           <svg width="9" height="8" aria-hidden>

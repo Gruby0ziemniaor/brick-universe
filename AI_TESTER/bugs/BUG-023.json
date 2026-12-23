@@ -1,0 +1,46 @@
+{
+ "id": "BUG-023",
+ "title": "Collision of two models: the energy does not fit the speed",
+ "severity": "High",
+ "status": "fixed",
+ "area": "lab",
+ "cases": [
+  "LAB-10"
+ ],
+ "description": "When a model meets a second one, only the contact work of one of them was used to decide which joints open. The other one took no damage, and the total did not fit the energy of both.",
+ "steps": [
+  "Test lab: collision with a twin, 2 m/s each"
+ ],
+ "expected": "Both models take damage of the same order.",
+ "actual": "One model is destroyed, the other one stays whole.",
+ "evidence": [],
+ "suspect": [
+  "src/core/sim/simulation.ts:1"
+ ],
+ "recommendation": "Share the work of a contact between both bodies.",
+ "found": {
+  "time": "2026-12-23T18:01:30.246Z",
+  "version": "1.0.3",
+  "hash": "a8cd986c7c4de62b",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T18:01:30.353Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.3",
+   "hash": "a8cd986c7c4de62b",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-23T18:01:31.613Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.0.3",
+   "hash": "a8cd986c7c4de62b",
+   "note": "The work of a contact is shared between both models."
+  }
+ ]
+}

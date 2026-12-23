@@ -3,11 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import {
   Activity,
-  CircleCheck,
-  CircleX,
   CloudLightning,
-  Crosshair,
-  Download,
   Gauge,
   Hammer,
   LoaderCircle,
@@ -17,7 +13,6 @@ import {
   Repeat,
   Scale,
   Square,
-  TriangleAlert,
   Waves,
   Wind,
   Zap,
@@ -25,13 +20,20 @@ import {
   Mountain,
   Rocket,
   FlaskConical,
+  Pause,
+  RotateCcw,
+  Merge,
+  Droplets,
+  Weight,
 } from 'lucide-react';
 import { requests, type LabRequest } from '../requests.ts';
 import { app, lib, model, refs, say, touched } from '../studio.ts';
 import { useStore } from '../store.ts';
 import { Arena } from '../../world/arena.ts';
 import { LabRoom } from '../../world/labroom.ts';
-import { LabRun, TESTS, testDef, type LabReport, type TestId } from '../../core/lab/lab.ts';
+import { LabCamera, VIEWS, type LabView } from '../../world/labcam.ts';
+import { Tape } from '../../world/tape.ts';
+import { allParams, COMMON, LabRun, TESTS, testDef, type LabReport, type Param, type TestId } from '../../core/lab/lab.ts';
 import { findConnections, type Connection } from '../../core/connect/connect.ts';
 import { builder } from '../core.ts';
 import { planOffline } from '../../core/ai/plan.ts';
@@ -43,7 +45,7 @@ import { useWorkerStrength } from '../play/session.ts';
 import { knock } from '../editor/sound.ts';
 import { saveFile } from '../storage.ts';
 import { Bar, Btn, IB, Range, Seg } from '../ui/kit.tsx';
-import { Curve } from '../ui/Curve.tsx';
+import { Report, reportText, VERDICT, type Earlier } from './Report.tsx';
 import { count } from '../../core/text.ts';
 
 const ICON: Record<TestId, typeof Wind> = {
@@ -60,6 +62,9 @@ const ICON: Record<TestId, typeof Wind> = {
   ball: Orbit,
   tilt: Gauge,
   endurance: Repeat,
+  collision: Merge,
+  flood: Droplets,
+  durability: Weight,
 };
 interface Subject {
   name: string;
@@ -79,71 +84,51 @@ const FUN: { text: string; subject: string; test: TestId; params: Record<string,
   { text: 'A supercar off a huge ramp', subject: 'red supercar', test: 'jump', params: { speed: 4, angle: 25 } },
   { text: 'A bridge with far too much on it', subject: 'bridge', test: 'bridge', params: { max: 200 } },
   { text: 'A supercar into a wall', subject: 'red supercar', test: 'crash', params: { speed: 4 } },
+  { text: 'Two supercars head-on', subject: 'red supercar', test: 'collision', params: { speed: 3 } },
+  { text: 'A flood around a house', subject: 'house', test: 'flood', params: { kind: 1, depth: 35, current: 120 } },
 ];
-export const partName = (id: number, s: Pick<Brick, 'id' | 'part'>[]) => {
-  const b = s.find(x => x.id === id);
-  return b ? (lib.get(b.part)?.name ?? b.part) : 'part';
-};
-export function reportText(r: LabReport, name: string, s: Pick<Brick, 'id' | 'part'>[] = []): string {
-  const t = testDef(r.test);
-  const l = [
-    `${name}: ${t.name.toLowerCase()} test`,
-    r.headline,
-    '',
-    ...t.params.map(p => `${p.name}: ${p.options ? p.options.find(o => o[0] === r.params[p.id])?.[1] : `${r.params[p.id]} ${p.unit}`}`),
-    '',
-    ...r.rows.map(x => x.join(': ')),
-    `Connections opened: ${r.broken}`,
-    `Parts that came off: ${r.off} of ${r.parts}`,
-    `Highest force: ${r.peakForce.toFixed(1)} N`,
-    `Highest joint load: ${(r.peakUse * 100).toFixed(0)}% of its estimated strength`,
-  ];
-  if (r.weak.length && s.length)
-    l.push(
-      '',
-      'Weakest points:',
-      ...r.weak.map(
-        w =>
-          `- ${partName(w.a, s)} (${w.a}) and ${partName(w.b, s)} (${w.b}): ${w.broke ? `${count(w.broke, 'connection')} opened` : `${(w.use * 100).toFixed(0)}% of its strength`}`,
-      ),
-    );
-  l.push(
-    '',
-    `Simulated time: ${r.simTime.toFixed(1)} s, computed in ${(r.wallMs / 1000).toFixed(1)} s, ${r.stepMs.toFixed(2)} ms per step`,
-    '',
-    'Joint strengths are engineering estimates, so real models may behave differently.',
-    '',
-    `${r.curve.x === 's' ? 'Time (s)' : r.curve.x === 'kg' ? 'Load (kg)' : 'Angle (°)'}\t${r.curve.name} (${r.curve.unit})`,
-    ...r.curve.pts.map(p => `${p[0].toFixed(3)}\t${p[1].toFixed(3)}`),
-  );
-  return l.join('\n');
+/** tests of the examples, kept while the program runs; tests of the project are saved with it */
+const session = new Map<string, Earlier[]>();
+const defaults = (t: TestId) => Object.fromEntries(allParams(t).map(p => [p.id, p.def]));
+const RATES: [number, string][] = [
+  [0.1, '0.1×'],
+  [0.25, '0.25×'],
+  [0.5, '0.5×'],
+  [1, '1×'],
+  [2, '2×'],
+];
+interface Player {
+  t: number;
+  playing: boolean;
+  rate: number;
 }
-export const VERDICT = {
-  held: { icon: <CircleCheck size={19} color="var(--ok)" />, text: 'Passed' },
-  damaged: { icon: <TriangleAlert size={19} color="var(--warn)" />, text: 'Damaged' },
-  unsure: { icon: <TriangleAlert size={19} color="var(--warn)" />, text: 'Not certain' },
-  failed: { icon: <CircleX size={19} color="var(--bad)" />, text: 'Failed' },
-};
 
 export default function Lab() {
-  const theme = useStore(app, s => s.settings.theme),
-    project = useStore(app, s => s.project);
-  const [id, setId] = useState<TestId>('drop');
+  const project = useStore(app, s => s.project);
+  const [id, setId] = useState<TestId>('crash');
   const [params, setParams] = useState<Record<string, Record<string, number>>>({});
   const [who, setWho] = useState<string>(model.bricks.size ? 'mine' : 'house');
   const [state, setState] = useState<'idle' | 'prep' | 'run' | 'done'>('idle');
-  const [live, setLive] = useState({ note: '', progress: 0, broken: 0, frozen: false, label: '' });
-  const [report, setReport] = useState<{ r: LabReport; name: string; subject: Subject } | null>(null);
+  const [live, setLive] = useState({ note: '', progress: 0, broken: 0, frozen: false, rows: [] as [string, string][] });
+  const [report, setReport] = useState<{ r: LabReport; name: string; subject: Subject; time: number } | null>(null);
   const [slow, setSlow] = useState(false);
+  const [view, setView] = useState<LabView>('auto');
+  const [play, setPlay] = useState<{ t: number; playing: boolean; rate: number; length: number; moment: number | null } | null>(null);
   const [err, setErr] = useState('');
   const arena = useRef<Arena | null>(null),
     room = useRef<LabRoom | null>(null),
+    cam = useRef<LabCamera | null>(null),
+    tape = useRef<Tape | null>(null),
+    player = useRef<Player | null>(null),
     run = useRef<LabRun | null>(null),
+    ready = useRef<{ key: string; go: () => void } | null>(null),
     wanted = useRef<LabRequest | null>(null),
     token = useRef(0),
+    looks = useRef({ view, slow }),
     conns = useRef(new WeakMap<object, Connection[]>());
+  looks.current = { view, slow };
   const test = testDef(id);
-  const values = { ...Object.fromEntries(test.params.map(p => [p.id, p.def])), ...params[id] };
+  const values: Record<string, number> = { ...defaults(id), ...params[id] };
   const past = project?.lab ?? [];
   const mine = useMemo<Subject>(
     () => ({
@@ -153,60 +138,65 @@ export default function Lab() {
     }),
     [project],
   );
-  const wall = useRef<THREE.Texture | null>(null);
-  const light = (dark: boolean) => {
-    const c = document.createElement('canvas');
-    c.width = 2;
-    c.height = 256;
-    const g = c.getContext('2d')!;
-    const q = g.createLinearGradient(0, 0, 0, 256);
-    q.addColorStop(0, dark ? '#39434f' : '#f3f6f9');
-    q.addColorStop(1, dark ? '#171c22' : '#c6d0da');
-    g.fillStyle = q;
-    g.fillRect(0, 0, 2, 256);
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    const e = refs.engine!;
-    wall.current?.dispose();
-    wall.current = t;
-    e.scene.background = t;
-    e.invalidate();
-  };
   const teardown = () => {
+    ready.current = null;
     run.current?.stop();
     run.current = null;
+    player.current = null;
+    tape.current = null;
     room.current?.clear();
     arena.current?.dispose();
     arena.current = null;
     room.current = null;
+    cam.current = null;
     (window as any).__app.lab = null;
+  };
+  const look = (v: LabView) => {
+    looks.current.view = v;
+    setView(v);
+    cam.current?.set(v);
   };
   useEffect(() => {
     const e = refs.engine!;
-    const keep = { p: e.camera.position.clone(), t: e.controls.target.clone() };
-    e.scene.background = null;
-    light(app.state.settings.theme === 'dark');
-    e.scene.fog = null;
+    const c = e.camera;
+    const keep = {
+      p: c.position.clone(),
+      t: e.controls.target.clone(),
+      near: c.near,
+      far: c.far,
+      left: e.controls.mouseButtons.LEFT,
+      bg: e.scene.background,
+    };
     e.scene.environmentIntensity = 0.55;
-    e.hemi.intensity = 0.7;
-    e.sun.intensity = 2.6;
-    if (!requests.state.lab) void show(who);
+    e.hemi.intensity = 0.75;
+    e.sun.intensity = 2.5;
+    e.controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
+    // whoever takes hold of the picture wants to look around
+    const el = e.renderer.domElement;
+    const take = () => {
+      if (looks.current.view !== 'free') look('free');
+    };
+    el.addEventListener('pointerdown', take, true);
+    el.addEventListener('wheel', take, { capture: true, passive: true });
+    if (!requests.state.lab) void setup(who, id, values, false);
     return () => {
+      el.removeEventListener('pointerdown', take, true);
+      el.removeEventListener('wheel', take, true);
       wanted.current?.done(null);
       wanted.current = null;
       token.current++;
       builder.busy && state === 'prep' && builder.stop();
       teardown();
-      if (e.scene.background === wall.current) e.scene.background = null;
-      wall.current?.dispose();
-      wall.current = null;
-      e.camera.position.copy(keep.p);
+      e.scene.fog = null;
+      e.scene.background = null;
+      c.near = keep.near;
+      c.far = keep.far;
+      c.updateProjectionMatrix();
+      e.controls.mouseButtons.LEFT = keep.left;
+      c.position.copy(keep.p);
       e.controls.target.copy(keep.t);
     };
   }, []);
-  useEffect(() => {
-    light(theme === 'dark');
-  }, [theme]);
   async function subject(w: string): Promise<Subject> {
     if (w === 'mine') return mine;
     const have = made.get(w);
@@ -221,26 +211,29 @@ export default function Lab() {
     made.set(w, s);
     return s;
   }
-  /** set up the rig; with go the test runs, otherwise it only shows the model on the table */
-  async function show(w: string, t: TestId = id, p: Record<string, number> = values, go = false) {
+  const keyOf = (w: string, t: TestId, p: Record<string, number>) => JSON.stringify([w, t, allParams(t).map(q => p[q.id] ?? q.def)]);
+  /** Set up the room and the rig. With go the test starts at once, otherwise everything stands ready and can be looked at. */
+  async function setup(w: string, t: TestId, p: Record<string, number>, go: boolean) {
     const me = ++token.current;
     setErr('');
-    setState('prep');
-    setReport(null);
+    if (go || !made.has(w)) setState(w === 'mine' && !go ? 'idle' : 'prep');
+    if (go) setReport(null);
     try {
       await Arena.ready();
       const s = await subject(w);
       if (me !== token.current) return;
       if (!s.bricks.length) {
         teardown();
+        setPlay(null);
         setState('idle');
         return;
       }
-      setLive({ note: 'Setting up', progress: 0, broken: 0, frozen: false, label: '' });
+      if (go) setLive({ note: 'Setting up', progress: 0, broken: 0, frozen: false, rows: [] });
       await lib.ensure(s.bricks.map(b => b.part));
       await new Promise(r => setTimeout(r, 20));
       if (me !== token.current) return;
       teardown();
+      setPlay(null);
       const e = refs.engine!;
       const a = new Arena(e, lib);
       arena.current = a;
@@ -249,83 +242,135 @@ export default function Lab() {
       const ps = placed(s.bricks as Brick[], lib);
       let cs = conns.current.get(s.bricks);
       if (!cs) conns.current.set(s.bricks, (cs = findConnections(ps)));
-      const q = new LabRun(a.sim, ps, cs, s.controls, go ? t : 'drop', go ? p : { height: 5 }, rm.add);
-      if (!go) {
-        a.sim.beforeStep = undefined;
-        q.done = true;
-        a.sim.move(q.c, [0, 0, 0], { x: 0, y: 0, z: 0, w: 1 }, [0, -5, 0]);
-      }
-      run.current = go ? q : null;
-      if (go) rm.start(q);
-      a.shadowRadius = Math.max(40, Math.max(...q.size) * 1.6);
+      const q = new LabRun(a.sim, ps, cs, s.controls, t, p, rm.add);
+      run.current = q;
+      rm.start(q, e.quality === 'low');
+      e.scene.background = rm.hall!.background;
+      e.scene.fog = rm.hall!.fog;
+      a.shadowRadius = Math.max(60, Math.max(...q.size) * 1.9);
       a.adopt(q.c, s.bricks as Brick[], []);
-      a.setCamera('orbit', true);
-      const S = Math.max(...q.size),
-        far = go && (t === 'jump' || t === 'rough' || t === 'wave') ? 1.5 : 1;
-      const tall = go && t === 'drop' ? p.height * 0.5 : 0;
-      const y = q.size[1] * 0.45 + tall * 0.6;
-      a.engine.controls.target.set(0, y, 0);
-      a.engine.camera.position.set(
-        (S * 1.5 + tall) * far,
-        y + (S * 0.7 + tall * 0.2) * far,
-        (go && t === 'crash' ? -0.9 : 1.25) * (S * 1.4 + tall) * far,
-      );
-      a.followModel = !go || t !== 'drop';
+      for (const o of q.others) a.join(o, s.bricks, 1_000_000);
+      const eye = (cam.current = new LabCamera(a));
+      eye.room = rm.hall!.room;
+      eye.begin(q);
+      a.rig = eye.update;
+      const S = Math.max(...q.size);
+      const out = eye.room.top === null;
+      e.camera.near = out ? 4 : 1.5;
+      e.camera.far = out ? 60000 : Math.max(4000, (eye.room.z1 - eye.room.z0) * 1.3);
+      e.camera.updateProjectionMatrix();
+      a.minCamera = () => eye.room.floor;
+      a.engine.controls.maxDistance = out ? 9000 : 1500;
+      eye.set('auto');
+      eye.update(0, true);
+      if (looks.current.view !== 'auto') eye.set(looks.current.view);
+      a.followModel = t !== 'drop';
       a.hold = () => a.sim.checking;
-      a.paused = !go;
-      a.speed = slow ? 0.25 : 1;
+      a.paused = true;
+      const film = (tape.current = new Tape());
       let lastKnock = 0;
-      a.sim.onBreak = () => {
+      const sound = () => {
         const n = performance.now();
         if (app.state.settings.sound && n - lastKnock > 120) {
           lastKnock = n;
           knock(0.9);
         }
       };
-      let ui = 0;
-      a.onUpdate = dt => {
-        rm.update(a.hold?.() || a.paused ? 0 : dt * a.speed);
-        const n = performance.now();
-        if (go && n - ui > 90) {
-          ui = n;
-          const weight = q.props.find(x => x.label && x.mass);
-          setLive({
-            note: q.note,
-            progress: q.progress,
-            broken: q.c.broken.length,
-            frozen: a.sim.checking && n - frozen > 400,
-            label: weight?.label ?? '',
-          });
-        }
-        if (!a.sim.checking) frozen = n;
-        if (go && q.done && q.report && run.current === q) {
-          const r = q.report;
-          run.current = null;
-          setState('done');
-          setReport({ r, name: s.name, subject: s });
-          const ask = wanted.current;
-          wanted.current = null;
-          if (ask) setTimeout(() => ask.done(r), 0);
-          if (w === 'mine' && app.state.project) {
-            const P = app.state.project;
-            P.lab = [
-              {
-                time: Date.now(),
-                model: s.name,
-                bricks: s.bricks.length,
-                report: { ...r, curve: { ...r.curve, pts: r.curve.pts.filter((_, i) => i % 2 === 0) } },
-              },
-              ...(P.lab ?? []),
-            ].slice(0, 20);
-            touched();
-          }
-        }
+      a.sim.onBreak = (_c, ev) => {
+        film.knock([ev.point[0], ev.point[1], ev.point[2]], ev.peak);
+        rm.hit([ev.point[0], ev.point[1], ev.point[2]], ev.peak);
+        sound();
       };
-      let frozen = performance.now();
+      a.sim.afterStep = () => film.take(q, a);
+      let ui = 0,
+        frozen = performance.now(),
+        shown = -1;
+      a.onUpdate = dt => {
+        const n = performance.now();
+        const pl = player.current;
+        if (pl) {
+          // replay
+          const near = film.moment !== null && looks.current.view === 'auto' && pl.t > film.moment - 0.25 && pl.t < film.moment + 0.7;
+          const d = pl.playing ? dt * pl.rate * (near && pl.rate >= 1 ? 0.2 : 1) : 0;
+          const was = pl.t;
+          pl.t = Math.min(film.length, pl.t + d);
+          if (pl.playing && pl.t >= film.length) pl.playing = false;
+          if (pl.t !== shown) {
+            const f = film.show(pl.t, a, rm.put);
+            if (f) rm.recall(f.f, f.next, f.k);
+            if (d > 0)
+              for (let i = film.index(was) + 1; i <= film.index(pl.t); i++)
+                for (const h of film.frames[i].hits) {
+                  rm.hit(h.p, h.peak);
+                  sound();
+                }
+            shown = pl.t;
+          }
+          eye.time = pl.t;
+          eye.panels = 640;
+          rm.update(d, false);
+          if (n - ui > 70) {
+            ui = n;
+            const f = film.frames[film.index(pl.t)];
+            setPlay({ t: pl.t, playing: pl.playing, rate: pl.rate, length: film.length, moment: film.moment });
+            if (f) setLive(l => ({ ...l, broken: f.broken, rows: f.live }));
+          }
+        } else {
+          a.speed = (looks.current.slow ? 0.25 : 1) * (looks.current.view === 'auto' && q.action ? 0.3 : 1);
+          eye.time = q.time;
+          eye.panels = 420;
+          if (q.moment) eye.mark(q.moment.t, q.moment.p);
+          rm.update(a.paused || a.hold?.() ? 0 : dt * a.speed, true);
+          if (!a.paused && n - ui > 90) {
+            ui = n;
+            setLive({
+              note: q.note,
+              progress: q.progress,
+              broken: q.c.broken.length,
+              frozen: a.sim.checking && n - frozen > 400,
+              rows: q.live,
+            });
+          }
+          if (!a.sim.checking) frozen = n;
+          if (!a.paused && q.done && q.report) over(q.report);
+        }
+        if (looks.current.view === 'free') eye.keep(e.camera.position, 6);
+      };
+      const over = (r: LabReport) => {
+        const time = Date.now();
+        a.paused = true;
+        film.moment = q.moment?.t ?? null;
+        film.take(q, a);
+        player.current = { t: film.length, playing: false, rate: 1 };
+        setPlay({ t: film.length, playing: false, rate: 1, length: film.length, moment: film.moment });
+        setState('done');
+        setReport({ r, name: s.name, subject: s, time });
+        const ask = wanted.current;
+        wanted.current = null;
+        if (ask) setTimeout(() => ask.done(r), 0);
+        const half = (l: [number, number][]) => (l.length > 120 ? l.filter((_, i) => i % 2 === 0) : l);
+        const small = { ...r, curve: { ...r.curve, pts: half(r.curve.pts) }, more: r.more?.map(m => ({ ...m, pts: half(m.pts) })) };
+        if (w === 'mine' && app.state.project) {
+          const P = app.state.project;
+          P.lab = [{ time, model: s.name, bricks: s.bricks.length, report: small }, ...(P.lab ?? [])].slice(0, 20);
+          touched();
+        } else session.set(w, [{ time, report: small }, ...(session.get(w) ?? [])].slice(0, 12));
+      };
+      ready.current = {
+        key: keyOf(w, t, p),
+        go: () => {
+          ready.current = null;
+          a.paused = false;
+          setReport(null);
+          setLive({ note: '', progress: 0, broken: 0, frozen: false, rows: [] });
+          setState('run');
+        },
+      };
       a.start();
-      a.setCamera('orbit', true);
-      (window as any).__app.lab = { arena: a, run: q };
-      setState(go ? 'run' : 'idle');
+      a.setCamera(looks.current.view === 'free' ? 'orbit' : 'rig', true);
+      (window as any).__app.lab = { arena: a, run: q, tape: film, camera: eye, room: rm, size: S };
+      if (go) ready.current.go();
+      else setState('idle');
     } catch (x) {
       if (me === token.current) {
         setErr((x as Error).message);
@@ -335,14 +380,32 @@ export default function Lab() {
       }
     }
   }
-  const start = (t = id, w = who, p = values) => void show(w, t, p, true);
+  const timer = useRef(0);
+  /** show the room as it is set now, a moment after the last change */
+  const preview = (w: string, t: TestId, p: Record<string, number>, wait = 350) => {
+    clearTimeout(timer.current);
+    ready.current = null;
+    timer.current = window.setTimeout(() => void setup(w, t, p, false), wait);
+  };
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const start = (t = id, w = who, p = values) => {
+    clearTimeout(timer.current);
+    if (ready.current?.key === keyOf(w, t, p)) ready.current.go();
+    else void setup(w, t, p, true);
+  };
+  const change = (k: string, v: number) => {
+    const p = { ...values, [k]: v };
+    setParams({ ...params, [id]: p });
+    preview(who, id, p);
+  };
+  const choose = (t: TestId) => {
+    setId(t);
+    preview(who, t, { ...defaults(t), ...params[t] }, 60);
+  };
   const stop = () => {
     const q = run.current;
-    if (q) q.finish();
+    if (q && !q.done) q.finish();
   };
-  useEffect(() => {
-    if (arena.current) arena.current.speed = slow ? 0.25 : 1;
-  }, [slow]);
   const asked = useStore(requests, s => s.lab);
   useEffect(() => {
     if (!asked) return;
@@ -351,14 +414,15 @@ export default function Lab() {
     wanted.current = asked;
     setWho('mine');
     setId(asked.test);
-    setParams(o => ({ ...o, [asked.test]: asked.params }));
-    start(asked.test, 'mine', asked.params);
+    const p = { ...defaults(asked.test), ...asked.params };
+    setParams(o => ({ ...o, [asked.test]: p }));
+    start(asked.test, 'mine', p);
   }, [asked]);
   const save = async () => {
     if (!report) return;
     if (
       await saveFile(
-        `${report.name} ${test.name}.txt`.replace(/[^\w .-]+/g, ''),
+        `${report.name} ${testDef(report.r.test).name}.txt`.replace(/[^\w .-]+/g, ''),
         reportText(report.r, report.name, report.subject.bricks),
         [{ name: 'Text', extensions: ['txt'] }],
       )
@@ -374,7 +438,55 @@ export default function Lab() {
       ed.engine.frame(ed.worldBox(ids));
     }, 60);
   };
+  const control = (f: (p: Player) => void) => {
+    const p = player.current;
+    if (!p) return;
+    f(p);
+    setPlay(l => l && { ...l, t: p.t, playing: p.playing, rate: p.rate });
+  };
+  const toggle = () =>
+    control(p => {
+      if (!p.playing && p.t >= (tape.current?.length ?? 0) - 0.01) p.t = 0;
+      p.playing = !p.playing;
+    });
   const busy = state === 'run' || state === 'prep';
+  const earlier: Earlier[] = report
+    ? (who === 'mine' ? past.map(l => ({ time: l.time, report: l.report })) : (session.get(who) ?? [])).filter(
+        e => e.report.test === report.r.test && e.time !== report.time,
+      )
+    : [];
+  const field = (p: Param) =>
+    p.options ? (
+      <div key={p.id} className="col" style={{ gap: 4 }}>
+        <span className="soft small">{p.name}</span>
+        {p.options.length > 3 ? (
+          <select className="in" aria-label={p.name} value={values[p.id]} disabled={busy} onChange={e => change(p.id, +e.target.value)}>
+            {p.options.map(([v, n]) => (
+              <option key={v} value={v}>
+                {n}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <Seg value={values[p.id]} options={p.options} onChange={v => !busy && change(p.id, v)} />
+        )}
+        {p.note && <div className="muted small">{p.note}</div>}
+      </div>
+    ) : (
+      <div key={p.id}>
+        <Range
+          label={p.name}
+          value={values[p.id]}
+          min={p.min}
+          max={p.max}
+          step={p.step}
+          onChange={v => !busy && change(p.id, v)}
+          fmt={v => `${v}${p.unit === '°' || p.unit.startsWith('%') ? '' : ' '}${p.unit}`}
+        />
+        {p.note && <div className="muted small">{p.note}</div>}
+      </div>
+    );
+  const some = who !== 'mine' || model.bricks.size > 0;
   return (
     <>
       <section className="float labl" aria-label="Tests">
@@ -387,7 +499,8 @@ export default function Lab() {
             disabled={busy}
             onChange={e => {
               setWho(e.target.value);
-              void show(e.target.value);
+              setReport(null);
+              preview(e.target.value, id, values, 0);
             }}
           >
             {model.bricks.size > 0 && (
@@ -412,7 +525,7 @@ export default function Lab() {
                 aria-checked={t.id === id}
                 className={t.id === id ? 'on' : ''}
                 disabled={busy}
-                onClick={() => setId(t.id)}
+                onClick={() => choose(t.id)}
               >
                 <I size={17} />
                 <span>{t.name}</span>
@@ -422,27 +535,13 @@ export default function Lab() {
         </div>
         <div className="sec col" style={{ gap: 9 }}>
           <p className="soft small">{test.text}</p>
-          {test.params.map(p =>
-            p.options ? (
-              <div key={p.id} className="col" style={{ gap: 4 }}>
-                <span className="soft small">{p.name}</span>
-                <Seg value={values[p.id]} options={p.options} onChange={v => setParams({ ...params, [id]: { ...values, [p.id]: v } })} />
-              </div>
-            ) : (
-              <div key={p.id}>
-                <Range
-                  label={p.name}
-                  value={values[p.id]}
-                  min={p.min}
-                  max={p.max}
-                  step={p.step}
-                  onChange={v => setParams({ ...params, [id]: { ...values, [p.id]: v } })}
-                  fmt={v => `${v}${p.unit === '°' || p.unit.startsWith('%') ? '' : ' '}${p.unit}`}
-                />
-                {p.note && <div className="muted small">{p.note}</div>}
-              </div>
-            ),
-          )}
+          {test.params.map(field)}
+          <details>
+            <summary>Place and simulation</summary>
+            <div className="col" style={{ gap: 9, marginTop: 9 }}>
+              {COMMON.map(field)}
+            </div>
+          </details>
           {state === 'run' ? (
             <Btn v="bad full" icon={<Square size={14} />} onClick={stop}>
               Stop the test
@@ -450,7 +549,7 @@ export default function Lab() {
           ) : (
             <Btn
               v="pri full"
-              disabled={state === 'prep'}
+              disabled={state === 'prep' || !some}
               icon={state === 'prep' ? <LoaderCircle size={15} className="spin" /> : <PlayIcon size={15} />}
               onClick={() => start()}
             >
@@ -468,7 +567,7 @@ export default function Lab() {
               onClick={() => {
                 setWho(f.subject);
                 setId(f.test);
-                const p = { ...Object.fromEntries(testDef(f.test).params.map(q => [q.id, q.def])), ...f.params };
+                const p = { ...defaults(f.test), ...f.params };
                 setParams(o => ({ ...o, [f.test]: p }));
                 start(f.test, f.subject, p);
               }}
@@ -497,6 +596,68 @@ export default function Lab() {
               {count(live.broken, 'connection')} opened
             </span>
           )}
+          {live.rows.length > 0 && (
+            <div className="kv small">{live.rows.map(([a, b]) => [<span key={a}>{a}</span>, <span key={a + 'v'}>{b}</span>])}</div>
+          )}
+        </div>
+      )}
+      {some && (
+        <div className="hud labcam col" aria-label="Camera and replay">
+          {state === 'done' && play && (
+            <div className="row" style={{ gap: 7 }} data-testid="replay">
+              <IB t={play.playing ? 'Pause' : 'Play the replay'} onClick={toggle}>
+                {play.playing ? <Pause size={17} /> : <PlayIcon size={17} />}
+              </IB>
+              <IB
+                t="Replay from the start"
+                onClick={() =>
+                  control(p => {
+                    p.t = 0;
+                    p.playing = true;
+                  })
+                }
+              >
+                <RotateCcw size={16} />
+              </IB>
+              <div className="tl">
+                <input
+                  type="range"
+                  aria-label="Moment of the test"
+                  min={0}
+                  max={play.length}
+                  step={0.01}
+                  value={play.t}
+                  onChange={e =>
+                    control(p => {
+                      p.t = +e.target.value;
+                      p.playing = false;
+                    })
+                  }
+                />
+                {play.moment !== null && <i style={{ left: `${(play.moment / Math.max(0.01, play.length)) * 100}%` }} />}
+              </div>
+              <span className="num small" style={{ minWidth: 86, textAlign: 'right' }}>
+                {play.t.toFixed(2)} / {play.length.toFixed(1)} s
+              </span>
+              <select
+                className="in sm"
+                aria-label="Speed of the replay"
+                value={play.rate}
+                onChange={e =>
+                  control(p => {
+                    p.rate = +e.target.value;
+                  })
+                }
+              >
+                {RATES.map(([v, n]) => (
+                  <option key={v} value={v}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <Seg value={view} options={VIEWS} onChange={look} />
         </div>
       )}
       {err && (
@@ -506,77 +667,15 @@ export default function Lab() {
       )}
       <section className="float labr" aria-label="Results">
         {report ? (
-          <div data-testid="report">
-            <div className="sec col" style={{ gap: 6 }}>
-              <div className="row between">
-                <span className="row">
-                  {VERDICT[report.r.verdict].icon}
-                  <b>{VERDICT[report.r.verdict].text}</b>
-                </span>
-                <IB sm t="Save the report" onClick={() => void save()}>
-                  <Download size={15} />
-                </IB>
-              </div>
-              <h2>{report.r.headline}</h2>
-            </div>
-            <div className="sec">
-              <div className="kv">
-                {report.r.rows.map(([a, b], i) => [<span key={i + 'a'}>{a}</span>, <span key={i + 'b'}>{b}</span>])}
-                <span>Connections opened</span>
-                <span>{report.r.broken.toLocaleString('en')}</span>
-                <span>Parts that came off</span>
-                <span>
-                  {report.r.off} of {report.r.parts}
-                </span>
-                {report.r.peakForce > 0.5 && (
-                  <>
-                    <span>Highest force</span>
-                    <span>{report.r.peakForce.toFixed(1)} N</span>
-                  </>
-                )}
-                <span>Highest joint load</span>
-                <span>{(Math.min(99, report.r.peakUse) * 100).toFixed(0)}%</span>
-              </div>
-            </div>
-            <div className="sec">
-              <Curve
-                name={report.r.curve.name}
-                unit={report.r.curve.unit}
-                xUnit={report.r.curve.x}
-                pts={report.r.curve.pts}
-                marks={report.r.curve.x === 's' ? report.r.breaks : []}
-              />
-            </div>
-            {report.r.weak.length > 0 && (
-              <div className="sec col" style={{ gap: 7 }}>
-                <div className="row between">
-                  <h3>Weakest points</h3>
-                  {who === 'mine' && (
-                    <Btn v="sm" icon={<Crosshair size={13} />} onClick={() => locate(report.r.weak.flatMap(w => [w.a, w.b]))}>
-                      Show in Build
-                    </Btn>
-                  )}
-                </div>
-                {report.r.weak.slice(0, 5).map(w => (
-                  <div key={`${w.a}-${w.b}`} className="small">
-                    <div>
-                      {partName(w.a, report.subject.bricks)} <span className="muted">and</span> {partName(w.b, report.subject.bricks)}
-                    </div>
-                    <div className="muted">
-                      {w.broke
-                        ? `${w.broke} connection${w.broke > 1 ? 's' : ''} opened`
-                        : `${(w.use * 100).toFixed(0)}% of its strength used`}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-            <div className="sec small muted">
-              {report.r.simTime.toFixed(1)} s simulated in {(report.r.wallMs / 1000).toFixed(1)} s, {report.r.stepMs.toFixed(1)} ms per step
-              {report.r.unsolved ? `, ${report.r.unsolved} ${report.r.unsolved === 1 ? 'check' : 'checks'} did not settle` : ''}. Joint
-              strengths are engineering estimates.
-            </div>
-          </div>
+          <Report
+            key={report.time}
+            r={report.r}
+            bricks={report.subject.bricks}
+            earlier={earlier}
+            onSave={() => void save()}
+            onLocate={who === 'mine' ? locate : undefined}
+            at={state === 'done' && play && play.t < play.length ? play.t : undefined}
+          />
         ) : (
           <div className="sec col" style={{ alignItems: 'flex-start' }}>
             <h2 className="row">
@@ -593,25 +692,30 @@ export default function Lab() {
         {past.length > 0 && who === 'mine' && (
           <div className="sec col" style={{ gap: 6 }}>
             <h3>Earlier tests of this model</h3>
-            {past.slice(report ? 1 : 0, 9).map(l => (
-              <button
-                key={l.time}
-                className="row between small"
-                style={{ textAlign: 'left' }}
-                onClick={() => {
-                  setId(l.report.test);
-                  setReport({ r: l.report, name: l.model, subject: mine });
-                }}
-              >
-                <span>
-                  <b>{testDef(l.report.test).name}</b>
-                  <span className="soft" style={{ display: 'block' }}>
-                    {l.report.headline}
+            {past
+              .filter(l => l.time !== report?.time)
+              .slice(0, 8)
+              .map(l => (
+                <button
+                  key={l.time}
+                  className="row between small"
+                  style={{ textAlign: 'left' }}
+                  disabled={busy}
+                  onClick={() => {
+                    setId(l.report.test);
+                    setReport({ r: l.report, name: l.model, subject: mine, time: l.time });
+                    if (state === 'done') preview('mine', l.report.test, { ...defaults(l.report.test), ...l.report.params }, 0);
+                  }}
+                >
+                  <span>
+                    <b>{testDef(l.report.test).name}</b>
+                    <span className="soft" style={{ display: 'block' }}>
+                      {l.report.headline}
+                    </span>
                   </span>
-                </span>
-                {VERDICT[l.report.verdict].icon}
-              </button>
-            ))}
+                  {VERDICT[l.report.verdict].icon}
+                </button>
+              ))}
           </div>
         )}
         {who === 'mine' && !model.bricks.size && (

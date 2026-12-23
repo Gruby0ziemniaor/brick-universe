@@ -19,7 +19,15 @@ export interface LooseBody {
   mass: number;
   def?: PartDef;
 }
-export type CameraMode = 'chase' | 'orbit' | 'cab';
+export type CameraMode = 'chase' | 'orbit' | 'cab' | 'rig';
+/** where the model's main body is and how it moves */
+export interface Whereabouts {
+  p: V3;
+  yaw: number;
+  speed: number;
+  up: number;
+  v: V3;
+}
 interface Local {
   id: number;
   m: THREE.Matrix4;
@@ -30,7 +38,8 @@ const B = new THREE.Matrix4(),
   T2 = new THREE.Matrix4(),
   ONE = new THREE.Vector3(1, 1, 1),
   Q = new THREE.Quaternion(),
-  P = new THREE.Vector3();
+  P = new THREE.Vector3(),
+  A = new THREE.Vector3();
 export const vec = (v: V3) => new THREE.Vector3(v[0], v[1], v[2]);
 
 export class Arena {
@@ -40,6 +49,9 @@ export class Arena {
   root = new THREE.Group();
   layer = new BrickLayer(true);
   construct: Construct | null = null;
+  /** further constructions that are drawn */ more: Construct[] = [];
+  /** a recording is shown instead of the simulation */ shown: Whereabouts | null = null;
+  /** places the camera when its mode is 'rig' */ rig: ((dt: number, first: boolean) => void) | null = null;
   loose: LooseBody[] = [];
   controls: ControlBinding[] = [];
   input: Record<string, number> = {};
@@ -124,9 +136,17 @@ export class Arena {
     this.sync(true);
     this.snapCamera();
   }
+  /** draw a further construction */
+  join(k: Construct, bricks: Pick<Brick, 'id' | 'color'>[], offset: number) {
+    const col = new Map(bricks.map(b => [b.id + offset, b.color]));
+    for (const q of k.parts) this.layer.set(q.id, q.def, col.get(q.id)!, [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]);
+    this.more.push(k);
+    this.sync(true);
+  }
   unload() {
-    if (this.construct) this.sim.removeConstruct(this.construct);
+    for (const c of [this.construct, ...this.more]) if (c) this.sim.removeConstruct(c);
     this.construct = null;
+    this.more = [];
     this.layer.clear();
   }
   addLoose(
@@ -166,29 +186,30 @@ export class Arena {
     return l;
   }
   sync(all = false) {
-    const c = this.construct;
-    if (!c) return;
-    for (const b of c.bodies) {
-      const zz = b.rb.isSleeping();
-      if (zz && this.asleep.has(b) && !all) continue;
-      if (zz) this.asleep.add(b);
-      else this.asleep.delete(b);
-      const t = b.rb.translation(),
-        q = b.rb.rotation();
-      B.compose(P.set(t.x, t.y, t.z), Q.set(q.x, q.y, q.z, q.w), ONE);
-      for (const l of this.localOf(b)) this.layer.setWorld(l.id, S.multiplyMatrices(B, l.m));
-      for (const s of b.shafts) {
-        T1.makeTranslation(s.p[0], s.p[1], s.p[2]);
-        const a = s.axis;
-        T1.multiply(T2.makeRotationAxis(P.set(a[0], a[1], a[2]), s.angle))
-          .multiply(T2.makeTranslation(-s.p[0], -s.p[1], -s.p[2]))
-          .multiply(T2.makeTranslation(-b.com[0], -b.com[1], -b.com[2]));
-        B.multiply(T1);
-        T1.copy(B).multiply(TO_WORLD);
-        for (const p of s.parts) this.layer.setWorld(p.id, S.multiplyMatrices(T1, mat4(p.m, T2)));
-        B.compose(P.set(t.x, t.y, t.z), Q.set(q.x, q.y, q.z, q.w), ONE);
+    if (!this.construct) return;
+    for (const c of [this.construct, ...this.more])
+      for (const b of c.bodies) {
+        const zz = b.rb.isSleeping();
+        if (zz && this.asleep.has(b) && !all) continue;
+        if (zz) this.asleep.add(b);
+        else this.asleep.delete(b);
+        const t = b.rb.translation(),
+          q = b.rb.rotation();
+        this.draw(b, P.set(t.x, t.y, t.z), Q.set(q.x, q.y, q.z, q.w), i => b.shafts[i].angle);
       }
-    }
+  }
+  /** put the parts of one body where the body is */
+  draw(b: Body, t: THREE.Vector3, q: THREE.Quaternion, angle: (shaft: number) => number) {
+    B.compose(t, q, ONE);
+    for (const l of this.localOf(b)) this.layer.setWorld(l.id, S.multiplyMatrices(B, l.m));
+    b.shafts.forEach((s, i) => {
+      T1.makeTranslation(s.p[0], s.p[1], s.p[2]);
+      T1.multiply(T2.makeRotationAxis(A.set(s.axis[0], s.axis[1], s.axis[2]), angle(i)))
+        .multiply(T2.makeTranslation(-s.p[0], -s.p[1], -s.p[2]))
+        .multiply(T2.makeTranslation(-b.com[0], -b.com[1], -b.com[2]));
+      T1.premultiply(B).multiply(TO_WORLD);
+      for (const p of s.parts) this.layer.setWorld(p.id, S.multiplyMatrices(T1, mat4(p.m, T2)));
+    });
   }
   private moveLoose(all = false) {
     for (const l of this.loose)
@@ -322,7 +343,8 @@ export class Arena {
     if (this.engine.frames % 15 === 0) this.layer.updateLod(this.engine.camera, this.engine.height, this.engine.budget);
   };
   /** position, heading and speed of the model's main body */
-  state(): { p: V3; yaw: number; speed: number; up: number; v: V3 } | null {
+  state(): Whereabouts | null {
+    if (this.shown) return this.shown;
     const c = this.construct;
     if (!c) return null;
     const b = this.sim.main(c);
@@ -350,6 +372,7 @@ export class Arena {
     this.engine.camera.updateProjectionMatrix();
     if (m === 'orbit' && !keep) this.engine.controls.target.copy(this.at);
     this.first = !(keep && m === 'orbit');
+    if (m === 'rig') this.engine.controls.enabled = false;
   }
   private follow(dt: number) {
     const s = this.state();
@@ -361,7 +384,10 @@ export class Arena {
     const old = this.at.clone();
     this.at.lerp(P.set(...s.p), k);
     const moved = this.at.clone().sub(old);
-    if (this.camera === 'orbit') {
+    if (this.camera === 'rig') {
+      ctl.enabled = false;
+      this.rig?.(dt, this.first);
+    } else if (this.camera === 'orbit') {
       ctl.enabled = true;
       if (this.first) {
         ctl.target.copy(this.at);
@@ -416,7 +442,7 @@ export class Arena {
           .clone()
           .addScaledVector(
             new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)),
-            this.camera === 'orbit' ? 0 : this.shadowRadius * 0.4,
+            this.camera === 'orbit' || this.camera === 'rig' ? 0 : this.shadowRadius * 0.4,
           ),
         this.shadowRadius,
         this.sunDir,
