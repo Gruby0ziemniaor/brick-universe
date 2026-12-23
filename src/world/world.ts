@@ -259,6 +259,7 @@ export class World {
 
   // ---- lap timer ----------------------------------------------------------------
   private step(dt: number) {
+    this.arena.sim.spare();
     const s = this.arena.state();
     if (!s) return;
     const [x, , z] = s.p;

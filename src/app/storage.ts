@@ -1,4 +1,5 @@
 import type { Fact, Price } from '../core/pricing/bom.ts';
+import type { OnlineLot, OnlineSet } from '../core/sets/sets.ts';
 /** Storage backends: files through the desktop bridge, IndexedDB in a browser. */
 import type { KV } from '../core/project/project.ts';
 import { inClaude, saveInClaude } from './claudepage.ts';
@@ -18,6 +19,9 @@ export interface DesktopBridge {
     items: { key: string; part: string; color: number; blColor?: number }[],
     currency: string,
   ): Promise<{ ok: true; note?: string; offers: { key: string; price?: Price; fact?: Fact }[] } | { ok: false; error: string }>;
+  /** newer sets than the list in the program holds, from Rebrickable with the person's key */
+  sets(q: string): Promise<{ ok: true; sets: OnlineSet[] } | { ok: false; error: string }>;
+  setParts(num: string): Promise<{ ok: true; lots: OnlineLot[] } | { ok: false; error: string }>;
   checkUpdate(): Promise<{ state: string; version?: string; error?: string }>;
   onMenu(f: (cmd: string) => void): () => void;
   /** close the window now */ bye(): Promise<void>;

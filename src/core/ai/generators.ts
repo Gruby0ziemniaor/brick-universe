@@ -336,13 +336,16 @@ function trailBase(d: Design, p: BuildPlan) {
     color: accent === main ? 4 : accent,
     drive: p.features.includes('rwd') ? 'rear' : p.features.includes('fwd') ? 'front' : 'all',
     shock: p.features.includes('soft') ? '41838' : undefined,
+    solid: p.features.includes('solid'),
   });
   d.keepOut.push(...g.room);
   return g.deck;
 }
 function trailNotes(d: Design, p: BuildPlan) {
   d.notes.push(
-    'Every wheel hangs on its own two arms with two shock absorbers, so one can go over a stone while the others stay on the ground.',
+    p.features.includes('solid')
+      ? 'The rear axle is one stiff piece on a hinge in the middle: when one wheel goes up, the other goes down, and both stay on the ground. The front wheels hang on two arms each, with shock absorbers.'
+      : 'Every wheel hangs on its own two arms with two shock absorbers, so one can go over a stone while the others stay on the ground.',
     p.features.includes('rwd') || p.features.includes('fwd')
       ? 'One motor turns the driven wheels through a 3:1 gear pair, a drive shaft and a differential.'
       : 'One motor turns all four wheels through a 3:1 gear pair, a drive shaft and a differential on each axle.',
@@ -599,8 +602,10 @@ function truck(p: BuildPlan): Design {
   const bus = p.style === 'bus',
     van = p.style === 'van';
   const H = bus ? 32 : van ? 30 : 27;
-  const cabEnd = bus || van ? 18 : -7;
-  box(v, -10, 11, -2, 8, -20, 18, (x, y) => (Math.abs(x) === 10 && y < 0 ? -1 : y < 1 ? 72 : main));
+  // the solid axle sits further back
+  const tail = p.features.includes('solid') ? 21 : 18;
+  const cabEnd = bus || van ? tail : -7;
+  box(v, -10, 11, -2, 8, -20, tail, (x, y) => (Math.abs(x) === 10 && y < 0 ? -1 : y < 1 ? 72 : main));
   box(v, -9, 10, 8, H, -20, cabEnd, (x, y, z) => {
     const ax = Math.abs(x);
     if (y >= H - 1 && (ax > 8 || z === -20)) return -1;
@@ -612,13 +617,13 @@ function truck(p: BuildPlan): Design {
   });
   if (!bus && !van) {
     if (p.style === 'dump') {
-      box(v, -10, 11, 8, 22, -5, 18, (x, y, z) => (Math.abs(x) < 9 && z > -4 && z < 17 && y > 9 ? -1 : y >= 20 ? accent : second));
+      box(v, -10, 11, 8, 22, -5, tail, (x, y, z) => (Math.abs(x) < 9 && z > -4 && z < tail - 1 && y > 9 ? -1 : y >= 20 ? accent : second));
       box(v, -10, 11, 20, 22, -9, -5, accent);
-    } else if (p.style === 'flatbed') box(v, -10, 11, 8, 11, -5, 18, (x, y) => (y === 10 ? 70 : second));
-    else box(v, -10, 11, 8, 36, -5, 18, (x, y, z) => (y > 34 || y < 10 ? 71 : Math.abs(x) === 10 && y > 18 && y < 23 ? accent : second));
+    } else if (p.style === 'flatbed') box(v, -10, 11, 8, 11, -5, tail, (x, y) => (y === 10 ? 70 : second));
+    else box(v, -10, 11, 8, 36, -5, tail, (x, y, z) => (y > 34 || y < 10 ? 71 : Math.abs(x) === 10 && y > 18 && y < 23 ? accent : second));
   }
   box(v, -9, 10, 1, 4, -21, -20, x => (Math.abs(x) > 5 ? TRANS.clear : 0));
-  box(v, -9, 10, 1, 4, 18, 19, x => (Math.abs(x) > 6 ? TRANS.red : 0));
+  box(v, -9, 10, 1, 4, tail, tail + 1, x => (Math.abs(x) > 6 ? TRANS.red : 0));
   if (p.features.includes('beacon')) box(v, -4, 5, H, H + 2, -16, -14, TRANS.blue);
   const shell = { wall: 1, roof: 3, rib: 8 };
   if (trail) {

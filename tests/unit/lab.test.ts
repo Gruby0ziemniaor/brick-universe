@@ -130,31 +130,47 @@ describe('test laboratory', () => {
       expect(q.e).toBeLessThan(q.kinetic * 1.1);
     }
   }, 60000);
-  it('does not let a knock add energy to the motion', async () => {
-    const r = await build(L, planOffline('small red car', 2), {});
-    await L.ensure(r.items.map(i => i.part));
-    const ps = r.items.map((b, i) => ({ id: i, def: L.must(b.part), m: b.m }));
-    const s = new Simulation();
-    const c = s.addConstruct(ps, findConnections(ps), [0, 60, 0], { breakable: true });
-    s.addStatic(RAPIER.ColliderDesc.cuboid(300, 5, 300), SURFACES.concrete, [0, -5, 0]);
-    const m = ps.reduce((q, p) => q + p.def.mass, 0);
-    let peak = 0,
-      start = 0;
-    for (let i = 0; i < 480; i++) {
-      s.step();
-      let e = 0;
-      for (const b of c.bodies) {
-        const v = b.rb.linvel(),
-          p = b.rb.worldCom();
-        e += b.rb.mass() * (0.5 * (v.x ** 2 + v.y ** 2 + v.z ** 2) + 981 * p.y);
+  it.each([
+    ['', false],
+    [', also when a wreck is followed with less work', true],
+  ])(
+    'does not let a knock add energy to the motion%s',
+    async (_, spare) => {
+      const r = await build(L, planOffline('small red car', 2), {});
+      await L.ensure(r.items.map(i => i.part));
+      const ps = r.items.map((b, i) => ({ id: i, def: L.must(b.part), m: b.m }));
+      const s = new Simulation();
+      const c = s.addConstruct(ps, findConnections(ps), [0, 60, 0], { breakable: true });
+      s.addStatic(RAPIER.ColliderDesc.cuboid(300, 5, 300), SURFACES.concrete, [0, -5, 0]);
+      const m = ps.reduce((q, p) => q + p.def.mass, 0);
+      let peak = 0,
+        start = 0;
+      for (let i = 0; i < 480; i++) {
+        if (spare) s.spare();
+        s.step();
+        let e = 0;
+        for (const b of c.bodies) {
+          const v = b.rb.linvel(),
+            p = b.rb.worldCom();
+          // nothing sinks into the floor
+          if (i === 479) expect(p.y).toBeGreaterThan(0);
+          e += b.rb.mass() * (0.5 * (v.x ** 2 + v.y ** 2 + v.z ** 2) + 981 * p.y);
+        }
+        if (i === 1) start = e;
+        if (i > 1) peak = Math.max(peak, e);
       }
-      if (i === 1) start = e;
-      if (i > 1) peak = Math.max(peak, e);
-    }
-    expect(start).toBeGreaterThan(m * 981 * 50);
-    expect(peak).toBeLessThan(start * 1.03);
-    s.free();
-  }, 60000);
+      expect(start).toBeGreaterThan(m * 981 * 50);
+      expect(peak).toBeLessThan(start * 1.03);
+      expect(c.bodies.length).toBeGreaterThan(120);
+      expect(s.world.numSolverIterations).toBe(spare ? 5 : 12);
+      // a whole model gets the full work again
+      s.removeConstruct(c);
+      s.spare();
+      expect(s.world.numSolverIterations).toBe(12);
+      s.free();
+    },
+    120000,
+  );
   it('finds the tipping angle that the centre of mass predicts', async () => {
     const ps = await model(Array.from({ length: 9 }, (_, i) => at('3003', 0, -i * 24, 0)));
     const r = await run(ps, 'tilt', { max: 60, side: 1 });

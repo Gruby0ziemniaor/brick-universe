@@ -1,6 +1,7 @@
 /** Reads part facts from Rebrickable and current offers from BrickLink with the user's own keys. */
 import { createHmac, randomBytes } from 'node:crypto';
 import type { Fact, Price } from '../src/core/pricing/bom.ts';
+import type { OnlineLot, OnlineSet } from '../src/core/sets/sets.ts';
 export interface Ask {
   key: string;
   part: string;
@@ -164,6 +165,77 @@ export class OfferService {
       shops: num(d.unit_quantity),
       lowest: num(d.min_price) || undefined,
     };
+  }
+  private themes: Map<number, string> | null = null;
+  private async theme(id: number, key: string): Promise<string> {
+    if (!this.themes) {
+      const r = await this.rb('themes/?page_size=1000', key);
+      if (r.status === 200 && Array.isArray(r.body?.results))
+        this.themes = new Map(r.body.results.map((t: any) => [num(t.id), String(t.name ?? '')]));
+    }
+    return this.themes?.get(id) ?? '';
+  }
+  private async set(b: any, key: string): Promise<OnlineSet> {
+    return {
+      num: String(b.set_num),
+      name: String(b.name ?? '').slice(0, 200),
+      year: num(b.year),
+      theme: await this.theme(num(b.theme_id), key),
+      parts: num(b.num_parts),
+    };
+  }
+  /** sets by number or name, newest first */
+  async sets(q: string, key: string | null): Promise<{ ok: true; sets: OnlineSet[] } | { ok: false; error: string }> {
+    if (!key) return { ok: false, error: 'No Rebrickable key is stored. Add one in Settings, Online services.' };
+    try {
+      const n = /^\s*(\d{3,7})(-\d+)?\s*$/.exec(q);
+      if (n) {
+        const r = await this.rb(`sets/${n[1]}${n[2] ?? '-1'}/`, key);
+        if (r.status === 200 && r.body?.set_num) return { ok: true, sets: [await this.set(r.body, key)] };
+        if (r.status !== 404) return { ok: false, error: 'Rebrickable did not answer as expected.' };
+      }
+      const r = await this.rb(`sets/?search=${encodeURIComponent(q.trim())}&ordering=-year&page_size=50`, key);
+      if (r.status !== 200 || !Array.isArray(r.body?.results)) return { ok: false, error: 'Rebrickable did not answer as expected.' };
+      const sets: OnlineSet[] = [];
+      for (const b of r.body.results) sets.push(await this.set(b, key));
+      return { ok: true, sets };
+    } catch (e) {
+      return { ok: false, error: e instanceof Refused ? e.message : 'Rebrickable could not be reached. Check the internet connection.' };
+    }
+  }
+  /** the parts list of one set, with the parts of its figures */
+  async parts(set: string, key: string | null): Promise<{ ok: true; lots: OnlineLot[] } | { ok: false; error: string }> {
+    if (!key) return { ok: false, error: 'No Rebrickable key is stored. Add one in Settings, Online services.' };
+    if (!/^[\w.-]{1,30}$/.test(set)) return { ok: false, error: 'This is not the number of a set.' };
+    try {
+      const lots: OnlineLot[] = [];
+      for (let page = 1; page <= 20; page++) {
+        const r = await this.rb(
+          `sets/${set}/parts/?page=${page}&page_size=1000&inc_part_details=1&inc_color_details=1&inc_minifig_parts=1`,
+          key,
+        );
+        if (r.status !== 200 || !Array.isArray(r.body?.results)) return { ok: false, error: 'Rebrickable has no parts list for this set.' };
+        for (const x of r.body.results)
+          if (x?.part?.part_num)
+            lots.push({
+              num: String(x.part.part_num),
+              name: String(x.part.name ?? '').slice(0, 200),
+              ldraw: (Array.isArray(x.part.external_ids?.LDraw) ? x.part.external_ids.LDraw : []).map(String),
+              printOf: x.part.print_of ? String(x.part.print_of) : undefined,
+              color: num(x.color?.id),
+              colorName: String(x.color?.name ?? ''),
+              colorLdraw: (Array.isArray(x.color?.external_ids?.LDraw?.ext_ids) ? x.color.external_ids.LDraw.ext_ids : []).filter(
+                (c: unknown) => typeof c === 'number',
+              ),
+              qty: Math.max(0, Math.min(10000, num(x.quantity))),
+              spare: x.is_spare === true,
+            });
+        if (!r.body.next) break;
+      }
+      return { ok: true, lots };
+    } catch (e) {
+      return { ok: false, error: e instanceof Refused ? e.message : 'Rebrickable could not be reached. Check the internet connection.' };
+    }
   }
   async read(items: Ask[], currency: string, keys: { rebrickable: string | null; bricklink: string | null }): Promise<Result> {
     const bl = parseBricklinkKeys(keys.bricklink);

@@ -1,6 +1,8 @@
 /** Start page: describe a model, open or organise projects. */
-import { useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import {
+  Blocks,
+  CarFront,
   Copy,
   Download,
   FolderInput,
@@ -8,6 +10,7 @@ import {
   History,
   MonitorDown,
   MoreVertical,
+  PackageSearch,
   Pencil,
   Plus,
   Search,
@@ -16,10 +19,12 @@ import {
   Upload,
 } from 'lucide-react';
 import { app, ask, askText, create, dialog, exportProject, importFiles, open, refresh, say, store } from './studio.ts';
-import { clarify, construct, resume } from './ai.ts';
+import { resume, startNew } from './ai.ts';
 import { install, installOffer } from './claudepage.ts';
 import { IDEAS } from './panels/AiPanel.tsx';
 import { useStore } from './store.ts';
+import { sets } from './sets.ts';
+import { namedVehicle } from '../core/ai/vehicles.ts';
 import type { ProjectMeta } from '../core/project/project.ts';
 import { Btn, MenuButton } from './ui/kit.tsx';
 import { count } from '../core/text.ts';
@@ -37,12 +42,6 @@ export const ago = (t: number) => {
           ? `${Math.floor(s / 86400)} days ago`
           : new Date(t).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
 };
-async function startAi(text: string) {
-  if (!text.trim()) return;
-  await create('New project');
-  app.set({ tab: 'ai' });
-  if (!clarify(text).length) void construct(text);
-}
 async function renameP(m: ProjectMeta) {
   const n = await askText('Rename project', m.name, 'Rename');
   if (n?.trim()) {
@@ -88,6 +87,44 @@ function InstallOffer() {
       >
         {offer === 'open' ? 'Open the installed program' : 'Install as a program'}
       </Btn>
+    </div>
+  );
+}
+/** sets and vehicles that the typed words name */
+function Known({ text }: { text: string }) {
+  const q = useDeferredValue(text.trim());
+  const [ready, setReady] = useState(sets.rows.length > 0);
+  const asked = q.length > 2;
+  useEffect(() => {
+    if (asked && !ready)
+      void sets.open().then(
+        () => setReady(true),
+        () => {},
+      );
+  }, [asked, ready]);
+  const car = asked ? namedVehicle(q) : undefined;
+  const found = useMemo(
+    () => (asked && ready && q.split(/\s+/).length < 6 ? sets.search(q, 40).filter(s => s.listed && s.parts > 20) : []),
+    [q, asked, ready],
+  );
+  if (!car && !found.length) return null;
+  return (
+    <div className="row wrap" style={{ gap: 6, marginBottom: 8 }} data-testid="known">
+      {car && (
+        <button className="chip" onClick={() => dialog('find', { tab: 'vehicles', pick: car.id })}>
+          <CarFront size={12} style={{ verticalAlign: -2, marginRight: 5 }} />
+          {`Dimensions of the ${car.name}`}
+        </button>
+      )}
+      {found.slice(0, 3).map(s => (
+        <button key={s.num} className="chip" onClick={() => dialog('find', { tab: 'sets', q, pick: s.num })}>
+          <PackageSearch size={12} style={{ verticalAlign: -2, marginRight: 5 }} />
+          {'Set '}
+          <span translate="no">
+            {s.num.replace(/-1$/, '')} {s.name}
+          </span>
+        </button>
+      ))}
     </div>
   );
 }
@@ -178,7 +215,7 @@ export function Home() {
             className="ask"
             onSubmit={e => {
               e.preventDefault();
-              void startAi(text);
+              void startNew(text);
             }}
           >
             <input
@@ -197,12 +234,24 @@ export function Home() {
               Build it
             </Btn>
           </form>
+          <Known text={text} />
           <div className="row wrap" style={{ gap: 6 }}>
             {IDEAS.slice(0, 8).map(i => (
-              <button key={i} className="chip" onClick={() => void startAi(i)}>
+              <button key={i} className="chip" onClick={() => void startNew(i)}>
                 {i}
               </button>
             ))}
+          </div>
+          <div className="row wrap" style={{ gap: 8, marginTop: 14 }}>
+            <Btn icon={<PackageSearch size={15} />} onClick={() => dialog('find')}>
+              Official sets
+            </Btn>
+            <Btn icon={<CarFront size={15} />} onClick={() => dialog('find', { tab: 'vehicles' })}>
+              Real vehicles
+            </Btn>
+            <Btn icon={<Blocks size={15} />} onClick={() => dialog('find', { tab: 'constructions' })}>
+              Constructions
+            </Btn>
           </div>
           <InstallOffer />
         </section>

@@ -156,8 +156,8 @@ export function breakdown(ps: Placed[], cs: Connection[], groups: Map<number, st
   const midX = wheels.length ? wheels.reduce((s, w) => s + w.c[0], 0) / wheels.length : 0;
   for (const w of wheels) {
     const side = w.c[0] - midX;
-    // seen from the driver's seat: with the front at -z, right is +x
-    const left = side * out.front > 0;
+    // seen from the driver's seat: with the front at -z and up at -y, the left hand points to +x
+    const left = side * out.front < 0;
     const where = axles.length > 1 ? place(w.c[2]) : '';
     const name = Math.abs(side) < 12 ? 'Wheel' : `Wheel, ${where ? where + ' ' : ''}${left ? 'left' : 'right'}`;
     const key = `wheel-${where || 'x'}-${Math.abs(side) < 12 ? 'mid' : left ? 'left' : 'right'}`;

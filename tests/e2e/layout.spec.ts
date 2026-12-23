@@ -19,14 +19,19 @@ test('menus open right under their buttons', async ({ page: p }) => {
 
 test('the bars over the model never cover each other', async ({ page: p }) => {
   await fresh(p);
-  await select(p, await put(p, [['3001', 4, 0, 0, 0]]));
+  const parts: Parameters<typeof put>[1] = [
+    ['3001', 4, 0, 0, 0],
+    ['3001', 1, 0, -24, 0],
+  ];
+  await select(p, await put(p, parts));
   await expect(p.locator('.ctx')).toBeVisible();
+  await expect(p.locator('.apart')).toBeVisible();
   for (const width of [1024, 1100, 1200, 1280, 1366, 1440, 1920]) {
     await p.setViewportSize({ width, height: 720 });
     const bad = () =>
       p.evaluate(() => {
         const at = (q: string) => document.querySelector(q)!.getBoundingClientRect();
-        const bars = ['.tools', '.ctx', '.views', '.status'];
+        const bars = ['.tools', '.ctx', '.views', '.apart', '.status'];
         const view = at('.view');
         const out: string[] = [];
         bars.forEach((a, i) => {

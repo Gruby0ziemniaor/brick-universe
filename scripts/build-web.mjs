@@ -9,28 +9,34 @@ const OUT = 'dist-web',
 rmSync(OUT, { recursive: true, force: true });
 execFileSync('npx', ['vite', 'build', '--mode', 'web', '--outDir', OUT], { stdio: ['ignore', 'ignore', 'inherit'] });
 
-rmSync(OUT + '/parts', { recursive: true });
-mkdirSync(OUT + '/parts');
-const files = readdirSync('public/parts').sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
-const index = {};
-let n = 0,
-  open = {},
-  size = 0;
-const flush = () => {
-  if (!size) return;
-  writeFileSync(`${OUT}/parts/p${n++}.json`, JSON.stringify(open));
-  open = {};
-  size = 0;
-};
-for (const f of files) {
-  const b = readFileSync('public/parts/' + f);
-  if (size && size + b.length > PACK) flush();
-  index[f] = `p${n}.json`;
-  open[f] = b.toString('base64');
-  size += b.length;
+for (const dir of ['parts', 'sets']) pack(dir);
+function pack(dir) {
+  rmSync(`${OUT}/${dir}`, { recursive: true });
+  mkdirSync(`${OUT}/${dir}`);
+  const files = readdirSync('public/' + dir).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  // a set needs one file of the list, so its packs are small; the list of all sets and the element numbers stand alone
+  const alone = f => dir === 'sets' && !/^i\d/.test(f);
+  const index = {};
+  let n = 0,
+    open = {},
+    size = 0;
+  const flush = () => {
+    if (!size) return;
+    writeFileSync(`${OUT}/${dir}/p${n++}.json`, JSON.stringify(open));
+    open = {};
+    size = 0;
+  };
+  for (const f of files) {
+    const b = readFileSync(`public/${dir}/${f}`);
+    if (alone(f) || size + b.length > (dir === 'sets' ? 200_000 : PACK)) flush();
+    index[f] = `p${n}.json`;
+    open[f] = b.toString('base64');
+    size += b.length;
+    if (alone(f)) flush();
+  }
+  flush();
+  writeFileSync(`${OUT}/${dir}/packs.json`, JSON.stringify(index));
 }
-flush();
-writeFileSync(OUT + '/parts/packs.json', JSON.stringify(index));
 
 let html = readFileSync(OUT + '/index.html', 'utf8');
 // the page host sets its own, stricter policy

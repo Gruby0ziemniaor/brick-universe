@@ -4,7 +4,8 @@
  */
 export interface Wishes {
   drive?: 'all' | 'rear' | 'front';
-  suspension?: 'independent' | 'wishbone' | 'strut' | 'multilink' | 'solid' | 'none';
+  /** sprung: some suspension, whichever suits the vehicle */ suspension?:
+    'sprung' | 'independent' | 'wishbone' | 'strut' | 'multilink' | 'solid' | 'none';
   spring?: 'soft' | 'hard';
   steer?: 'front' | 'rear' | 'all';
   differential?: boolean;
@@ -83,11 +84,11 @@ export function readWishes(t: string): Wishes {
     w.suspension = 'none';
   else if (/mac ?-?pherson|kolumn\w* (mac|resor)|strut suspension/.test(t)) w.suspension = 'strut';
   else if (/multi-?link|wielowahacz\w*/.test(t)) w.suspension = 'multilink';
-  else if (/(solid|rigid|live) axle|sztywn\w* (os|osi|osia|osie|osiami|most\w*)\b|mos(t|ty) naped\w*|zalezne zawieszenie/.test(t))
+  else if (/(solid|rigid|live) axle|sztywn\w* (os|osi|osia|osie|osiami|most\w*)\b|mos(t|ty) naped\w*|\bzalezn\w* zawieszen\w*/.test(t))
     w.suspension = 'solid';
   else if (/wishbone|podwojn\w* wahacz\w*|wahacz\w*/.test(t)) w.suspension = 'wishbone';
-  else if (/suspension|zawieszeni\w*|zawiesz\w*|shock absorber|amortyz\w*|resor\w*|sprezyn\w*|springs?\b/.test(t))
-    w.suspension = 'independent';
+  else if (/independent\w* (\w+ )?suspen|niezalezn\w*/.test(t)) w.suspension = 'independent';
+  else if (/suspension|zawieszeni\w*|zawiesz\w*|shock absorber|amortyz\w*|resor\w*|sprezyn\w*|springs?\b/.test(t)) w.suspension = 'sprung';
   if (
     /(soft|comfortable|plush)\w* (suspension|springs|shock)|miekk\w* (zawiesz|amortyz|sprezyn|resor)|(zawieszeni\w*|amortyz\w*|sprezyn\w*|resor\w*) (na |sa |jest |bardziej )?(miekk|miekc)/.test(
       t,

@@ -336,9 +336,12 @@ function runningGear(p: BuildPlan, w: Wishes) {
   const sprung = w.suspension && w.suspension !== 'none';
   if (p.kind === 'car' || p.kind === 'truck') {
     const rough = p.style === 'suv' || p.style === 'pickup' || (p.kind === 'truck' && p.features.includes('offroad'));
+    // what trucks have at the back: a stiff axle, unless each wheel is to move on its own
+    const solid = p.kind === 'truck' && (!w.suspension || w.suspension === 'solid' || w.suspension === 'sprung');
     const trail = w.suspension !== 'none' && (sprung || w.drive === 'all' || w.drive === 'front' || w.differential || rough);
     if (trail) {
       p.features.push('independent');
+      if (solid) p.features.push('solid');
       p.wheels = 'offroad';
       if (w.drive === 'rear') p.features.push('rwd');
       else if (w.drive === 'front') p.features.push('fwd');
@@ -350,7 +353,11 @@ function runningGear(p: BuildPlan, w: Wishes) {
             ? 'Drive: front wheels, through a differential'
             : 'Drive: all four wheels, with a differential on each axle',
       );
-      say('Suspension: every wheel on its own double wishbones with two shock absorbers');
+      say(
+        solid
+          ? 'Suspension: double wishbones with shock absorbers in front, a solid axle that swings around its middle at the back'
+          : 'Suspension: every wheel on its own double wishbones with two shock absorbers',
+      );
       if (w.spring) say(w.spring === 'soft' ? 'Soft shock absorbers' : 'Hard shock absorbers');
       if (w.motor) say('Motor: one large motor, geared down 4.2:1 to the wheels');
       if (w.suspension === 'strut')
@@ -358,7 +365,11 @@ function runningGear(p: BuildPlan, w: Wishes) {
       if (w.suspension === 'multilink')
         no('Multi-link suspension is not among the tested assemblies. This model gets double wishbones, so each wheel moves on its own.');
       if (w.suspension === 'solid')
-        no('Solid axles are not among the tested assemblies. This model gets double wishbones, so each wheel moves on its own.');
+        no(
+          solid
+            ? 'Only the rear axle is solid. The front wheels steer, and for that the tested assembly has double wishbones.'
+            : 'Solid axles are tested on trucks only. This car gets double wishbones, so each wheel moves on its own.',
+        );
     } else {
       if (w.drive === 'rear') say('Drive: rear wheels, one motor each');
       if (w.motor) say('Motors: one for each rear wheel');
@@ -415,7 +426,7 @@ const REAL_LINE = /^Proportions of the /,
   REAL_LIMIT = /^(The tested chassis decides the width|The model is higher than the original|The real one drives)/;
 
 const GEAR_WISHES: (keyof Wishes)[] = ['drive', 'suspension', 'spring', 'differential'];
-const GEAR_FEATURES = ['independent', 'rwd', 'fwd', 'soft', 'hard'];
+const GEAR_FEATURES = ['independent', 'solid', 'rwd', 'fwd', 'soft', 'hard'];
 const GEAR_LINE = /^(Drive:|Suspension:|Soft shock|Hard shock|Motors?:|No suspension|Steering:)/;
 /** Applies a follow-up request such as "make it blue" or "two more floors" to an existing plan. */
 export function modifyPlan(old: BuildPlan, text: string): { plan: BuildPlan; changes: string[] } {
@@ -461,12 +472,14 @@ export function modifyPlan(old: BuildPlan, text: string): { plan: BuildPlan; cha
     const had = (f: string) => old.features.includes(f);
     const now: Wishes = had('independent')
       ? {
-          suspension: 'independent',
+          suspension: had('solid') ? 'solid' : 'independent',
           drive: had('rwd') ? 'rear' : had('fwd') ? 'front' : 'all',
           ...(had('soft') ? { spring: 'soft' } : had('hard') ? { spring: 'hard' } : {}),
         }
       : {};
     const q: BuildPlan = { ...p, features: p.features.filter(f => !GEAR_FEATURES.includes(f)), understood: [], limits: [] };
+    // softer springs or another drive leave the kind of suspension as it is
+    if (w.suspension === 'sprung' && now.suspension) delete w.suspension;
     runningGear(q, { ...now, ...w });
     p.features = q.features;
     if (q.features.includes('independent')) p.wheels = 'offroad';
@@ -567,10 +580,24 @@ export const PLAN_SCHEMA = {
       type: 'array',
       items: {
         type: 'string',
-        enum: ['spoiler', 'stripe', 'chimney', 'garden', 'beacon', 'offroad', 'fast', 'torque', 'independent', 'rwd', 'fwd', 'soft'],
+        enum: [
+          'spoiler',
+          'stripe',
+          'chimney',
+          'garden',
+          'beacon',
+          'offroad',
+          'fast',
+          'torque',
+          'independent',
+          'solid',
+          'rwd',
+          'fwd',
+          'soft',
+        ],
       },
       description:
-        'independent: car or truck on double wishbones with shock absorbers, differentials and four-wheel drive; with rwd or fwd only that axle is driven; soft gives softer shock absorbers. Without independent a car has no suspension and one motor for each rear wheel.',
+        'independent: car or truck on double wishbones with shock absorbers, differentials and four-wheel drive; with rwd or fwd only that axle is driven; soft gives softer shock absorbers; solid, for trucks and only together with independent, gives a stiff rear axle that swings around its middle. Without independent a car has no suspension and one motor for each rear wheel.',
     },
     shapes: {
       type: 'array',
@@ -624,6 +651,8 @@ export function checkPlan(j: any, colourOk: (c: number) => boolean, seed = 1): B
     limits: strs(j.limits),
     source: 'claude',
   };
+  // the solid axle belongs to the sprung truck chassis; anywhere else the word would promise something that is not built
+  if (p.kind !== 'truck' || !p.features.includes('independent')) p.features = p.features.filter(f => f !== 'solid');
   if (j.floors !== undefined) p.floors = Math.round(clamp(j.floors, 1, 30, 2));
   if (j.length !== undefined) p.length = Math.round(clamp(j.length, 4, 120, 24));
   if (['small', 'street', 'offroad'].includes(j.wheels)) p.wheels = j.wheels;

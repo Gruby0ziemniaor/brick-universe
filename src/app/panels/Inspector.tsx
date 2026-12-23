@@ -1,6 +1,12 @@
 /** Properties of the selection, or of the whole model when nothing is selected. */
 import { useMemo, useState } from 'react';
 import {
+  AlignCenterHorizontal,
+  AlignCenterVertical,
+  AlignEndHorizontal,
+  AlignEndVertical,
+  AlignStartHorizontal,
+  AlignStartVertical,
   ArrowDown,
   ArrowLeft,
   ArrowRight,
@@ -22,6 +28,14 @@ import { useStore } from '../store.ts';
 import { colorInfo } from '../../render/colors.ts';
 import { euler } from '../../core/math.ts';
 import { Btn, IB, Num, Range } from '../ui/kit.tsx';
+import { Fits } from './Fits.tsx';
+import { Groups } from './Groups.tsx';
+import { Swaps } from './Swaps.tsx';
+
+const ALIGN = [
+  [AlignStartVertical, AlignCenterVertical, AlignEndVertical],
+  [AlignStartHorizontal, AlignCenterHorizontal, AlignEndHorizontal],
+];
 
 export const cm = (l: number) => (l * 0.04).toFixed(1);
 export const grams = (g: number) => (g >= 1000 ? (g / 1000).toFixed(2) + ' kg' : g >= 100 ? Math.round(g) + ' g' : g.toFixed(1) + ' g');
@@ -104,6 +118,7 @@ export function Inspector({ editor }: { editor: Editor }) {
             </div>
           )}
         </div>
+        <Groups editor={editor} />
         <div className="sec col">
           <h3>Most used</h3>
           {info.kinds.slice(0, 8).map(([id, n]) => (
@@ -167,6 +182,34 @@ export function Inspector({ editor }: { editor: Editor }) {
           </div>
         )}
       </div>
+      {one && def && !one.hide && <Fits editor={editor} id={one.id} />}
+      {one && def && !one.hide && !one.lock && <Swaps key={one.id} editor={editor} id={one.id} />}
+      {!one && !locked && (
+        <div className="sec col" data-testid="align">
+          <h3>Line up</h3>
+          {(
+            [
+              [0, 'Left to right', ['Left edges', 'Middles, left to right', 'Right edges']],
+              [1, 'In height', ['Top edges', 'Middles, top to bottom', 'Bottom edges']],
+              [2, 'In depth', ['Front edges', 'Middles, front to back', 'Back edges']],
+            ] as const
+          ).map(([axis, name, sides]) => (
+            <div key={axis} className="row" style={{ gap: 4 }}>
+              <span className="small soft" style={{ flex: 1 }}>
+                {name}
+              </span>
+              {sides.map((t, i) => {
+                const I = ALIGN[axis === 0 ? 0 : 1][i];
+                return (
+                  <IB key={t} t={t} onClick={() => editor.align(axis, (['low', 'mid', 'high'] as const)[i])}>
+                    <I size={16} />
+                  </IB>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      )}
       {joint && (
         <div className="sec col">
           <h3>Joint ({joint.kind})</h3>

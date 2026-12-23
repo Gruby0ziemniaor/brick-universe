@@ -44,6 +44,8 @@ const B = new THREE.Matrix4(),
   A = new THREE.Vector3();
 export const vec = (v: V3) => new THREE.Vector3(v[0], v[1], v[2]);
 
+const GONE = new THREE.Matrix4().makeScale(0, 0, 0);
+
 export class Arena {
   sim: Simulation;
   engine: Engine;
@@ -55,6 +57,7 @@ export class Arena {
   /** a recording is shown instead of the simulation */ shown: Whereabouts | null = null;
   /** places the camera when its mode is 'rig' */ rig: ((dt: number, first: boolean) => void) | null = null;
   loose: LooseBody[] = [];
+  private veiled: Set<number> = new Set();
   controls: ControlBinding[] = [];
   input: Record<string, number> = {};
   camera: CameraMode = 'chase';
@@ -157,6 +160,7 @@ export class Arena {
     this.sync(true);
   }
   unload() {
+    this.veiled = new Set();
     for (const c of [this.construct, ...this.more]) if (c) this.sim.removeConstruct(c);
     this.construct = null;
     this.more = [];
@@ -198,6 +202,14 @@ export class Arena {
     }
     return l;
   }
+  /** leaves these parts out of the picture; they are still there for the physics */
+  veil(parts: Iterable<number>) {
+    this.veiled = new Set(parts);
+    this.sync(true);
+  }
+  private setPart(id: number, M: THREE.Matrix4) {
+    this.layer.setWorld(id, this.veiled.size && this.veiled.has(partOf(id)) ? GONE : M);
+  }
   sync(all = false) {
     if (!this.construct) return;
     for (const c of [this.construct, ...this.more]) {
@@ -224,7 +236,7 @@ export class Arena {
   private place(b: Body, t: THREE.Vector3, q: THREE.Quaternion, l: { id: number; m: Mat }[]) {
     T1.makeTranslation(-b.com[0], -b.com[1], -b.com[2]).multiply(TO_WORLD);
     B.compose(t, q, ONE).multiply(T1);
-    for (const p of l) this.layer.setWorld(p.id, S.multiplyMatrices(B, mat4(p.m, T2)));
+    for (const p of l) this.setPart(p.id, S.multiplyMatrices(B, mat4(p.m, T2)));
   }
   /** a link in a recording: both of its bodies are given */
   drawLink(l: Link, a: { p: THREE.Vector3; q: THREE.Quaternion }, b: { p: THREE.Vector3; q: THREE.Quaternion }, angle: number) {
@@ -240,7 +252,7 @@ export class Arena {
   /** put the parts of one body where the body is */
   draw(b: Body, t: THREE.Vector3, q: THREE.Quaternion, angle: (shaft: number) => number) {
     B.compose(t, q, ONE);
-    for (const l of this.localOf(b)) this.layer.setWorld(l.id, S.multiplyMatrices(B, l.m));
+    for (const l of this.localOf(b)) this.setPart(l.id, S.multiplyMatrices(B, l.m));
     const turned: THREE.Matrix4[] = [];
     b.shafts.forEach((s, i) => {
       // rotation about its own line in the frame of the body, then whatever the shaft it sits on does
@@ -254,7 +266,7 @@ export class Arena {
         .multiply(T2.makeTranslation(-b.com[0], -b.com[1], -b.com[2]))
         .premultiply(B)
         .multiply(TO_WORLD);
-      for (const p of s.parts) this.layer.setWorld(p.id, S.multiplyMatrices(T1, mat4(p.m, T2)));
+      for (const p of s.parts) this.setPart(p.id, S.multiplyMatrices(T1, mat4(p.m, T2)));
     });
   }
   private moveLoose(all = false) {

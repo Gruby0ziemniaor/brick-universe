@@ -157,6 +157,21 @@ export function understand(text: string, c: Context): Call[] {
     const system = systemOf(t);
     return one('take_apart', system ? { system } : {});
   }
+  if (
+    /\b(szablon\w*|gotow\w* (konstrukcj\w*|podwozi\w*|zawieszeni\w*|przekladni\w*|zespol\w*|obrotnic\w*|rami\w*)|templates?|ready[- ]made)\b|\b(biblioteka|library of) (konstrukcji|constructions)|\bmoje konstrukcje|my constructions/.test(
+      t,
+    )
+  )
+    return one('find_construction', {
+      query: t
+        .replace(/[?.!]+$/, '')
+        .replace(
+          /\b(znajdz|wyszukaj|pokaz|wstaw|dodaj|jakie|masz|mi|sa|daj|find|show|me|insert|add|which|what|do you have|are there|a|an|the|szablon\w*|gotow\w*|konstrukcj\w*|templates?|ready[- ]made|biblioteka|library of|constructions?|moje|my)\b/g,
+          ' ',
+        )
+        .replace(/\s+/g, ' ')
+        .trim(),
+    });
   {
     const only = /\b(tylko|samo|sam|sama|wylacznie|only|just)\b/.test(t),
       system = systemOf(t);
@@ -190,6 +205,24 @@ export function understand(text: string, c: Context): Call[] {
     )
   )
     return one('about_model');
+  // before the mechanics: "what can I connect here" is about the part that is chosen
+  if (
+    /\bco\b.{0,24}\b(pasuj\w*|podlacz\w*|przylacz\w*|dolacz\w*|przyczep\w*)|\bz czym\b.*\b(polacz\w*|laczy)|\bwhat (parts? |bricks? |pieces? )?(fits?|goes (here|on|in))\b|\b(what|which)\b.{0,16}\bcan (i|be|you|we) (\w+ )?(attach\w*|connect\w*|join\w*)|\bwhich (parts?|bricks?|pieces?) (fits?|goes?|connects?)\b/.test(
+      t,
+    )
+  )
+    return one('what_fits');
+  {
+    // an official set, by its number or its name; "set" is also a verb
+    const num = /\b(?:lego|zestaw\w*|sets?)(?: lego)?(?: number| no| nr| numer)?[ :.]*(\d{3,7}(?:-\d+)?)\b/.exec(t);
+    if (num) return one('find_set', { query: num[1] });
+    const m =
+      /^(?:(?=zestaw(?:y|ow)? |lego sets? )|(?:(?:znajdz|wyszukaj|szukaj|pokaz|jakie|jaki|czy|sa|jest|find|search|show|which|what|is there|are there|for|me|mi|an?|the|any|some|official|oficjaln\w*|lego) )+(?:(?!are |is |sa )[a-z0-9]+ ){0,3}?)(?:lego )?(?:zestaw|zestawy|zestawow|zestawu|sets?)\b ?(.*?)[?.!]*$/.exec(
+        t,
+      );
+    const rest = m?.[1].replace(/^(?:(?:lego|z|ze|o|with|of|about|for|called|named|pod nazwa|jest|sa|are there|is|there|are) )+/, '') ?? '';
+    if (rest.length > 1 && !/^(czesci|parts|srub|klock\w*|bricks)\b/.test(rest)) return one('find_set', { query: rest });
+  }
   const paper = /\b(manual|instructions?|booklet|pdf)\b|instrukcj\w*/.test(t);
   const gearNums =
     /(\d+)(?: ?(?:t|teeth|tooth|-tooth|zeb\w*))?(?: ?(?:to|and|with|:|\/|i|do|na|driving) ?)(\d+)(?: ?(?:t|teeth|tooth|-tooth|zeb\w*))?/.exec(

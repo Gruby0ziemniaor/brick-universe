@@ -1,6 +1,7 @@
 /** The building screen around the 3D view: tools, contextual actions, status, side panels. */
 import { useEffect, useRef, type ReactNode } from 'react';
 import {
+  BookmarkPlus,
   Box,
   Brush,
   Copy,
@@ -38,6 +39,7 @@ import { CheckPanel } from './panels/CheckPanel.tsx';
 import { ManagerPanel } from './panels/ManagerPanel.tsx';
 import { ExplodeButton, ExplodeLabels, ExplodePanel } from './panels/ExplodePanel.tsx';
 import { Btn, IB, MenuButton, tip } from './ui/kit.tsx';
+import { keepSelection } from './library.ts';
 import { norm, sub } from '../core/math.ts';
 
 export function Side({ side, children, label }: { side: 'l' | 'r'; children: ReactNode; label: string }) {
@@ -255,9 +257,13 @@ export function BuildOverlay({ editor }: { editor: Editor }) {
               ? 'Overlaps another part'
               : holding.kind === 'connector'
                 ? `Connects at ${holding.connections} point${holding.connections > 1 ? 's' : ''}`
-                : s.count
-                  ? 'Not connected'
-                  : 'On the ground'}
+                : !s.count
+                  ? 'On the ground'
+                  : s.places === null
+                    ? 'Not connected'
+                    : s.places
+                      ? 'Not connected. Green dots show where it fits.'
+                      : 'Nothing in the model takes this part'}
           </span>
           <i className="sepv" />
           <IB t="Turn" k="R" onClick={() => editor.rotate(1)}>
@@ -300,6 +306,9 @@ export function BuildOverlay({ editor }: { editor: Editor }) {
           </IB>
           <IB t="Ungroup" k="Ctrl Shift G" onClick={() => editor.ungroup()}>
             <Ungroup size={16} />
+          </IB>
+          <IB t="Keep as a construction" onClick={() => void keepSelection()}>
+            <BookmarkPlus size={16} />
           </IB>
           <IB t="Hide" k="H" onClick={() => editor.hide()}>
             <EyeOff size={16} />

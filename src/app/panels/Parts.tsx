@@ -7,6 +7,8 @@ import { app, lib, patchSettings, refs, thumbs } from '../studio.ts';
 import { useStore } from '../store.ts';
 import type { Editor } from '../editor/editor.ts';
 import { IB, tip } from '../ui/kit.tsx';
+import { sets } from '../sets.ts';
+import type { Element } from '../../core/sets/sets.ts';
 
 /** short list shown before any search, by use */
 const QUICK: [string, string[]][] = [
@@ -490,6 +492,20 @@ export function Parts({ editor }: { editor: Editor | null }) {
     if (cat === 'Recent') return of(recent);
     return of(QUICK.find(c => c[0] === cat)?.[1] ?? []);
   }, [q, cat, all, fav, recent, ready]);
+  const [element, setElement] = useState<Element | null>(null);
+  useEffect(() => {
+    setElement(null);
+    const m = /^\s*(\d{6,7})\s*$/.exec(q);
+    if (!m) return;
+    let on = true;
+    sets.element(+m[1]).then(
+      e => on && setElement(e ?? null),
+      () => {},
+    );
+    return () => {
+      on = false;
+    };
+  }, [q]);
   const pick = (id: string) => {
     void refs.editor?.hold(id);
     const s = app.state.settings;
@@ -522,6 +538,25 @@ export function Parts({ editor }: { editor: Editor | null }) {
           )}
         </div>
       </div>
+      {element && (
+        <div style={{ padding: '10px 12px 0' }} data-testid="element">
+          <button
+            className="btn full"
+            disabled={!element.part}
+            onClick={() => {
+              refs.editor?.paint(element.color);
+              pick(element.part);
+            }}
+          >
+            <i className="dotc" style={{ background: colorInfo(element.color).hex }} />
+            <span className="grow" style={{ textAlign: 'left' }}>
+              {element.part
+                ? (lib.byId.get(element.part)?.name.replace(/\s+/g, ' ') ?? element.part)
+                : 'This element is not in the parts database.'}
+            </span>
+          </button>
+        </div>
+      )}
       <div
         className="cats"
         onWheel={e => {

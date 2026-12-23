@@ -50,9 +50,9 @@ describe('taking a model apart', () => {
     expect(of(b, 'engine')[0].parts.every(i => ps[i].def.role.motor && !ps[i].def.role.motor!.servo)).toBe(true);
     for (const a of of(b, 'differential')) expect(a.parts.filter(i => ps[i].def.role.differential).length).toBe(1);
     for (const a of of(b, 'wheels')) expect(a.parts.some(i => /Tyre|Wheel/.test(name(i)))).toBe(true);
-    // left is left: the front of a car points to -z, so its left side is at -x
+    // left is left: the front of a car points to -z, and with up at -y its left side is at +x
     const at = (n: string) => b.assemblies.find(a => a.name === n)!.centre;
-    expect(at('Wheel, front left')[0]).toBeLessThan(0);
+    expect(at('Wheel, front left')[0]).toBeGreaterThan(0);
     expect(at('Wheel, front left')[2]).toBeLessThan(at('Wheel, rear left')[2]);
   });
   it.each(['offroad', 'red_supercar', 'crane', 'excavator', 'robot', 'tank', 'house', 'warship'])(

@@ -30,6 +30,8 @@ contextBridge.exposeInMainWorld('desktop', {
     onText: (f: (id: string, t: string) => void) => on('ai-text', f),
   },
   prices: (i: unknown, c: string) => call('prices', i, c),
+  sets: (q: string) => call('sets', q),
+  setParts: (n: string) => call('set-parts', n),
   checkUpdate: () => call('update'),
   onMenu: (f: (c: string) => void) => on('menu', f),
   bye: () => call('bye'),

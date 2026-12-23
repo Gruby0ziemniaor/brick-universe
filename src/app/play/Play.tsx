@@ -5,6 +5,7 @@ import {
   Anchor,
   Camera,
   ChevronDown,
+  Cog,
   Gamepad2,
   Hammer,
   Pause,
@@ -27,6 +28,8 @@ import { motorsOf } from '../panels/ControlsPanel.tsx';
 import { Bar, Btn, IB, MenuButton, Seg } from '../ui/kit.tsx';
 import { getTerrain, Input, useWorkerStrength } from './session.ts';
 import { Levers } from './Levers.tsx';
+import { gauges, Springs, type Gauge } from './Springs.tsx';
+import { breakdown } from '../../core/analysis/assemblies.ts';
 import { Hum, knock } from '../editor/sound.ts';
 import { count } from '../../core/text.ts';
 
@@ -47,6 +50,7 @@ interface Hud {
   p: [number, number];
   yaw: number;
   tilt: boolean;
+  springs: Gauge[];
 }
 const clock = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 let mapUrl = '';
@@ -109,6 +113,7 @@ export default function Play() {
   const [paused, setPaused] = useState(false);
   const [slow, setSlow] = useState(false);
   const [more, setMore] = useState(true);
+  const [bare, setBare] = useState(false);
   const [place, setPlace] = useState('plaza');
   const sound = useStore(app, s => s.settings.sound);
   const project = useStore(app, s => s.project);
@@ -118,6 +123,30 @@ export default function Play() {
     hum = useMemo(() => new Hum(), []);
   const controls = useMemo(() => (model.controls.length ? model.controls : suggestControls(motorsOf(), [])).filter(c => c.pos), [project]);
   const world = useRef<World | null>(null);
+  /** which way the machine faces and what covers its mechanics; worked out once for every model */
+  const inner = useRef<{ front: 1 | -1; cover: number[] } | null>(null);
+  const inside = () => {
+    const k = world.current?.arena.construct;
+    if (!k) return null;
+    if (!inner.current) {
+      const names = new Map(model.groups.map(g => [g.id, g.name]));
+      const groups = new Map(
+        [...model.bricks.values()].flatMap(b => (names.has(b.g!) ? [[b.id, names.get(b.g!)!] as [number, string]] : [])),
+      );
+      const d = breakdown(k.parts, k.conns, groups, k.mech);
+      const cover = d.assemblies.filter(a => a.system === 'body' || a.system === 'cabin').flatMap(a => a.parts);
+      inner.current = { front: d.front, cover: cover.length < k.parts.length ? cover : [] };
+    }
+    return inner.current;
+  };
+  const bared = useRef(false);
+  const strip = (on: boolean) => {
+    const cover = inside()?.cover ?? [];
+    if (on && !cover.length) return say('This model has no bodywork that could be taken off.', 'warn');
+    bared.current = on;
+    setBare(on);
+    world.current?.arena.veil(on ? cover : []);
+  };
   const spawn = (id: string) => {
     const v = world.current;
     if (!v || !model.bricks.size) return;
@@ -133,6 +162,7 @@ export default function Play() {
     v.resetLap();
     const c = v.arena.spawn([...model.bricks.values()], controls, p, yaw, { conns: conns.current });
     conns.current = c.conns.slice();
+    if (bared.current) v.arena.veil(inside()?.cover ?? []);
     v.findHooks();
   };
   const here = () => {
@@ -246,6 +276,7 @@ export default function Play() {
             p: [s.p[0], s.p[2]],
             yaw: s.yaw,
             tilt: s.up < 0.35,
+            springs: gauges(a.sim.springStates(c), c.parts, c.mech.springs.length ? (inside()?.front ?? -1) : -1),
           });
         }, 140);
       } catch (x) {
@@ -401,6 +432,9 @@ export default function Play() {
         <IB t="Slow motion" on={slow} onClick={() => setSlow(!slow)}>
           <Snail size={17} />
         </IB>
+        <IB t={bare ? 'Put the bodywork back' : 'Show only the mechanics'} on={bare} onClick={() => strip(!bare)}>
+          <Cog size={17} />
+        </IB>
         <IB t={sound ? 'Sound off' : 'Sound on'} onClick={() => patchSettings({ sound: !sound })}>
           {sound ? <Volume2 size={17} /> : <VolumeX size={17} />}
         </IB>
@@ -469,6 +503,12 @@ export default function Play() {
                     <Bar v={m.load} kind={m.load > 0.92 ? 'bad' : m.load > 0.7 ? 'warn' : ''} />
                   </div>
                 ))}
+            </>
+          )}
+          {hud.springs.length > 0 && (
+            <>
+              <h3 className="small">Suspension</h3>
+              <Springs l={hud.springs} />
             </>
           )}
           {hud.motors

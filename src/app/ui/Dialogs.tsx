@@ -5,6 +5,7 @@ import { app, APP, closeDialog, DEFAULTS, lib, open, patchSettings, say, store, 
 import { useStore } from '../store.ts';
 import { ago } from '../Home.tsx';
 import { Btn, Check, Modal, Seg } from './kit.tsx';
+import { Find } from './Find.tsx';
 import { CHANNELS, DEFAULT_PAD, keymap, keyName, rebind } from '../../core/control/control.ts';
 import { openFiles } from '../storage.ts';
 import { locale } from '../i18n/i18n.ts';
@@ -492,7 +493,11 @@ function SettingsBox({ start }: { start?: Tab }) {
                 />
               </div>
               <Check label="Use Claude when a key is stored" value={s.useClaude} onChange={useClaude => patchSettings({ useClaude })} />
-              <Secret name="rebrickable" label="Rebrickable API key" hint="Confirms part numbers and which colours a part was made in." />
+              <Secret
+                name="rebrickable"
+                label="Rebrickable API key"
+                hint="Confirms part numbers, shows which colours a part was made in and finds sets newer than the list in the program."
+              />
               <Secret
                 name="bricklink"
                 label="BrickLink API access"
@@ -601,6 +606,8 @@ export function Dialogs() {
       return <SettingsBox start={d.data} />;
     case 'addpart':
       return <AddPart />;
+    case 'find':
+      return <Find start={d.data} />;
     default:
       return null;
   }

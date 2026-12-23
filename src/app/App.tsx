@@ -11,6 +11,7 @@ import {
   Keyboard,
   Moon,
   MoreVertical,
+  PackageSearch,
   Save,
   Settings as Cog,
   Sun,
@@ -107,6 +108,9 @@ function Top() {
         </>
       )}
       <span className="grow" />
+      <IB t="Find sets, vehicles and constructions" onClick={() => dialog('find', inside ? { tab: 'constructions' } : undefined)}>
+        <PackageSearch size={17} />
+      </IB>
       {inside && (
         <IB
           t="Manager"

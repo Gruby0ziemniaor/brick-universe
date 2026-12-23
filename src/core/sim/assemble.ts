@@ -104,7 +104,7 @@ class Union {
     return true;
   }
 }
-const coaxial = (p: V3, a: V3, q: V3, b: V3) => Math.abs(dot(a, b)) > 0.9994 && norm(cross(sub(q, p), a)) < 1.2;
+export const coaxial = (p: V3, a: V3, q: V3, b: V3) => Math.abs(dot(a, b)) > 0.9994 && norm(cross(sub(q, p), a)) < 1.2;
 
 /** index of the geometric line each hinge turns about; nearly coincident lines share an index */
 function hingeLines(cs: Connection[]): number[] {

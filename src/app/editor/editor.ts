@@ -3,10 +3,12 @@ import * as THREE from 'three';
 import type { Engine } from '../../render/engine.ts';
 import { BrickLayer, LDU, Overlay, type Hit } from '../../render/bricks.ts';
 import type { PartsLibrary } from '../../core/parts/library.ts';
-import { modelBounds, placed, type Brick, type Change, type ControlBinding, type Model } from '../../core/model/model.ts';
+import { modelBounds, placed, type Brick, type Group, type Change, type ControlBinding, type Model } from '../../core/model/model.ts';
 import { SceneIndex, snap, type Held, type SnapResult } from '../../core/connect/snap.ts';
 import type { Connection } from '../../core/connect/connect.ts';
+import { placesFor, taken } from '../../core/connect/suggest.ts';
 import { mirrorBrick } from '../../core/model/mirror.ts';
+import { alignMoves, type Side } from '../../core/model/align.ts';
 import { aabb, at, axisAngle, dot, IDENT, inv, mul, norm, rm, rotAbout, sub, type Mat, type V3 } from '../../core/math.ts';
 import { Store } from '../store.ts';
 import { Floor, gradient } from './floor.ts';
@@ -30,6 +32,7 @@ export interface EditorState {
   canUndo: string;
   canRedo: string;
   held: { kind: SnapResult['kind']; connections: number; clash: boolean } | null;
+  /** how many free points of the model the held parts could join; null while they are being counted */ places: number | null;
   measure: { a: V3; b: V3 | null } | null;
   box: { x0: number; y0: number; x1: number; y1: number } | null;
   edges: boolean;
@@ -37,6 +40,19 @@ export interface EditorState {
 }
 type Say = (text: string, kind?: 'info' | 'warn' | 'error') => void;
 const ROT0 = IDENT.slice(3);
+/** so many places are pointed out at most */
+const SPOTS = 4000;
+
+/** points are drawn as discs */
+function round(): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 32;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#fff';
+  g.arc(16, 16, 14, 0, 7);
+  g.fill();
+  return new THREE.CanvasTexture(c);
+}
 
 export class Editor {
   st = new Store<EditorState>({
@@ -55,6 +71,7 @@ export class Editor {
     canUndo: '',
     canRedo: '',
     held: null,
+    places: null,
     measure: null,
     box: null,
     edges: true,
@@ -80,9 +97,13 @@ export class Editor {
   private oHeld = new Overlay('#46d38a', 0.18, false);
   private line: THREE.Line;
   private dots: THREE.Points;
+  private spots: THREE.Points;
+  private open: V3[] = [];
+  private search: Iterator<void> | null = null;
   private held: Held[] = [];
   private heldBricks: Omit<Brick, 'id'>[] = [];
   private heldControls: (Omit<ControlBinding, 'brick'> & { index: number })[] = [];
+  private heldGroups: Group[] = [];
   private R = ROT0;
   private focus = 0;
   private moving: number[] | null = null;
@@ -117,13 +138,13 @@ export class Editor {
     this.line.visible = false;
     const d = new THREE.BufferGeometry();
     d.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 400), 3));
-    d.setAttribute('color', new THREE.BufferAttribute(new Float32Array(3 * 400), 3));
     this.dots = new THREE.Points(
       d,
       new THREE.PointsMaterial({
-        size: 6,
+        size: 9,
         sizeAttenuation: false,
-        vertexColors: true,
+        color: '#b9ffd9',
+        map: round(),
         depthTest: false,
         transparent: true,
         opacity: 0.9,
@@ -133,6 +154,24 @@ export class Editor {
     this.dots.frustumCulled = false;
     this.dots.visible = false;
     this.dots.renderOrder = 8;
+    const q = new THREE.BufferGeometry();
+    q.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * SPOTS), 3));
+    this.spots = new THREE.Points(
+      q,
+      new THREE.PointsMaterial({
+        size: 6,
+        sizeAttenuation: false,
+        color: '#46d38a',
+        map: round(),
+        alphaTest: 0.4,
+        transparent: true,
+        opacity: 0.9,
+        toneMapped: false,
+      }),
+    );
+    this.spots.frustumCulled = false;
+    this.spots.visible = false;
+    this.spots.renderOrder = 7;
     this.draft.root.visible = false;
     this.fx = new Landing(this.layer, lib);
     this.exploded = new Exploded(this);
@@ -149,6 +188,7 @@ export class Editor {
       this.oHeld.root,
       this.line,
       this.dots,
+      this.spots,
     );
     this.ghost.edges = true;
     this.ghost.shadows = false;
@@ -530,6 +570,22 @@ export class Editor {
   nudge(d: V3) {
     this.transform(m => [m[0] + d[0], m[1] + d[1], m[2] + d[2], ...m.slice(3)], 'Move');
   }
+  /** the selected parts share an edge or a middle; groups move as a whole */
+  align(axis: 0 | 1 | 2, side: Side) {
+    const l = this.selected().filter(b => !b.lock && this.lib.get(b.part));
+    const moves = alignMoves(
+      l.map(b => ({ id: b.id, def: this.lib.must(b.part), m: b.m, g: b.g })),
+      axis,
+      side,
+    );
+    if (!moves.size) return false;
+    const at = (id: number, d: V3) => {
+      const m = this.model.bricks.get(id)!.m;
+      return [m[0] + d[0], m[1] + d[1], m[2] + d[2], ...m.slice(3)];
+    };
+    this.model.update(new Map([...moves].map(([id, d]) => [id, { m: at(id, d) }])), 'Align');
+    return true;
+  }
   rotate(axis: 0 | 1 | 2, deg = this.st.state.rot) {
     const a: V3 = [0, 0, 0];
     a[axis] = 1;
@@ -597,6 +653,17 @@ export class Editor {
     const at_ = new Map(l.map((b, i) => [b.id, i]));
     return {
       bricks: l.map(({ id: _, g: _g, hide: _h, lock: _l, ...b }) => b),
+      controls: this.model.controls.filter(c => at_.has(c.brick)).map(({ brick, ...c }) => ({ ...c, index: at_.get(brick)! })),
+    };
+  }
+  /** the selected parts, or the whole model, with their groups and controls */
+  take(all = false): { bricks: Omit<Brick, 'id'>[]; groups: Group[]; controls: (Omit<ControlBinding, 'brick'> & { index: number })[] } {
+    const l = all ? [...this.model.bricks.values()] : this.selected();
+    const at_ = new Map(l.map((b, i) => [b.id, i])),
+      used = new Set(l.map(b => b.g));
+    return {
+      bricks: l.map(({ id: _, hide: _h, lock: _l, ...b }) => ({ ...b, m: b.m.slice() })),
+      groups: this.model.groups.filter(g => used.has(g.id)).map(g => ({ ...g })),
       controls: this.model.controls.filter(c => at_.has(c.brick)).map(({ brick, ...c }) => ({ ...c, index: at_.get(brick)! })),
     };
   }
@@ -669,7 +736,12 @@ export class Editor {
     this.holdBricks([{ part, color: this.st.state.color, m: IDENT.slice() }], [], true);
     this.st.set({ part });
   }
-  holdBricks(bricks: Omit<Brick, 'id'>[], controls: (Omit<ControlBinding, 'brick'> & { index: number })[] = [], keepR = false) {
+  holdBricks(
+    bricks: Omit<Brick, 'id'>[],
+    controls: (Omit<ControlBinding, 'brick'> & { index: number })[] = [],
+    keepR = false,
+    groups: Group[] = [],
+  ) {
     this.exploded.stop(true);
     this.cancel();
     const b = modelBounds(
@@ -683,11 +755,13 @@ export class Editor {
     const io = inv(o);
     this.heldBricks = bricks.map(x => ({ ...x, m: mul(io, x.m) }));
     this.heldControls = controls;
+    this.heldGroups = groups;
     if (!keepR) this.R = ROT0;
     this.focus = bricks.length === 1 ? 0 : -1;
     this.held = this.heldBricks.map(x => ({ def: this.lib.must(x.part), m: x.m }));
     this.moving = null;
     this.st.set({ tool: 'place', hover: null });
+    this.findPlaces();
     this.selDirty = true;
     this.ptr.dirty = true;
     this.engine.invalidate();
@@ -704,8 +778,60 @@ export class Editor {
     this.held = this.heldBricks.map(x => ({ def: this.lib.must(x.part), m: x.m }));
     this.focus = Math.max(0, ids.indexOf(hit.id));
     for (const i of ids) this.drop(i);
+    this.findPlaces();
     this.selDirty = true;
     this.ptr.dirty = true;
+  }
+  /** Looks for all free points the held parts could join. A little in every picture, so that the pointer never waits. */
+  private findPlaces() {
+    this.open = [];
+    this.spots.visible = false;
+    this.st.set({ places: null });
+    this.search = this.held.length && this.held.length <= 60 ? this.places() : null;
+  }
+  private *places(): Generator<void> {
+    const pos = this.spots.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const show = () => {
+      this.spots.geometry.setDrawRange(0, this.open.length);
+      pos.needsUpdate = true;
+      this.spots.visible = this.open.length > 0;
+      this.ptr.dirty = true;
+      this.engine.invalidate();
+    };
+    let since = performance.now();
+    for (const p of [...this.index.parts.values()]) {
+      for (const q of placesFor(this.held, [p], taken(this.index.connections(p)))) {
+        if (this.open.length >= SPOTS) break;
+        pos.setXYZ(this.open.length, q[0] * LDU, -q[1] * LDU, -q[2] * LDU);
+        this.open.push(q);
+      }
+      if (performance.now() - since > 6) {
+        show();
+        yield;
+        since = performance.now();
+      }
+    }
+    show();
+    this.st.set({ places: this.open.length });
+  }
+  /** shows a part where it would go, without adding it; null takes it away */
+  private aside = -1;
+  tryOut(f: { part: string; color: number; m: Mat; instead?: number } | null) {
+    if (this.held.length) return;
+    // the part it would stand for steps aside meanwhile
+    const away = this.model.bricks.get(this.aside);
+    if (away) this.put(away);
+    this.aside = f?.instead ?? -1;
+    if (this.aside >= 0) this.layer.remove(this.aside);
+    this.ghost.clear();
+    this.oHeld.clear();
+    const def = f && this.lib.get(f.part);
+    if (f && def) {
+      this.ghost.set(0, def, f.color, f.m);
+      this.oHeld.color('#46d38a');
+      this.oHeld.show([{ def, m: f.m }]);
+    }
+    this.engine.invalidate();
   }
   cancel() {
     if (!this.fx) return;
@@ -718,10 +844,12 @@ export class Editor {
     this.held = [];
     this.heldBricks = [];
     this.heldControls = [];
+    this.heldGroups = [];
     this.result = null;
     this.ghost.clear();
     this.oHeld.clear();
-    this.dots.visible = false;
+    this.dots.visible = this.spots.visible = false;
+    this.search = null;
     this.selDirty = true;
     if (this.st.state.tool === 'place') this.st.set({ tool: 'select' });
     this.st.set({ held: null });
@@ -760,19 +888,13 @@ export class Editor {
     this.showHeld();
     this.showDots(a.p);
   }
+  /** the places close to the pointer show through the model */
   private showDots(p: V3) {
-    const l = [...this.index.con.near(p, 46, 'M'), ...this.index.con.near(p, 46, 'F')].slice(0, 400);
-    const g = this.dots.geometry;
-    const pos = g.getAttribute('position') as THREE.BufferAttribute,
-      col = g.getAttribute('color') as THREE.BufferAttribute;
-    l.forEach((w, i) => {
-      const e = w.c.g === 'M' ? 0 : 0;
-      pos.setXYZ(i, (w.p[0] + w.a[0] * e) * LDU, -(w.p[1] + w.a[1] * e) * LDU, -(w.p[2] + w.a[2] * e) * LDU);
-      const m = w.c.g === 'M';
-      col.setXYZ(i, m ? 1 : 0.3, m ? 0.78 : 0.8, m ? 0.24 : 1);
-    });
-    g.setDrawRange(0, l.length);
-    pos.needsUpdate = col.needsUpdate = true;
+    const l = this.open.filter(q => norm(sub(q, p)) < 46).slice(0, 400);
+    const pos = this.dots.geometry.getAttribute('position') as THREE.BufferAttribute;
+    l.forEach((q, i) => pos.setXYZ(i, q[0] * LDU, -q[1] * LDU, -q[2] * LDU));
+    this.dots.geometry.setDrawRange(0, l.length);
+    pos.needsUpdate = true;
     this.dots.visible = l.length > 0;
   }
   private commitHeld(force: boolean) {
@@ -790,7 +912,8 @@ export class Editor {
       this.held = [];
       this.ghost.clear();
       this.oHeld.clear();
-      this.dots.visible = false;
+      this.dots.visible = this.spots.visible = false;
+      this.search = null;
       this.st.set({ held: null });
       for (const i of ids) this.put(this.model.bricks.get(i)!);
       const same = ids.every((id, i) => this.model.bricks.get(id)!.m.every((v, k) => Math.abs(v - ms[i][k]) < 1e-3));
@@ -811,15 +934,17 @@ export class Editor {
         if (Math.abs(m.m[0] - b.m[0]) + Math.abs(m.m[2] - b.m[2]) > 1) items.push(m);
       }
     }
-    const ids = this.model.add(items, items.length > 1 ? `Add ${items.length} bricks` : 'Add brick');
-    if (this.heldControls.length)
-      this.model.setControls([...this.model.controls, ...this.heldControls.map(({ index, ...c }) => ({ ...c, brick: ids[index] }))]);
+    const ids = this.model.add(items, items.length > 1 ? `Add ${items.length} bricks` : 'Add brick', {
+      controls: this.heldControls,
+      ...(this.heldGroups.length ? { groups: this.heldGroups } : {}),
+    });
     this.land(ids);
     if (this.heldBricks.length > 1) {
       this.cancel();
       this.select(ids);
     } else {
       this.R = r.m.slice(3);
+      this.findPlaces();
       this.ptr.dirty = true;
     }
     return true;
@@ -1126,6 +1251,7 @@ export class Editor {
       return;
     }
     if (this.fx.update(now)) this.engine.invalidate();
+    if (this.search?.next().done) this.search = null;
     const s = this.st.state;
     if (this.ptr.dirty) {
       this.ptr.dirty = false;

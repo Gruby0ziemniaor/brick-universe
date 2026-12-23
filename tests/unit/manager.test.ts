@@ -37,6 +37,21 @@ describe('manager: understanding', () => {
     ['Remember: no heavier than 1 kg', 'remember', { text: 'no heavier than 1 kg' }],
     ['jakie są wymagania?', 'requirements', {}],
     ['zapomnij o wymaganiach', 'requirements', { clear: true }],
+    ['co tu pasuje?', 'what_fits', {}],
+    ['co mogę tu podłączyć?', 'what_fits', {}],
+    ['what fits here?', 'what_fits', {}],
+    ['what can I attach to it?', 'what_fits', {}],
+    ['which parts fit on this?', 'what_fits', {}],
+    ['zestaw 42115', 'find_set', { query: '42115' }],
+    ['LEGO 42056', 'find_set', { query: '42056' }],
+    ['find set number 42083', 'find_set', { query: '42083' }],
+    ['znajdź zestaw Bugatti Chiron', 'find_set', { query: 'bugatti chiron' }],
+    ['zestaw Bugatti', 'find_set', { query: 'bugatti' }],
+    ['jakie są zestawy z koparką?', 'find_set', { query: 'koparka' }],
+    ['find the lego set with a crane', 'find_set', { query: 'a crane' }],
+    ['pokaż szablony zawieszenia', 'find_construction', { query: 'zawieszenia' }],
+    ['show me templates', 'find_construction', { query: '' }],
+    ['moje konstrukcje', 'find_construction', { query: '' }],
     ['dlaczego nie jedzie?', 'diagnose'],
     ["why doesn't it move?", 'diagnose'],
     ['nie działa', 'diagnose'],
@@ -100,6 +115,10 @@ describe('manager: understanding', () => {
     const r = say(t);
     expect(r?.[0]).toBe(tool);
     if (input) expect(r[1]).toEqual(input);
+  });
+  it('does not take the verb "set" for an official set', () => {
+    for (const t of ['set the colour to red', 'set the speed to 5', 'what goes wrong with it?', 'which gears are set in this model?'])
+      expect(['find_set', 'what_fits'], t).not.toContain(say(t)?.[0]);
   });
   it('changes a planned model through its plan and recolours others', () => {
     expect(say('make it blue', 50, true)[0]).toBe('change_model');

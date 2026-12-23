@@ -68,12 +68,16 @@ test('assemblies can be chosen, hidden, left in place and pulled apart inside', 
   await page.getByRole('button', { name: 'Only the chosen' }).click();
   const at = (k: string) => page.evaluate(k => (window as any).__app.editor.exploded.centre(k), k);
   await expect.poll(async () => page.evaluate(() => (window as any).__app.editor.exploded.st.state.fixed.size)).toBe(14);
-  const a = await page.evaluate(() => {
-    const e = (window as any).__app.editor.exploded,
-      s = e.st.state;
-    return s.list.filter((x: any) => x.key === 'body').map((x: any) => [x.centre[1], e.centre('body')[1]])[0];
-  });
-  expect(Math.abs(a[0] - a[1])).toBeLessThan(120); // the body is back on the car
+  // the body glides back onto the car
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const e = (window as any).__app.editor.exploded,
+          body = e.st.state.list.find((x: any) => x.key === 'body');
+        return Math.abs(body.centre[1] - e.centre('body')[1]);
+      }),
+    )
+    .toBeLessThan(120);
   // space inside
   const wide = await at('engine');
   expect(wide).not.toBeNull();

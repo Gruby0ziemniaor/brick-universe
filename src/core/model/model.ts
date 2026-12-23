@@ -125,9 +125,27 @@ export class Model {
     return c?.label;
   }
 
-  add(items: Omit<Brick, 'id'>[], label = 'Add'): number[] {
-    const added = items.map(b => ({ ...b, m: clean(b.m), id: this.nextId++ }));
-    this.commit({ added, label });
+  /** Adds parts, with the groups and controls they bring along, as one step to undo. Group numbers are given anew. */
+  add(
+    items: Omit<Brick, 'id'>[],
+    label = 'Add',
+    more: { groups?: Group[]; controls?: (Omit<ControlBinding, 'brick'> & { index: number })[] } = {},
+  ): number[] {
+    let next = Math.max(0, ...this.groups.map(g => g.id));
+    const used = new Set(items.map(b => b.g));
+    const map = new Map((more.groups ?? []).filter(g => used.has(g.id)).map(g => [g.id, { id: ++next, name: g.name }]));
+    const added = items.map(b => {
+      const { g, ...rest } = b;
+      const to = more.groups ? map.get(g!)?.id : g;
+      return { ...rest, ...(to === undefined ? {} : { g: to }), m: clean(b.m), id: this.nextId++ };
+    });
+    const controls = (more.controls ?? []).filter(c => added[c.index]).map(({ index, ...c }) => ({ ...c, brick: added[index].id }));
+    this.commit({
+      added,
+      label,
+      ...(map.size ? { groups: { before: this.groups, after: [...this.groups, ...map.values()] } } : {}),
+      ...(controls.length ? { controls: { before: this.controls, after: [...this.controls, ...controls] } } : {}),
+    });
     return added.map(b => b.id);
   }
   remove(ids: Iterable<number>, label = 'Delete') {
@@ -168,6 +186,14 @@ export class Model {
       label: 'Group',
     });
     return id;
+  }
+  renameGroup(id: number, name: string) {
+    const n = name.trim().slice(0, 80);
+    if (!n || !this.groups.some(g => g.id === id && g.name !== n)) return;
+    this.commit({
+      label: 'Rename group',
+      groups: { before: this.groups, after: this.groups.map(g => (g.id === id ? { ...g, name: n } : g)) },
+    });
   }
   ungroup(ids: number[]) {
     const gs = new Set(ids.map(i => this.bricks.get(i)?.g).filter(g => g !== undefined));

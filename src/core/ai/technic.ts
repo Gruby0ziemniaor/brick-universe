@@ -155,6 +155,60 @@ export function wishboneAxle(k: Kit, o: AxleSpec) {
 }
 const AX2 = '32062';
 
+export interface SolidSpec {
+  /** the wheels are driven through a differential */ drive?: boolean;
+  spec?: WheelSpec;
+  rim?: number;
+  frame?: number;
+  color?: number;
+  /** the innermost cross shaft goes through beams beside the rails as well */ wide?: boolean;
+}
+/** how far a wheel of the swinging axle may go up or down; the bodywork leaves this much room */
+const SWING = 44;
+/**
+ * A driven axle in one stiff piece, that swings around its middle like the axle of a tractor or a truck: when one wheel goes
+ * up, the other goes down, and both stay on the ground. Three frames in a row carry the shafts, two long beams hold them
+ * together. A pin and the drive shaft itself, both on one line, are the hinge. Needs rails along z at x = ±40, y = -80 that
+ * reach from z = -120 to z = 120. The shaft comes in from +z as with the wishbone axle.
+ */
+export function solidAxle(k: Kit, o: SolidSpec = {}) {
+  const c = o.frame ?? 0,
+    col = o.color ?? 4,
+    w = o.spec ?? ROCK,
+    drive = o.drive !== false;
+  for (const x of [-100, 0, 100]) k.put('64179', x ? col : c, x, 0, 0);
+  for (const s of [-1, 1]) {
+    for (const z of [-40, 40]) k.pin([s * 50, 0, z], X);
+    k.beam(15, [0, 0, s * 80], X, Z, c);
+    for (const x of [-120, -80, -20, 20, 80, 120]) k.pin([x, 0, s * 70], Z);
+    // the hanger: an upright held at two places, so that it cannot lean forwards
+    k.beam(5, [0, -40, s * 100], Y, Z, c);
+    for (const z of [80, 120]) {
+      k.axle(o.wide && s > 0 && z > 100 ? 7 : 5, [0, -80, s * z], X);
+      k.put('42003', c, 0, -60, s * z);
+      for (const x of [-20, 20]) k.bush([x, -80, s * z], X);
+    }
+    for (const y of [-60, -40]) k.pin([0, y, s * 100], Z, true);
+    const hub = basis(Z, Y, XN);
+    k.within(at(0, 0, 0, s > 0 ? undefined : turn(X, XN)), () => {
+      if (drive) k.put('6589', 19, 17, 0, 0, turn(Z, XN));
+      k.axle(12, [130, 0, 0], X);
+      k.bush([155, 0, 0], X, true);
+      k.put(w.rim, o.rim ?? 71, 210, 0, 0, hub);
+      k.put(w.tyre, 256, 210, 0, 0, hub);
+      k.bush([240, 0, 0], X);
+    });
+  }
+  k.put('3673', 71, 0, 0, -90, turn(X, Z));
+  if (drive) {
+    k.put('62821', 71, 0, 0, 0, basis(ZN, Y, X));
+    k.put('6589', 19, 0, -17, 0, turn(Z, Y));
+    k.put('32198', 19, 0, 0, 33, turn(Z, ZN));
+    k.bush([0, 0, 45], Z, true);
+  } else k.put('3673', 71, 0, 0, 90, turn(X, Z));
+  return { half: 210 + w.w / 2, wheel: 210, y: 0 };
+}
+
 export interface TrailSpec {
   frame?: number;
   color?: number;
@@ -163,12 +217,14 @@ export interface TrailSpec {
   shock?: string;
   /** which axles the motor turns */
   drive?: 'front' | 'rear' | 'all';
+  /** the rear axle in one stiff piece that swings around its middle, for trucks and tractors */
+  solid?: boolean;
 }
-/** Four-wheel-drive car chassis on two wishbone axles, with one motor, a drive shaft and a servo. */
+/** Car chassis with one motor, a drive shaft and a servo. In front wishbones, behind them the same or a swinging solid axle. */
 export function trailChassis(k: Kit, o: TrailSpec = {}) {
   const c = o.frame ?? 0,
     zf = -260,
-    zr = 200;
+    zr = o.solid ? 260 : 200;
   const drive = o.drive ?? 'all';
   const axle = { frame: c, color: o.color, rim: o.rim, spec: o.spec, shock: o.shock };
   let g = { half: 0, wheel: 0, y: 0 };
@@ -178,15 +234,24 @@ export function trailChassis(k: Kit, o: TrailSpec = {}) {
     }),
   );
   k.group('Rear axle', () =>
-    k.within(at(0, 0, zr, turn(X, XN)), () => void wishboneAxle(k, { ...axle, steer: false, drive: drive !== 'front' })),
+    k.within(at(0, 0, zr, turn(X, XN)), () => {
+      if (o.solid) solidAxle(k, { ...axle, drive: drive !== 'front', wide: true });
+      else wishboneAxle(k, { ...axle, steer: false, drive: drive !== 'front' });
+    }),
   );
   k.group('Drive chassis', () => {
     for (const s of [-1, 1]) {
       k.beam(15, [s * 40, -80, -160], Z, X, c);
-      k.beam(15, [s * 40, -80, 140], Z, X, c);
-      for (const z of [-300, -220, 160, 240]) k.pin([s * 50, -80, z], X);
-      k.tbrick(16, [s * 60, -90, -20], 'z', c);
-      for (const z of [-160, -100, -60, 0, 40, 80]) k.pin([s * 50, -80, z], X);
+      k.beam(15, [s * 40, -80, o.solid ? 240 : 140], Z, X, c);
+      for (const z of o.solid ? [-300, -220] : [-300, -220, 160, 240]) k.pin([s * 50, -80, z], X);
+      k.tbrick(16, [s * 60, -90, o.solid ? 0 : -20], 'z', c);
+      for (const z of o.solid ? [-140, -100, -60, 120] : [-160, -100, -60, 0, 40, 80]) k.pin([s * 50, -80, z], X);
+      if (o.solid)
+        for (const t of [-1, 1]) {
+          // uprights for the bodywork, each held by the rail at two places
+          k.put('32526', c, s * 60, -160, zr + t * 40, basis(t > 0 ? Z : ZN, t > 0 ? X : XN, Y));
+          for (const z of [40, 60]) k.pin([s * 50, -80, zr + t * z], X);
+        }
       // arms with studs on both ends of the car carry the bodywork
       for (const [z, t] of [
         [zf - 40, zf],
@@ -212,16 +277,37 @@ export function trailChassis(k: Kit, o: TrailSpec = {}) {
     k.gear(12, [0, -60, 120], Z, 0);
     k.put('32498', 0, 0, 0, 120, turn(Z, Z));
     k.bush([0, 0, 105], Z, true);
-    k.axle(12, [0, 0, 50], Z);
-    k.axle(8, [0, 0, -150], Z);
-    k.put('59443', 4, 0, 0, -70);
+    // to the axle behind, or only as far as the gear that turns it
+    const long = o.solid && drive !== 'front';
+    if (o.solid && !long) k.axle(10, [0, 0, 30], Z);
+    else k.axle(12, [0, 0, long ? 110 : 50], Z);
+    if (!o.solid || drive !== 'rear') {
+      k.axle(8, [0, 0, -150], Z);
+      k.put('59443', 4, 0, 0, -70);
+    }
+    if (long && drive !== 'rear') {
+      k.axle(3, [0, 0, -40], Z);
+      k.put('59443', 4, 0, 0, -10);
+    }
   });
   const w = o.spec ?? ROCK;
   const room: KeepOut[] = [];
-  for (const [z, steer] of [
-    [zf, true],
-    [zr, false],
-  ] as const) {
+  if (o.solid) {
+    // the axle with its beams, tilted either way; the wheels as high as they swing and as low
+    room.push({ min: [-152, -44, zr - 92], max: [152, 60, zr + 92] }, { min: [-60, -92, zr - 132], max: [60, 60, zr + 132] });
+    for (const s of [-1, 1]) {
+      const inner = 152,
+        outer = g.half + 10;
+      for (const y of [0, -SWING]) room.push({ p: [(s * (inner + outer)) / 2, y, zr], axis: X, r: w.r + 8, len: outer - inner - 16 });
+      room.push({ min: [s > 0 ? inner : -outer, 0, zr - w.r - 6], max: [s > 0 ? outer : -inner, w.r + 40, zr + w.r + 6] });
+    }
+  }
+  for (const [z, steer] of o.solid
+    ? ([[zf, true]] as const)
+    : ([
+        [zf, true],
+        [zr, false],
+      ] as const)) {
     // arms, shock absorbers and half shafts, then the tie rods with their link and cranks
     room.push({ min: [-172, -104, z - 62], max: [172, 60, z + 62] });
     room.push(steer ? { min: [-172, -104, z - 126], max: [172, 24, z - 50] } : { min: [-172, -30, z + 50], max: [172, 30, z + 94] });
@@ -241,7 +327,7 @@ export function trailChassis(k: Kit, o: TrailSpec = {}) {
     half: g.half,
     wheels: [-1, 1].flatMap(s => [
       { x: s * g.wheel, y: g.y, z: zf, r: w.r, w: w.w, steer: true },
-      { x: s * g.wheel, y: g.y, z: zr, r: w.r, w: w.w, steer: false },
+      { x: s * g.wheel, y: o.solid ? 0 : g.y, z: zr, r: w.r, w: w.w, steer: false },
     ]),
   };
 }

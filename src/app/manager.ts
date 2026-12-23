@@ -31,6 +31,9 @@ import { PURPOSE } from '../core/analysis/assemblies.ts';
 import { toEnglish } from '../core/parts/polish.ts';
 import { fold } from '../core/text.ts';
 import type { NeedState } from '../core/manager/needs.ts';
+import { COMMON, suggest, taken } from '../core/connect/suggest.ts';
+import { findConstructions, insert, openShelf } from './library.ts';
+import { layOutSet, sets } from './sets.ts';
 
 export interface Action {
   label: string;
@@ -540,6 +543,117 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: 'find_set',
+    label: 'Looked through the official sets',
+    description:
+      'Searches the offline list of official LEGO sets by number, name, theme or year. Only sets returned here may be named; a set that is not listed is unknown, not made up.',
+    properties: { query: { type: 'string' } },
+    required: ['query'],
+    run: async i => {
+      const q = String(i.query);
+      await sets.open();
+      const l = sets.search(q, 6);
+      const open = act('Search in the Find window', 'open_find', { tab: 'sets', query: q });
+      if (!l.length)
+        return {
+          text: `No official set in the list matches “${q}”. The list ends in ${sets.date.slice(0, 4)}, so a newer set can be missing.`,
+          actions: [open],
+        };
+      const best = l.find(s => s.listed);
+      return {
+        text: `Official sets in the list:\n${l.map(s => `- ${s.num.replace(/-1$/, '')} ${s.name}, ${s.year}, ${s.theme}. ${n(s.parts, 'part')}.${s.listed ? '' : ' No parts list.'}`).join('\n')}`,
+        actions: [...(best ? [act(`Lay out the parts of ${best.num.replace(/-1$/, '')}`, 'lay_out_set', { number: best.num })] : []), open],
+        data: l,
+      };
+    },
+  },
+  {
+    name: 'lay_out_set',
+    label: 'Laid out a set',
+    description:
+      'Opens a new project with every part of an official set lying sorted on the ground. It is the parts list, not the built model.',
+    properties: { number: { type: 'string' } },
+    required: ['number'],
+    run: async i => {
+      await sets.open();
+      const s = sets.get(String(i.number));
+      if (!s) return { text: `There is no set ${i.number} in the list.` };
+      if (!s.listed) return { text: `There is no parts list for ${s.num.replace(/-1$/, '')} ${s.name}.` };
+      await layOutSet(s);
+      return {
+        text: `The parts of ${s.num.replace(/-1$/, '')} ${s.name} lie sorted in a new project. The building steps of official sets are not included.`,
+      };
+    },
+  },
+  {
+    name: 'find_construction',
+    label: 'Looked through the constructions',
+    description: 'Lists ready constructions (own ones and tested Technic templates: chassis, suspension, gearboxes, turntables) by words.',
+    properties: { query: { type: 'string' } },
+    run: async i => {
+      await openShelf();
+      const q = String(i.query ?? '');
+      const l = findConstructions(q);
+      const open = act('Open the constructions', 'open_find', { tab: 'constructions', query: l.length ? q : '' });
+      if (!l.length) return { text: `No construction matches “${q}”.`, actions: [open] };
+      return {
+        text: `Ready constructions:\n${l
+          .slice(0, 8)
+          .map(e => `- ${e.name}. ${e.about}`)
+          .join('\n')}`,
+        actions: [...l.slice(0, 2).map(e => act(`Take: ${e.name}`, 'insert_construction', { id: e.id })), open],
+        data: l.map(e => ({ id: e.id, name: e.name, about: e.about, kind: e.kind })),
+      };
+    },
+  },
+  {
+    name: 'insert_construction',
+    label: 'Took a construction',
+    description: 'Puts a construction found with find_construction in the user’s hand, to be placed with the mouse.',
+    properties: { id: { type: 'string' } },
+    required: ['id'],
+    run: async i => {
+      await openShelf();
+      const e = findConstructions('').find(x => x.id === i.id);
+      if (!e) return { text: `There is no construction ${i.id}.` };
+      await toBuild();
+      await insert(e.parts());
+      return { text: `${e.name} is in your hand. Click in the 3D view to place it, Esc to put it away.` };
+    },
+  },
+  {
+    name: 'open_find',
+    label: 'Opened the Find window',
+    description: 'Opens the window with official sets, real vehicles and constructions.',
+    properties: { tab: { type: 'string', enum: ['sets', 'vehicles', 'constructions'] }, query: { type: 'string' } },
+    required: ['tab'],
+    run: async i => {
+      app.set({ dialog: { kind: 'find', data: { tab: i.tab, q: i.query ?? '' } } });
+      return { text: 'The Find window is open.' };
+    },
+  },
+  {
+    name: 'what_fits',
+    label: 'Tried parts on the selected one',
+    description: 'For the one selected part: which common parts can be connected to it now. Each was tried and holds without overlapping.',
+    properties: {},
+    run: async () => {
+      const ed = refs.editor,
+        ids = [...(ed?.st.state.selection ?? [])];
+      if (!ed || ids.length !== 1) return { text: 'Select one part in the 3D view first, then ask again.' };
+      const p = ed.index.parts.get(ids[0]);
+      if (!p) return { text: 'Select one part in the 3D view first, then ask again.' };
+      await lib.ensure(COMMON.map(c => c[0]));
+      const { fits } = await suggest(ed.index, lib, p.id, taken(ed.index.connections(p)), { limit: 8 });
+      return fits.length
+        ? {
+            text: `These parts can be connected to ${nameOf(p.def.id)} now:\n${fits.map(f => `- ${nameOf(f.part)} (${f.part})${f.why ? `. ${f.why}` : ''}`).join('\n')}`,
+            actions: fits.slice(0, 2).map(f => act(`Place ${f.part}`, 'take_part', { id: f.part })),
+          }
+        : { text: `Nothing from the common parts can be connected to ${nameOf(p.def.id)}: its points are taken or there is no room.` };
+    },
+  },
+  {
     name: 'mechanics',
     label: 'Worked out the mechanics',
     description:
@@ -899,7 +1013,7 @@ export const TOOLS: Tool[] = [
     description: 'Lists what the manager can do.',
     properties: {},
     run: async () => ({
-      text: 'I can work on the open project:\n- report its state and what to do next\n- check it and repair overlaps or loose parts\n- suggest improvements and compare them with the original\n- take it apart into assemblies and show one system\n- find out why something does not move\n- remember what the project has to meet\n- build or change a model from words\n- run any lab test and explain the result\n- calculate speed, pull, climbing and gears\n- find parts, in the model or in the library\n- add up the cost and find savings\n- make the building manual',
+      text: 'I can work on the open project:\n- report its state and what to do next\n- check it and repair overlaps or loose parts\n- suggest improvements and compare them with the original\n- take it apart into assemblies and show one system\n- find out why something does not move\n- remember what the project has to meet\n- build or change a model from words\n- run any lab test and explain the result\n- calculate speed, pull, climbing and gears\n- find parts, in the model or in the library\n- find official sets and ready constructions\n- tell what fits on the selected part\n- add up the cost and find savings\n- make the building manual',
       actions: [
         act('How is the project?', 'project_status'),
         act('Check it', 'check_model'),

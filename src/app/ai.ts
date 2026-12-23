@@ -4,7 +4,7 @@ import { modifyPlan, planOffline, type BuildPlan } from '../core/ai/plan.ts';
 import { questionsFor, withAnswers, type Question } from '../core/ai/questions.ts';
 import { addNeeds, readNeeds } from '../core/manager/needs.ts';
 import type { Item } from '../core/ai/kit.ts';
-import { app, lib, model, refs, save, say, settle, store } from './studio.ts';
+import { app, create, lib, model, refs, save, say, settle, store } from './studio.ts';
 import { builder, Stopped } from './core.ts';
 import { claudePlan } from './claude.ts';
 import { Store } from './store.ts';
@@ -65,6 +65,13 @@ export function clarify(prompt: string): Question[] {
     job.set({ ...IDLE, state: 'asking', project: project!.id, prompt: text, questions });
   }
   return questions;
+}
+/** a new project from a description */
+export async function startNew(text: string) {
+  if (!text.trim()) return;
+  await create('New project');
+  app.set({ tab: 'ai' });
+  if (!clarify(text).length) void construct(text);
 }
 export function answer(picked: Record<string, number>) {
   const { state, prompt, questions } = job.state;

@@ -125,16 +125,49 @@ describe('mechanics in plain words', () => {
   it('changes the running gear of a design and keeps the rest', () => {
     const a = planOffline('czerwona ciężarówka');
     const b = modifyPlan(a, 'daj jej napęd 4x4').plan;
-    expect(b.features).toEqual(['independent']);
+    expect(b.features).toEqual(['independent', 'solid']);
     const c = modifyPlan(b, 'zmień zawieszenie na miękkie').plan;
-    expect(c.features).toEqual(['independent', 'soft']);
+    expect(c.features).toEqual(['independent', 'solid', 'soft']);
     const d = modifyPlan(c, 'napęd tylko na tył').plan;
-    expect(d.features.sort()).toEqual(['independent', 'rwd', 'soft']);
+    expect(d.features.sort()).toEqual(['independent', 'rwd', 'soft', 'solid']);
     expect(d.understood.filter(u => u.startsWith('Drive:'))).toEqual(['Drive: rear wheels, through a differential']);
     expect([d.kind, d.colors.main]).toEqual(['truck', 4]);
     const e = modifyPlan(d, 'make it bigger');
     expect(e.changes).toEqual([]);
     expect(e.plan.limits.join()).toMatch(/cannot be made longer/);
+  });
+});
+describe('suspension by kind of vehicle', () => {
+  it.each([
+    ['ciężarówka 4x4', true],
+    ['wywrotka z zawieszeniem', true],
+    ['ciężarówka z niezależnym zawieszeniem', false],
+    ['truck on double wishbones', false],
+    ['ciężarówka ze sztywnym mostem', true],
+    ['ciężarówka, niezależne zawieszenie', false],
+    ['ciężarówka, zależne zawieszenie z tyłu', true],
+    ['terenówka z zawieszeniem', false],
+    ['jeep ze sztywnymi mostami', false],
+  ])('%s: solid rear axle %s', (t, solid) => {
+    const p = planOffline(t);
+    expect(p.features).toContain('independent');
+    expect(p.features.includes('solid')).toBe(solid);
+    expect(p.understood.some(u => u.includes('solid axle that swings'))).toBe(solid);
+  });
+  it('says what of a wish for solid axles is not built', () => {
+    expect(planOffline('jeep ze sztywnymi mostami').limits.join()).toMatch(/tested on trucks only/);
+    expect(planOffline('ciężarówka ze sztywnymi mostami').limits.join()).toMatch(/Only the rear axle is solid/);
+    expect(planOffline('ciężarówka 4x4').limits.join()).not.toMatch(/solid/);
+  });
+  it('goes back to springs on every wheel when asked', () => {
+    const p = modifyPlan(planOffline('ciężarówka 4x4'), 'daj niezależne zawieszenie').plan;
+    expect(p.features).toEqual(['independent']);
+  });
+  it('drops the word where it would promise too much', () => {
+    const j = { kind: 'car', title: 'x', style: 'sedan', colors: { main: 4, second: 0, accent: 14 }, features: ['independent', 'solid'] };
+    expect(checkPlan(j, () => true).features).toEqual(['independent']);
+    expect(checkPlan({ ...j, kind: 'truck', style: 'box' }, () => true).features).toEqual(['independent', 'solid']);
+    expect(checkPlan({ ...j, kind: 'truck', style: 'box', features: ['solid'] }, () => true).features).toEqual([]);
   });
 });
 describe('questions before building', () => {

@@ -542,6 +542,7 @@ checking strength => sprawdzam wytrzymałość
 Adding supports to the {0} => Dodaję podpory: {0}
 Laying {0} bricks => Układam klocki: {0}
 Drive chassis => Podwozie z napędem
+The rear axle is one stiff piece on a hinge in the middle: when one wheel goes up, the other goes down, and both stay on the ground. The front wheels hang on two arms each, with shock absorbers. => Tylny most jest jednym sztywnym kawałkiem na zawiasie pośrodku: gdy jedno koło idzie w górę, drugie idzie w dół i oba stoją na ziemi. Przednie koła wiszą na dwóch wahaczach każde, z amortyzatorami.
 Every wheel hangs on its own two arms with two shock absorbers, so one can go over a stone while the others stay on the ground. => Każde koło wisi na własnych dwóch wahaczach z dwoma amortyzatorami, więc jedno może wjechać na kamień, a pozostałe stoją na ziemi.
 One motor turns the driven wheels through a 3:1 gear pair, a drive shaft and a differential. => Jeden silnik napędza koła przez przekładnię 3:1, wał napędowy i dyferencjał.
 One motor turns all four wheels through a 3:1 gear pair, a drive shaft and a differential on each axle. => Jeden silnik napędza wszystkie cztery koła przez przekładnię 3:1, wał napędowy i dyferencjał na każdej osi.
@@ -582,7 +583,9 @@ Motor: one large motor, geared down 4.2:1 to the wheels => Silnik: jeden duży, 
 Motors: one for each rear wheel => Silniki: po jednym na każde tylne koło
 MacPherson struts are not among the tested assemblies. This model gets double wishbones, so each wheel moves on its own. => Kolumn MacPhersona nie ma wśród sprawdzonych zespołów. Ten model dostaje podwójne wahacze, więc każde koło porusza się osobno.
 Multi-link suspension is not among the tested assemblies. This model gets double wishbones, so each wheel moves on its own. => Zawieszenia wielowahaczowego nie ma wśród sprawdzonych zespołów. Ten model dostaje podwójne wahacze, więc każde koło porusza się osobno.
-Solid axles are not among the tested assemblies. This model gets double wishbones, so each wheel moves on its own. => Sztywnych mostów nie ma wśród sprawdzonych zespołów. Ten model dostaje podwójne wahacze, więc każde koło porusza się osobno.
+Only the rear axle is solid. The front wheels steer, and for that the tested assembly has double wishbones. => Sztywny jest tylko tylny most. Przednie koła skręcają, a sprawdzony zespół do tego ma podwójne wahacze.
+Solid axles are tested on trucks only. This car gets double wishbones, so each wheel moves on its own. => Sztywne mosty są sprawdzone tylko w ciężarówkach. Ten samochód dostaje podwójne wahacze, więc każde koło porusza się osobno.
+Suspension: double wishbones with shock absorbers in front, a solid axle that swings around its middle at the back => Zawieszenie: z przodu podwójne wahacze z amortyzatorami, z tyłu sztywny most, który waha się wokół swojego środka
 No suspension: the wheels are mounted straight to the frame => Bez zawieszenia: koła są osadzone wprost w ramie
 Without suspension only the rear wheels are driven, each by its own motor. => Bez zawieszenia napędzane są tylko tylne koła, każde własnym silnikiem.
 You asked for {0} motors. The tested chassis uses one motor for driving and a servo for steering. => Silniki w opisie: {0}. Sprawdzone podwozie ma jeden silnik do jazdy i serwo do skręcania.
@@ -930,10 +933,37 @@ Both sides are {0} alike => Obie strony są zgodne w {0}
 Every part has a counterpart. => Każda część ma swój odpowiednik.
 - find out why something does not move => - sprawdzić, dlaczego coś się nie rusza
 Marked {0}: => Zaznaczono: {0}
+Off-road chassis, four-wheel drive => Podwozie terenowe z napędem na cztery koła
+Every wheel hangs on two wishbones with shock absorbers. One motor drives both axles through a shaft and two differentials, a servo steers. => Każde koło wisi na dwóch wahaczach z amortyzatorami. Jeden silnik napędza obie osie przez wał i dwa dyferencjały, a serwo skręca.
+Chassis with independent suspension, rear-wheel drive => Podwozie z niezależnym zawieszeniem, napęd na tył
+Double wishbones and shock absorbers all round. The motor drives the rear wheels through a differential, a servo steers the front ones. => Podwójne wahacze i amortyzatory przy każdym kole. Silnik napędza tylne koła przez dyferencjał, a serwo skręca przednie.
+Chassis with independent suspension, front-wheel drive => Podwozie z niezależnym zawieszeniem, napęd na przód
+Double wishbones and shock absorbers all round. The front wheels are driven and steered at once, through universal joints. => Podwójne wahacze i amortyzatory przy każdym kole. Przednie koła są jednocześnie napędzane i skrętne, dzięki przegubom.
+Low car chassis with steering => Niskie podwozie samochodu ze skrętem kół
+No suspension, so it stays low and stiff. Each rear wheel has its own motor, which makes a differential unnecessary. A servo steers. => Bez zawieszenia, więc jest niskie i sztywne. Każde tylne koło ma własny silnik, dlatego dyferencjał nie jest potrzebny. Skręca serwo.
+Chassis that steers like a tank => Podwozie skręcające jak czołg
+One motor per side turns all wheels of that side. Both forwards: it drives. One each way: it turns on the spot. => Po jednym silniku na stronę, każdy obraca wszystkie koła swojej strony. Oba do przodu: jedzie. Każdy w inną stronę: obraca się w miejscu.
+Truck chassis with a swinging solid axle, four-wheel drive => Podwozie ciężarówki z wahliwym sztywnym mostem, napęd na cztery koła
+The rear axle is one stiff piece on a hinge in the middle, so all four wheels stay on the ground without any springs at the back. In front wishbones and shock absorbers. => Tylny most jest jednym sztywnym kawałkiem na zawiasie pośrodku, więc wszystkie cztery koła stoją na ziemi bez żadnych sprężyn z tyłu. Z przodu wahacze i amortyzatory.
+Driven solid axle that swings around its middle => Napędzany sztywny most, który waha się wokół swojego środka
+Frames and beams make one stiff bridge with a differential in it. A pin in front and the drive shaft behind are its hinge: one wheel goes up, the other goes down. => Ramki i belki tworzą jeden sztywny most z dyferencjałem w środku. Zawiasem jest kołek z jednej strony i wał napędowy z drugiej: jedno koło idzie w górę, drugie w dół.
+Driven axle on double wishbones => Oś napędzana na podwójnych wahaczach
+A differential in the middle, universal joints to the wheels, wishbones above and below. The shaft comes in from behind. => W środku dyferencjał, do kół idą przeguby, a wahacze są u góry i u dołu. Wał wchodzi od tyłu.
+Axle => Oś
+Free-running axle on double wishbones => Oś bez napędu na podwójnych wahaczach
+The wheels turn freely and follow the ground one by one. Tie rods keep them straight. => Koła toczą się swobodnie i każde osobno dopasowuje się do podłoża. Drążki trzymają je prosto.
+Turning platform with a motor => Obrotnica z silnikiem
+A turntable with teeth on the outside. A motor with a 12-tooth gear walks around it and takes the platform along. => Obrotnica z zębami na zewnątrz. Silnik z zębatką o 12 zębach krąży wokół niej i obraca platformę.
+Excavator arm on a turning platform => Ramię koparki na obrotnicy
+Two joints, each with a worm gear and 40 teeth. A worm holds its load by itself, so the arm stays up with the motor off. => Dwa przeguby, każdy ze ślimakiem i zębatką o 40 zębach. Ślimak sam trzyma ciężar, więc ramię nie opada przy wyłączonym silniku.
+Reduction gear, 45 to 1 => Przekładnia redukcyjna 45 do 1
+Three pairs of gears, one after the other: 8 to 24, 8 to 24 and 8 to 40 teeth. The output is slow and very strong. => Trzy pary zębatek jedna za drugą: 8 do 24, 8 do 24 i 8 do 40 zębów. Wyjście obraca się wolno i z dużą siłą.
+Turning and lifting => Obracanie i podnoszenie
 `;
 /** nouns behind a number: one, a few, many */
 export const NOUNS: Record<string, [string, string, string]> = {
   part: ['część', 'części', 'części'],
+  construction: ['konstrukcja', 'konstrukcje', 'konstrukcji'],
   piece: ['sztuka', 'sztuki', 'sztuk'],
   brick: ['klocek', 'klocki', 'klocków'],
   overlap: ['nachodzenie', 'nachodzenia', 'nachodzeń'],

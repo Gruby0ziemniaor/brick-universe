@@ -8,7 +8,7 @@
  */
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { Connection, Placed } from '../connect/connect.ts';
-import { assemble, type Hinge, partOf, type Mechanism } from './assemble.ts';
+import { assemble, coaxial, type Hinge, partOf, type Mechanism } from './assemble.ts';
 import { foldStops, tieShape, tiesOf, type Block, type Tie } from './ties.ts';
 import { buildTrains, ratioFrom, solveSmall, type Train } from './drivetrain.ts';
 import { Stops } from './stops.ts';
@@ -77,6 +77,14 @@ export interface MotorInput {
   value: number;
   mode: 'speed' | 'servo';
   speed: number;
+}
+export interface SpringState {
+  part: number;
+  /** its middle in the frame the model was built in, LDU */ at: V3;
+  /** share of its stroke, 0 = as built, 1 = pressed in all the way */ use: number;
+  /** how far it is pressed in, and how far it can be */ mm: number;
+  stroke: number;
+  /** what it pushes with, newtons, without the damping */ force: number;
 }
 export interface MotorState {
   brick: number;
@@ -260,6 +268,7 @@ export class Simulation {
   private tyreOf = new WeakMap<Body, number>();
   surfaces = new Map<number, Surface>();
   stepMs = 0;
+  /** when something came off for the last time */ lastBreak = -1e9;
   contactCount = 0;
   onBreak?: (c: Construct, e: BreakEvent) => void;
   private colliderPart = new Map<
@@ -456,6 +465,15 @@ export class Simulation {
       // a gear on an axle that runs through several bodies goes with that axle
       for (const i of group) {
         const o = new Set(by.get(i)!.map(h => other(h, i)));
+        // a drive shaft on the line of a hinge between two bodies: it only turns, the hinge itself holds them together
+        if (o.size === 2) {
+          const [x, y] = [...o].sort((p, q) => m.islands[q].mass - m.islands[p].mass),
+            v = by.get(i)!.find(h => other(h, i) === x)!;
+          const line = (h: Hinge) => coaxial(v.p, v.axis, h.p, h.axis);
+          if (!ok[x] && !ok[y] && by.get(i)!.every(line) && by.get(x)!.some(h => other(h, x) === y && line(h)))
+            host.set(i, { body: x, via: v });
+          continue;
+        }
         if (o.size !== 1) continue;
         const H = [...o][0];
         if (host.has(H) || (ok[H] && H > i && by.get(H)!.length === 1)) continue;
@@ -1159,8 +1177,9 @@ export class Simulation {
     if (Math.abs(e) > slip) J.anchor = J.angle + Math.sign(e) * slip;
     const sliding = Math.abs(J.w) > 0.6 && Math.abs(e) >= slip;
     const d = sliding ? limit / Math.abs(J.w) : Math.min(limit / 0.4, (J.ie / this.dt) * 6 + limit);
-    const target = sliding ? 0 : ((limit / slip) * (J.anchor - J.angle)) / d;
-    const D = d + extra + sync;
+    // a shaft that bears none of the motor's torque has nothing that holds it, and must not get 0 / 0 either
+    const target = sliding || !d ? 0 : ((limit / slip) * (J.anchor - J.angle)) / d;
+    const D = d + extra + sync + 1e-9;
     J.j.configureMotorVelocity((d * target + sync * want) / D, D);
   }
 
@@ -1614,6 +1633,25 @@ export class Simulation {
       return [(built - norm(sub(this.farEnd(l), l.t.pa))) / (built - c.mech.springs[l.t.spring].least)];
     });
   }
+  /** every shock absorber that still holds at both ends: how far it is pressed in and how hard it pushes */
+  springStates(c: Construct): SpringState[] {
+    return c.links.flatMap(l => {
+      if (l.t.spring === undefined || l.a === l.b) return [];
+      const s = c.mech.springs[l.t.spring];
+      const built = norm(sub(l.t.pb, l.t.pa)),
+        now = norm(sub(this.farEnd(l), l.t.pa));
+      return [
+        {
+          part: s.part,
+          at: l.t.pa.map((v, i) => (v + l.t.pb[i]) / 2) as V3,
+          use: (built - now) / (built - s.least),
+          mm: (built - now) * LDU * 10,
+          stroke: (built - s.least) * LDU * 10,
+          force: Math.max(0, s.k * (s.rest - now) * LDU),
+        },
+      ];
+    });
+  }
   /** a piston that is pressed in all the way hits the end of its cylinder, and a tie rod can lie against the lever that holds it */
   private bump(c: Construct) {
     for (const [i, l] of c.links.entries()) {
@@ -1699,7 +1737,16 @@ export class Simulation {
     for (const [id, e] of c.partBody) old.set(id, e.body);
     c.mech = assemble(c.parts, c.conns);
     this.build(c, old);
+    this.lastBreak = this.time;
     this.onBreak?.(c, ev);
+  }
+  /**
+   * A wreck of hundreds of pieces is followed with fewer iterations once the blow itself is over. The pieces lie where they
+   * would lie anyway, and the picture does not stand still. Not for whoever measures something on the wreck.
+   */
+  spare() {
+    const n = this.constructs.reduce((q, c) => q + c.bodies.length, 0);
+    this.world.numSolverIterations = n > 120 && this.time - this.lastBreak > 0.15 ? 5 : 12;
   }
 
   step() {

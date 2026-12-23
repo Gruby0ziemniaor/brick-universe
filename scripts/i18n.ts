@@ -9,6 +9,7 @@ import ts from 'typescript';
 /** files whose strings reach the screen */
 const ROOTS = [
   'src/app',
+  'src/core/connect',
   'src/core/lab',
   'src/core/manager',
   'src/core/analysis',
@@ -21,6 +22,8 @@ const ROOTS = [
   'src/core/control',
   'src/core/connect',
   'src/core/parts',
+  'src/core/sets',
+  'src/core/library',
 ];
 const SKIP =
   /\/i18n\/|claude\.ts$|claudepage\.ts$|core\.worker\.ts$|theme\.css|brickify\.ts$|compile\.ts$|codec\.ts$|solid\.ts$|infer\.ts$|ldraw-geometry\.ts$|colors\.json|xlsx\.ts$|intent\.ts$|polish\.ts$|vehicles\.ts$/;

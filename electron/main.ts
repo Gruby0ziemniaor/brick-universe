@@ -310,6 +310,8 @@ else {
           { rebrickable: readSecret('rebrickable'), bricklink: readSecret('bricklink') },
         );
       });
+      safe('sets', (q: string) => offers.sets(String(q).slice(0, 100), readSecret('rebrickable')));
+      safe('set-parts', (n: string) => offers.parts(String(n), readSecret('rebrickable')));
       safe('update', checkUpdate);
       safe('ready', () => {
         listening = true;

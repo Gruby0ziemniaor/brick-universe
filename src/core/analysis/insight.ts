@@ -4,7 +4,7 @@
  */
 import type { Connection, Placed } from '../connect/connect.ts';
 import { pairKey } from './collide.ts';
-import { aabb, xf, type Mat } from '../math.ts';
+import { aabb, xf, type Mat, type V3 } from '../math.ts';
 import { assemble, type Mechanism } from '../sim/assemble.ts';
 import { buildTrains, evenRates } from '../sim/drivetrain.ts';
 import { Stops } from '../sim/stops.ts';
@@ -31,6 +31,15 @@ export interface Insight {
   reach: Reach[];
   systems: { key: string; system: System; name: string; parts: number; mass: number }[];
 }
+export type Corner = { front: boolean; side: 'left' | 'right' | 'middle' };
+/** which corner of the machine a point of the model belongs to, seen from the driver's seat */
+export function cornerOf(at: V3, bounds: number[], front: 1 | -1): Corner {
+  const x = at[0] - (bounds[0] + bounds[3]) / 2,
+    z = at[2] - (bounds[2] + bounds[5]) / 2;
+  // with the front at -z and up at -y, the left hand points to +x
+  return { front: z * front > 0, side: Math.abs(x) < 10 ? 'middle' : x * front < 0 ? 'left' : 'right' };
+}
+
 /**
  * Parts put together in an hour. Not a LEGO figure: a round number for unhurried building with instructions, with Technic
  * parts counted at half the pace because they have to be lined up.
@@ -57,8 +66,8 @@ export function balance(ps: Placed[], front: 1 | -1): Insight['balance'] {
     x1 = Math.max(...xs);
   if (z1 - z0 < 60 || x1 - x0 < 40) return null;
   const near = Math.max(0, Math.min(1, (z1 - st.com[2]) / (z1 - z0))); // share on the axle at the smallest z
-  const right = Math.max(0, Math.min(1, (st.com[0] - x0) / (x1 - x0))); // share on the wheels at the largest x
-  return { front: front < 0 ? near : 1 - near, left: front < 0 ? 1 - right : right };
+  const far = Math.max(0, Math.min(1, (st.com[0] - x0) / (x1 - x0))); // share on the wheels at the largest x, the left ones when the front is at -z
+  return { front: front < 0 ? near : 1 - near, left: front < 0 ? far : 1 - far };
 }
 
 /** parts of the same kind, colour and place: only one of them can be built */
