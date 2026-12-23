@@ -35,6 +35,7 @@ import { AiPanel } from './panels/AiPanel.tsx';
 import { ControlsPanel } from './panels/ControlsPanel.tsx';
 import { CheckPanel } from './panels/CheckPanel.tsx';
 import { ManagerPanel } from './panels/ManagerPanel.tsx';
+import { ExplodeButton, ExplodeLabels, ExplodePanel } from './panels/ExplodePanel.tsx';
 import { Btn, IB, MenuButton, tip } from './ui/kit.tsx';
 import { norm, sub } from '../core/math.ts';
 
@@ -79,6 +80,18 @@ const TABS: [RightTab, string, typeof Box][] = [
   ['manager', 'Manager', MessageCircle],
 ];
 export function RightPanel({ editor }: { editor: Editor | null }) {
+  return editor ? <Right editor={editor} /> : <Tabs editor={null} />;
+}
+function Right({ editor }: { editor: Editor }) {
+  return useStore(editor.exploded.st, s => s.open) ? (
+    <Side side="r" label="Assemblies">
+      <ExplodePanel editor={editor} />
+    </Side>
+  ) : (
+    <Tabs editor={editor} />
+  );
+}
+function Tabs({ editor }: { editor: Editor | null }) {
   const open = useStore(app, s => s.settings.right),
     tab = useStore(app, s => s.tab);
   if (!open) return null;
@@ -116,7 +129,8 @@ const GRID: [number, string][] = [
 export function BuildOverlay({ editor }: { editor: Editor }) {
   const s = useStore(editor.st, x => x),
     left = useStore(app, x => x.settings.left),
-    right = useStore(app, x => x.settings.right);
+    right = useStore(app, x => x.settings.right),
+    apart = useStore(editor.exploded.st, x => x.open);
   const dist = s.measure?.b ? norm(sub(s.measure.b, s.measure.a)) : 0;
   const label = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -145,7 +159,9 @@ export function BuildOverlay({ editor }: { editor: Editor }) {
     n = s.selection.size;
   return (
     <>
-      <div className="float tools" role="toolbar" aria-label="Building tools">
+      <ExplodeButton editor={editor} />
+      {apart && <ExplodeLabels editor={editor} />}
+      <div className="float tools" role="toolbar" aria-label="Building tools" hidden={apart}>
         <IB t={left ? 'Hide parts' : 'Show parts'} on={left} onClick={() => patchSettings({ left: !left })}>
           <PanelLeft size={17} />
         </IB>
@@ -362,8 +378,10 @@ function Status({ editor }: { editor: Editor }) {
     }, 700);
     return () => clearInterval(t);
   }, [editor]);
-  const hint =
-    tool === 'place'
+  const apart = useStore(editor.exploded.st, s => s.open);
+  const hint = apart
+    ? 'Click an assembly to look at it alone · drag to turn the view · Esc puts everything back'
+    : tool === 'place'
       ? 'Click to place · R, T, Y turn · Alt ignores overlaps · Esc puts it away'
       : tool === 'select'
         ? 'Drag a part to move it · Shift-drag selects an area · right-drag orbits · wheel zooms'

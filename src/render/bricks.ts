@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import type { PartDef } from '../core/parts/library.ts';
 import { aabb, xdi, xfi, unit, xd, xf, type Mat, type V3 } from '../core/math.ts';
-import { brickMaterial, edgeMaterial } from './colors.ts';
+import { brickMaterial, edgeMaterial, GHOST } from './colors.ts';
 import { partBVH, partGeometry } from './partmesh.ts';
 
 /** LDraw units (Y down) to world centimetres (Y up) */
@@ -42,7 +42,7 @@ export interface Hit {
 }
 
 function materials(def: PartDef, color: number, colours: number[]) {
-  const l = colours.map(c => brickMaterial(c === 16 || c === 24 ? color : c, !def.certified));
+  const l = colours.map(c => brickMaterial(c === 16 || c === 24 || color === GHOST ? color : c, !def.certified));
   return l.length === 1 ? l[0] : l;
 }
 /** three only instances meshes; a line set takes part once it carries the same instance fields */
@@ -150,7 +150,7 @@ export class BrickLayer {
     const cap = 4;
     const mesh = new THREE.InstancedMesh(g.geo, materials(def, color, g.colours) as THREE.Material, cap);
     mesh.count = 0;
-    mesh.castShadow = mesh.receiveShadow = this.shadows;
+    mesh.castShadow = mesh.receiveShadow = this.shadows && color !== GHOST;
     mesh.frustumCulled = false;
     if ((Array.isArray(mesh.material) ? mesh.material[0] : mesh.material).transparent) mesh.renderOrder = 2;
     const lines = instancedLines(g.edges, edgeMaterial(color), mesh.instanceMatrix);
@@ -193,7 +193,7 @@ export class BrickLayer {
   }
   setShadows(v: boolean) {
     this.shadows = v;
-    for (const b of this.batches.values()) b.mesh.castShadow = b.mesh.receiveShadow = v;
+    for (const b of this.batches.values()) b.mesh.castShadow = b.mesh.receiveShadow = v && b.color !== GHOST;
   }
 
   /** choose the level of detail per batch from its size on screen, tighter when the scene is heavy */

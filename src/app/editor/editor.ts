@@ -11,6 +11,7 @@ import { aabb, at, axisAngle, dot, IDENT, inv, mul, norm, rm, rotAbout, sub, typ
 import { Store } from '../store.ts';
 import { Floor, gradient } from './floor.ts';
 import { Landing } from './landing.ts';
+import { Exploded } from './explode.ts';
 
 export type Tool = 'select' | 'place' | 'paint' | 'erase' | 'pick' | 'measure';
 export interface EditorState {
@@ -72,6 +73,7 @@ export class Editor {
   private ghost = new BrickLayer();
   private draft = new BrickLayer();
   fx!: Landing;
+  /** the model taken apart into assemblies */ exploded!: Exploded;
   private oSel = new Overlay('#ffc83d', 0.2);
   private oHover = new Overlay('#ffffff', 0.08, false);
   private oErr = new Overlay('#ff4d4f', 0.35);
@@ -133,11 +135,13 @@ export class Editor {
     this.dots.renderOrder = 8;
     this.draft.root.visible = false;
     this.fx = new Landing(this.layer, lib);
+    this.exploded = new Exploded(this);
     this.group.add(
       this.fx.root,
       this.floor.root,
       this.layer.root,
       this.draft.root,
+      this.exploded.layer.root,
       this.ghost.root,
       this.oSel.root,
       this.oHover.root,
@@ -153,6 +157,7 @@ export class Editor {
   }
   // ---- document -------------------------------------------------------------
   setModel(m: Model) {
+    this.exploded.stop(true);
     this.cancel();
     this.fx.finish();
     this.off?.();
@@ -209,6 +214,7 @@ export class Editor {
     this.index.remove(id);
   }
   private changed(c: Change, dir: 1 | -1) {
+    this.exploded.stop(true);
     for (const b of (dir > 0 ? c.removed : c.added) ?? []) this.drop(b.id);
     for (const b of (dir > 0 ? c.added : c.removed) ?? []) this.put(b);
     for (const x of c.changed ?? []) this.put(dir > 0 ? x.after : x.before);
@@ -272,6 +278,7 @@ export class Editor {
     this.refreshGround();
   }
   deactivate() {
+    this.exploded.stop(true);
     this.cancel();
     this.fx.finish();
     this.active = false;
@@ -291,6 +298,7 @@ export class Editor {
     this.layer.dispose();
     this.ghost.dispose();
     this.draft.dispose();
+    this.exploded.dispose();
     this.fx.dispose();
   }
 
@@ -304,6 +312,7 @@ export class Editor {
       this.engine.invalidate();
       return;
     }
+    this.exploded.stop(true);
     this.cancel();
     this.layer.root.visible = false;
     this.oSel.clear();
@@ -326,6 +335,28 @@ export class Editor {
     const s = box.getBoundingSphere(new THREE.Sphere());
     this.engine.fitSun(s.center, Math.max(10, s.radius));
     this.engine.frame(box);
+    this.engine.invalidate();
+  }
+  /** height of the floor under the model, LDU, down is positive */
+  get ground() {
+    return this.groundY;
+  }
+  /** for a view that shows a picture of its own in place of the model */
+  hideModel(v: boolean) {
+    if (v) {
+      this.cancel();
+      this.fx.finish();
+      this.setTool('select');
+      this.select([]);
+      this.oSel.clear();
+      this.oHover.clear();
+      this.oErr.clear();
+      this.line.visible = false;
+      this.st.set({ hover: null, measure: null });
+    }
+    this.layer.root.visible = !v;
+    if (!v) this.refreshGround();
+    this.selDirty = true;
     this.engine.invalidate();
   }
   get previewing() {
@@ -354,6 +385,7 @@ export class Editor {
     return x;
   }
   frame(sel = true) {
+    if (this.exploded.open) return this.exploded.frame();
     const s = this.st.state.selection;
     this.engine.frame(this.worldBox(sel && s.size ? s : undefined));
   }
@@ -366,6 +398,7 @@ export class Editor {
       top: [0.001, 1, 0.02],
       iso: [0.75, 0.6, 1],
     }[v];
+    if (this.exploded.open) return this.exploded.frame(undefined, new THREE.Vector3(...(d as V3)));
     this.engine.frame(this.worldBox(this.st.state.selection.size ? this.st.state.selection : undefined), new THREE.Vector3(...(d as V3)));
   }
   private expand(id: number, single: boolean): number[] {
@@ -468,6 +501,7 @@ export class Editor {
   }
   /** the finished model builds itself, brick by brick */
   assemble(done?: () => void) {
+    this.exploded.stop(true);
     this.frame(false);
     this.fx.assemble(
       [...this.layer.entries].map(([id, e]) => ({ id, m: e.m, def: e.def, bottom: e.bb[4] })),
@@ -623,6 +657,7 @@ export class Editor {
     this.st.set({ part });
   }
   holdBricks(bricks: Omit<Brick, 'id'>[], controls: (Omit<ControlBinding, 'brick'> & { index: number })[] = [], keepR = false) {
+    this.exploded.stop(true);
     this.cancel();
     const b = modelBounds(
       bricks.flatMap((x, i) => {
@@ -815,6 +850,11 @@ export class Editor {
     this.ptr.y = e.clientY;
     const s = this.st.state;
     const c = this.engine.controls;
+    if (this.exploded.open) {
+      c.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
+      this.ptr.down = { x: e.clientX, y: e.clientY, hit: null, button: e.button, add: false, copy: false };
+      return;
+    }
     c.mouseButtons.LEFT = null as any;
     if (e.button !== 0) {
       this.ptr.down = { x: e.clientX, y: e.clientY, hit: null, button: e.button, add: false, copy: false };
@@ -832,6 +872,7 @@ export class Editor {
     this.ptr.inside = e.target === this.el();
     this.ptr.dirty = true;
     const d = this.ptr.down;
+    if (this.exploded.open) return;
     if (this.held.length || this.ptr.inside) this.engine.invalidate(1);
     if (!d || d.button !== 0) return;
     if (this.marquee) {
@@ -854,6 +895,14 @@ export class Editor {
     if (!d) return;
     const still = Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5;
     const s = this.st.state;
+    if (this.exploded.open) {
+      if (still && d.button === 0) {
+        const { o, d: dir } = this.rayLdu();
+        const k = this.exploded.pick(o, dir);
+        this.exploded.focus(k ? [k] : []);
+      }
+      return;
+    }
     if (d.button === 2) {
       if (still && (this.held.length || s.tool !== 'select')) {
         this.cancel();
@@ -906,7 +955,7 @@ export class Editor {
     }
   };
   private dbl = () => {
-    if (!this.active || this.held.length) return;
+    if (!this.active || this.held.length || this.exploded.open) return;
     const h = this.aim()?.hit;
     if (h && this.st.state.tool === 'select') this.select([h.id]);
   };
@@ -965,6 +1014,14 @@ export class Editor {
     const c = e.ctrlKey || e.metaKey,
       k = e.key.toLowerCase(),
       g = this.st.state.grid;
+    if (this.exploded.open) {
+      const v = { '1': 'front', '2': 'left', '3': 'top', '4': 'iso', '5': 'back', '6': 'right' } as const;
+      if (c || !(k === 'escape' || k === 'f' || k in v)) return false;
+      if (k === 'escape') this.exploded.stop();
+      else if (k === 'f') this.frame();
+      else this.view(v[k as keyof typeof v]);
+      return true;
+    }
     const has = this.st.state.selection.size > 0 || this.held.length > 0;
     if (c) {
       const m: Record<string, () => void> = {
@@ -1049,8 +1106,12 @@ export class Editor {
     const fwd: V3 = Math.abs(x) > Math.abs(z) ? [Math.sign(x), 0, 0] : [0, 0, Math.sign(z) || 1];
     return { fwd, right: [-(-fwd[2]) * 1 + 0, 0, -fwd[0] + 0] as V3 };
   }
-  private tick = (_dt: number, now: number) => {
+  private tick = (dt: number, now: number) => {
     if (!this.active) return;
+    if (this.exploded.open) {
+      this.exploded.tick(dt, now);
+      return;
+    }
     if (this.fx.update(now)) this.engine.invalidate();
     const s = this.st.state;
     if (this.ptr.dirty) {
@@ -1103,6 +1164,7 @@ export class Editor {
   };
   setEdges(v: boolean) {
     this.layer.setEdges(v);
+    this.exploded.layer.setEdges(v);
     this.st.set({ edges: v });
     this.engine.invalidate();
   }

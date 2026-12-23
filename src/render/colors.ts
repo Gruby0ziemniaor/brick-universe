@@ -12,9 +12,12 @@ export interface ColorInfo {
 }
 export const COLORS = table as ColorInfo[];
 export const colorByCode = new Map(COLORS.map(c => [c.code, c]));
+/** not a colour of any brick: a part shown only as a faint shape, to see what is behind it */
+export const GHOST = -9;
 export function colorInfo(code: number): ColorInfo {
   const c = colorByCode.get(code);
   if (c) return c;
+  if (code === GHOST) return { code, name: 'Ghost', hex: '#8fa3b5', edge: '#8fa3b5', alpha: 0.02 };
   if (code >= 0x2000000) {
     const hex = '#' + (code & 0xffffff).toString(16).padStart(6, '0');
     return { code, name: 'Direct ' + hex, hex, edge: '#333333' };
@@ -70,11 +73,11 @@ export function brickMaterial(code: number, double = false): THREE.MeshStandardM
   }
   if (c.alpha) {
     m.transparent = true;
-    m.opacity = Math.min(0.85, c.alpha + 0.08);
+    m.opacity = code === GHOST ? 0.035 : Math.min(0.85, c.alpha + 0.08);
     m.roughness = 0.07;
     m.depthWrite = false;
     m.forceSinglePass = true;
-    m.envMapIntensity = 1.6;
+    m.envMapIntensity = code === GHOST ? 0.2 : 1.6;
   }
   m.name = c.name;
   cache.set(k, m);
@@ -87,9 +90,9 @@ export function edgeMaterial(code: number) {
     const c = colorInfo(code);
     const l = new THREE.Color(c.hex).getHSL({ h: 0, s: 0, l: 0 }).l;
     m = new THREE.LineBasicMaterial({
-      color: l < 0.18 ? '#6b747c' : '#10151a',
+      color: code === GHOST ? c.edge : l < 0.18 ? '#6b747c' : '#10151a',
       transparent: true,
-      opacity: l < 0.18 ? 0.5 : 0.42,
+      opacity: code === GHOST ? 0.045 : l < 0.18 ? 0.5 : 0.42,
       depthWrite: false,
     });
     edgeCache.set(code, m);

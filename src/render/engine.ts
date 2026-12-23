@@ -194,6 +194,40 @@ export class Engine {
     this.tween = { p0: this.camera.position.clone(), p1, t0: this.controls.target.clone(), t1: s.center.clone(), k: 0 };
     this.invalidate();
   }
+  /** like `frame`, but as close as these points allow rather than the ball around them */
+  fit(points: THREE.Vector3[], dir?: THREE.Vector3, margin = 1.12) {
+    if (!points.length) return;
+    const back = (dir ?? this.camera.position.clone().sub(this.controls.target)).normalize();
+    const right = new THREE.Vector3(0, 1, 0).cross(back).normalize(),
+      up = back.clone().cross(right);
+    const c = new THREE.Box3().setFromPoints(points).getCenter(new THREE.Vector3());
+    const ty = Math.tan((this.camera.fov * Math.PI) / 360) / margin,
+      tx = ty * this.camera.aspect;
+    // slide the middle until the picture has as much room on one side as on the other
+    let d = 3;
+    const p = points.map(v => {
+      const q = v.clone().sub(c);
+      return [q.dot(right), q.dot(up), q.dot(back)];
+    });
+    let ox = 0,
+      oy = 0;
+    for (let i = 0; i < 4; i++) {
+      d = Math.max(3, ...p.map(([x, y, z]) => z + Math.max(Math.abs(x - ox) / tx, Math.abs(y - oy) / ty)));
+      const X = p.map(([x, , z]) => (x - ox) / (d - z)),
+        Y = p.map(([, y, z]) => (y - oy) / (d - z));
+      ox += ((Math.max(...X) + Math.min(...X)) / 2) * d;
+      oy += ((Math.max(...Y) + Math.min(...Y)) / 2) * d;
+    }
+    const t1 = c.addScaledVector(right, ox).addScaledVector(up, oy);
+    this.tween = {
+      p0: this.camera.position.clone(),
+      p1: t1.clone().addScaledVector(back, d),
+      t0: this.controls.target.clone(),
+      t1,
+      k: 0,
+    };
+    this.invalidate();
+  }
   /** triangles a model may use before distant and small parts get simpler */
   get budget() {
     return this.software ? 1.5e5 : this.quality === 'low' ? 6e5 : this.quality === 'medium' ? 1.5e6 : 3e6;

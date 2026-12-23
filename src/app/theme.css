@@ -1695,3 +1695,107 @@ summary {
   flex-direction: column;
   z-index: 8;
 }
+
+/* the model taken apart */
+.float[hidden] {
+  display: none;
+}
+.apart {
+  left: 50%;
+  bottom: 42px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 38px;
+  padding: 0 17px 0 14px;
+  font-size: 12.5px;
+  font-weight: 750;
+  letter-spacing: 0.035em;
+  white-space: nowrap;
+  color: var(--ink);
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.apart:hover {
+  background: var(--panel3);
+}
+.apart.on {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--accent-ink);
+}
+.asm {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+}
+.asm li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 4px;
+  border-radius: 8px;
+}
+.asm li:hover {
+  background: var(--hover);
+}
+.asm li.on {
+  background: var(--on);
+}
+.asm li.off .nm {
+  opacity: 0.5;
+}
+.asm .nm {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  text-align: left;
+  font-weight: 600;
+}
+.asm .nm svg {
+  flex: none;
+  color: var(--ink3);
+}
+.asm .on .nm svg {
+  color: var(--accent-text);
+}
+.asm small {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 450;
+  color: var(--ink3);
+  font-variant-numeric: tabular-nums;
+}
+.asm-lines,
+.asm-labels {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 2;
+}
+.asm-lines line {
+  stroke: var(--ink3);
+  stroke-width: 1;
+  opacity: 0;
+}
+.asm-labels span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--glass);
+  border: 1px solid var(--line);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
