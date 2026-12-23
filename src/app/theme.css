@@ -1503,6 +1503,9 @@ input[type='checkbox'] {
   gap: 8px;
   max-width: calc(100% - 640px);
 }
+.labcam .seg {
+  flex-wrap: wrap;
+}
 .labcam .seg button {
   padding-inline: 9px;
 }

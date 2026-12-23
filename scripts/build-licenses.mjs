@@ -26,6 +26,14 @@ LDraw Parts Library, © its contributors, https://www.ldraw.org. Redistributable
 
 LDCad Shadow Library, © Roland Melkert and contributors, https://github.com/RolandMelkert/LDCadShadowLibrary, CC Attribution-ShareAlike 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). The connection points inside the files in \`parts/\` are derived from it and stay under the same licence.
 
+## Official sets
+
+The list of sets, their parts lists and the element numbers in \`sets/\` come from the catalogue files of Rebrickable, https://rebrickable.com/downloads, which may be used "for any purpose". The state is that of 6 September 2022, taken from the TidyTuesday collection (https://github.com/rfordatascience/tidytuesday, CC0 1.0). Part and colour numbers were matched with this program's own parts; where a part differs or is missing, the program says so.
+
+## Real vehicles
+
+The dimensions of real vehicles are facts read in December 2026 from the pages that the program names beside each vehicle: Wikipedia and the Porsche Newsroom. Names of vehicles are trademarks of their makers, who have nothing to do with this program.
+
 ## Prices
 
 Price estimates are calculated by this program from weight, kind and colour. Current offers and part facts come from BrickLink and Rebrickable, only when you enter your own key, and follow the terms of those services.

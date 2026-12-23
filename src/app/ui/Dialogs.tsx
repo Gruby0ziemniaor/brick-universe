@@ -522,6 +522,10 @@ function SettingsBox({ start }: { start?: Tab }) {
               Connection data comes from the LDCad Shadow Library by Roland Melkert, licensed under CC BY-SA 4.0. LEGO® is a trademark of
               the LEGO Group, which does not sponsor, authorise or endorse this program.
             </div>
+            <div className="note">
+              Official sets and their parts lists come from the catalogue files of Rebrickable (rebrickable.com). Dimensions of real
+              vehicles come from the pages named beside each vehicle.
+            </div>
             {window.desktop && (
               <div className="row">
                 <Btn

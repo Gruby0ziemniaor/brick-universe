@@ -116,7 +116,7 @@ export function ControlsPanel({ editor }: { editor: Editor }) {
                 })}
               </div>
             )}
-            <div className="row between">
+            <div className="row between wrap">
               <Seg
                 value={c?.mode ?? (m.servo ? 'servo' : 'speed')}
                 options={[
@@ -132,7 +132,7 @@ export function ControlsPanel({ editor }: { editor: Editor }) {
                 min={5}
                 max={100}
                 step={10}
-                style={{ width: 96 }}
+                style={{ width: 112 }}
                 onCommit={v => set(m.id, { speed: v / 100 })}
               />
             </div>

@@ -2,7 +2,7 @@
  "id": "BUG-023",
  "title": "Collision of two models: the energy does not fit the speed",
  "severity": "High",
- "status": "fixed",
+ "status": "verified",
  "area": "lab",
  "cases": [
   "LAB-10"
@@ -41,6 +41,14 @@
    "version": "1.0.3",
    "hash": "a8cd986c7c4de62b",
    "note": "The work of a contact is shared between both models."
+  },
+  {
+   "time": "2026-12-23T22:56:54.585Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.1.0",
+   "hash": "f65da6c199882cf4",
+   "note": "Executed again: LAB-10 passed."
   }
  ]
 }

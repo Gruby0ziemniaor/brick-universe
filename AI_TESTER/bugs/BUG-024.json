@@ -2,7 +2,7 @@
  "id": "BUG-024",
  "title": "Load test: the plate slides off a pitched roof and the weight still grows",
  "severity": "Medium",
- "status": "fixed",
+ "status": "verified",
  "area": "lab",
  "cases": [
   "LAB-20"
@@ -43,6 +43,14 @@
    "version": "1.0.3",
    "hash": "a8cd986c7c4de62b",
    "note": "The plate is guided: it can only go up and down."
+  },
+  {
+   "time": "2026-12-23T22:56:54.585Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.1.0",
+   "hash": "f65da6c199882cf4",
+   "note": "Executed again: LAB-20 passed."
   }
  ]
 }

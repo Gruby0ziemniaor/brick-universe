@@ -112,9 +112,12 @@ check('SEC-13', 'no functions in the source that run text as code', () => ({
 }));
 check('SEC-14', 'only known services are named in the source', () => {
   const ok = ['schemas.openxmlformats.org', 'api.bricklink.com', 'rebrickable.com', 'api.anthropic.com', 'www.bricklink.com', 'www.w3.org'];
+  // pages the dimensions of real vehicles were read from: links a person can open, never asked by the program itself
+  const links = { 'src/core/ai/vehicles.ts': ['en.wikipedia.org', 'newsroom.porsche.com'] };
   const bad = CODE.filter(f => /\.tsx?$/.test(f) && !f.startsWith('scripts')).flatMap(f =>
-    [...read(f).matchAll(/https?:\/\/([\w.-]+)/g)].filter(m => !ok.includes(m[1])).map(m => `${f}: ${m[0]}`),
+    [...read(f).matchAll(/https?:\/\/([\w.-]+)/g)].filter(m => !ok.includes(m[1]) && !links[f]?.includes(m[1])).map(m => `${f}: ${m[0]}`),
   );
+  bad.push(...CODE.filter(f => /\.tsx?$/.test(f) && /fetch\([^)]*\.source\b/.test(read(f))).map(f => `${f} loads the page of a source`));
   if (
     /['"`]http:\/\/(?!localhost|schemas|www\.w3)/.test(
       CODE.filter(f => f.startsWith('electron'))

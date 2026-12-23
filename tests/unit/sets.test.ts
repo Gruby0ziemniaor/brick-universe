@@ -31,6 +31,10 @@ describe('the list of sets', () => {
     ['lego zestaw 42055', '42055-1'],
     ['żółta koparka 2021', '42121-1'],
     ['Mobile Crane 2020', '42108-1'],
+    ['K7896', 'K7896-1'],
+    ['zestaw k7896-1', 'K7896-1'],
+    ['700.1-1', '700.1-1'],
+    ['4679b', '4679b-1'],
   ])('%s', (q, num) => expect(nums(q)[0]).toBe(num));
   test.each([
     ['koparka', /excavator/i],

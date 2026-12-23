@@ -23,7 +23,9 @@
   "security": "Security",
   "desktop": "Windows and Linux program",
   "web": "Web edition",
-  "code": "Source code"
+  "code": "Source code",
+  "sets": "Official sets, real vehicles and ready constructions",
+  "language": "Polish and English"
  },
  "modules": {
   "src/core/sim": [
@@ -41,7 +43,8 @@
    "lab",
    "manager",
    "ai",
-   "snapping"
+   "snapping",
+   "editor"
   ],
   "src/core/connect": [
    "snapping",
@@ -69,7 +72,8 @@
    "physics",
    "ai",
    "files",
-   "snapping"
+   "snapping",
+   "sets"
   ],
   "src/core/model": [
    "editor",
@@ -86,10 +90,13 @@
    "ai",
    "manager",
    "mechanics",
-   "vehicles"
+   "vehicles",
+   "sets",
+   "language"
   ],
   "src/core/manager": [
-   "manager"
+   "manager",
+   "language"
   ],
   "src/core/instructions": [
    "manual"
@@ -108,7 +115,8 @@
    "visual",
    "projects",
    "manual",
-   "ai"
+   "ai",
+   "language"
   ],
   "src/render": [
    "visual",
@@ -121,7 +129,8 @@
    "vehicles",
    "lab",
    "performance",
-   "visual"
+   "visual",
+   "mechanics"
   ],
   "src/app/editor": [
    "editor",
@@ -129,7 +138,8 @@
   ],
   "src/app/lab": [
    "lab",
-   "visual"
+   "visual",
+   "language"
   ],
   "src/app/manual": [
    "manual",
@@ -170,7 +180,9 @@
    "settings",
    "menu",
    "visual",
-   "lab"
+   "lab",
+   "sets",
+   "language"
   ],
   "src/app/theme.css": [
    "visual",
@@ -269,12 +281,15 @@
   "scripts": [
    "library",
    "desktop",
-   "visual"
+   "visual",
+   "sets",
+   "language"
   ],
   "public": [
    "library",
    "visual",
-   "web"
+   "web",
+   "sets"
   ],
   "index.html": [
    "security",
@@ -298,6 +313,60 @@
    "menu",
    "web",
    "desktop"
+  ],
+  "src/core/library": [
+   "sets",
+   "mechanics",
+   "snapping",
+   "physics"
+  ],
+  "src/core/sets": [
+   "sets"
+  ],
+  "src/app/i18n": [
+   "language",
+   "visual",
+   "manager"
+  ],
+  "src/app/better.ts": [
+   "ai"
+  ],
+  "src/app/library.ts": [
+   "sets",
+   "editor"
+  ],
+  "src/app/sets.ts": [
+   "sets"
+  ],
+  "src/app/needs.ts": [
+   "projects",
+   "manager"
+  ],
+  "src/app/panels/Better.tsx": [
+   "ai",
+   "visual"
+  ],
+  "src/app/panels/ExplodePanel.tsx": [
+   "editor",
+   "visual"
+  ],
+  "src/app/panels/Fits.tsx": [
+   "snapping",
+   "editor",
+   "visual"
+  ],
+  "src/app/panels/Groups.tsx": [
+   "editor",
+   "visual"
+  ],
+  "src/app/panels/Requirements.tsx": [
+   "projects",
+   "visual"
+  ],
+  "src/app/panels/Swaps.tsx": [
+   "snapping",
+   "editor",
+   "visual"
   ]
  },
  "cases": [
@@ -538,6 +607,23 @@
    ]
   },
   {
+   "id": "PRJ-14",
+   "area": "projects",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Requirements stay with the project and are measured",
+   "steps": [
+    "Give limits for parts, cost and size in a sentence",
+    "Close and open the project",
+    "Change the model"
+   ],
+   "expected": "The limits are kept and compared with the model; wishes in words are never called fulfilled.",
+   "auto": [
+    "unit:requirements >",
+    "e2e:keeps requirements with the project"
+   ]
+  },
+  {
    "id": "LIB-01",
    "area": "library",
    "priority": "high",
@@ -681,6 +767,35 @@
    "expected": "All parts are there and correct.",
    "auto": [
     "unit:parts database >"
+   ]
+  },
+  {
+   "id": "LIB-11",
+   "area": "library",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "An element number picks the part in its colour",
+   "steps": [
+    "Type an element number as printed in instructions"
+   ],
+   "expected": "The part and its colour are chosen; an unknown number says so.",
+   "auto": [
+    "e2e:an element number picks the part",
+    "unit:a parts list > an element number"
+   ]
+  },
+  {
+   "id": "LIB-12",
+   "area": "library",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "Parts are found with Polish words",
+   "steps": [
+    "Search for \"klocek 2x4\", \"belka\", \"zębatka\""
+   ],
+   "expected": "The same parts come up as with the English words.",
+   "auto": [
+    "unit:search in Polish > finds the same parts"
    ]
   },
   {
@@ -831,6 +946,87 @@
    ]
   },
   {
+   "id": "EDT-10",
+   "area": "editor",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "ROZŁÓŻ KONSTRUKCJĘ takes a model apart and puts it back unchanged",
+   "steps": [
+    "Open a car and press the button",
+    "Look at the assemblies and their names",
+    "Press it again"
+   ],
+   "expected": "Every part is in exactly one named assembly; the assemblies glide apart without crossing; afterwards the model is the same as before.",
+   "auto": [
+    "e2e:ROZŁÓŻ KONSTRUKCJĘ takes a car apart",
+    "unit:taking a model apart >"
+   ]
+  },
+  {
+   "id": "EDT-11",
+   "area": "editor",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "Assemblies can be chosen, hidden and left in place; nothing can be edited by mistake",
+   "steps": [
+    "Take a car apart",
+    "Hide one assembly, leave one in place, click one in the picture",
+    "Press the keys that edit, then leave the screen"
+   ],
+   "expected": "Only the chosen assemblies move; keys that edit do nothing; leaving the screen puts the model together.",
+   "auto": [
+    "e2e:assemblies can be chosen",
+    "e2e:a click in the picture chooses an assembly"
+   ]
+  },
+  {
+   "id": "EDT-12",
+   "area": "editor",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "Groups work as layers and can be renamed",
+   "steps": [
+    "Hide, lock, select and rename a group"
+   ],
+   "expected": "Hidden parts are not shown, locked ones cannot be moved, a new name is one step of undo.",
+   "auto": [
+    "e2e:groups work as layers",
+    "unit:a group gets a new name in one step"
+   ]
+  },
+  {
+   "id": "EDT-13",
+   "area": "editor",
+   "priority": "high",
+   "kind": "normal",
+   "title": "A part inside a finished model can be replaced by a similar one",
+   "steps": [
+    "Select a beam in the middle of a model",
+    "Choose a replacement"
+   ],
+   "expected": "It takes the same place, keeps every neighbour and touches nothing; parts that are too short are not offered.",
+   "auto": [
+    "e2e:replaces a part inside a finished model",
+    "unit:a similar part in the same place >"
+   ]
+  },
+  {
+   "id": "EDT-14",
+   "area": "editor",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "Selected parts are lined up in one step",
+   "steps": [
+    "Select several parts",
+    "Line them up by an edge and by the middle, then undo"
+   ],
+   "expected": "All have the same edge or middle, groups stay together, one undo brings everything back.",
+   "auto": [
+    "e2e:lines selected parts up in one step",
+    "unit:a similar part in the same place > lines parts up"
+   ]
+  },
+  {
    "id": "SNP-01",
    "area": "snapping",
    "priority": "critical",
@@ -915,6 +1111,39 @@
    "expected": "The part goes to the nearest fitting place.",
    "auto": [
     "unit:snapping >"
+   ]
+  },
+  {
+   "id": "SNP-07",
+   "area": "snapping",
+   "priority": "critical",
+   "kind": "random",
+   "title": "Whatever is offered as fitting or as a replacement really fits",
+   "steps": [
+    "Pick random parts of three models",
+    "Add each part that is offered, and make each exchange that is offered"
+   ],
+   "expected": "Each addition is joined to the part, each exchange keeps all neighbours, and no new overlap appears.",
+   "auto": [
+    "[SNP-07]",
+    "unit:what fits on a part >"
+   ]
+  },
+  {
+   "id": "SNP-08",
+   "area": "snapping",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "Fitting parts and free places are shown while building",
+   "steps": [
+    "Select a part and look at what fits on it",
+    "Hold a part over the model"
+   ],
+   "expected": "The parts that fit are shown where they would go; free holes light up, used ones do not.",
+   "auto": [
+    "e2e:offers parts that fit on the selected one",
+    "e2e:a held part shows where it fits",
+    "unit:where a held part fits >"
    ]
   },
   {
@@ -1097,6 +1326,98 @@
    ]
   },
   {
+   "id": "AIC-13",
+   "area": "ai",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Mechanical wishes in Polish and English are understood",
+   "steps": [
+    "Describe drives, suspensions, steering, colours and sizes in both languages"
+   ],
+   "expected": "The plan holds what was asked for, also with Polish accents and endings; \"niezależne\" is not read as its opposite.",
+   "auto": [
+    "unit:mechanics in plain words >"
+   ]
+  },
+  {
+   "id": "AIC-14",
+   "area": "ai",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "Wishes that cannot be fulfilled are named",
+   "steps": [
+    "Ask for a MacPherson suspension, air suspension, tracks on a car and an exact length"
+   ],
+   "expected": "The program says which wishes it cannot fulfil and what it does instead; it does not stay silent.",
+   "auto": [
+    "unit:mechanics in plain words > names every wish",
+    "unit:mechanics in plain words > sets a length"
+   ]
+  },
+  {
+   "id": "AIC-15",
+   "area": "ai",
+   "priority": "high",
+   "kind": "normal",
+   "title": "A vague wish is answered with questions, a clear one is built at once",
+   "steps": [
+    "Type \"samochód\", answer the questions, build",
+    "Type a full description"
+   ],
+   "expected": "Questions come only when the main choice is open; nothing is built before the answer; the plan follows the answers.",
+   "auto": [
+    "unit:questions before building >",
+    "e2e:the program speaks Polish, asks about a vague wish"
+   ]
+  },
+  {
+   "id": "AIC-16",
+   "area": "ai",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Improvements are shown beside the original and change it only when told to",
+   "steps": [
+    "Open a model with weak places",
+    "Look at an improvement, then refuse it, then take it"
+   ],
+   "expected": "What is promised is measured in the simulation; the original stays untouched until the improvement is accepted.",
+   "auto": [
+    "unit:improvements >",
+    "e2e:describes a model, shows an improvement"
+   ]
+  },
+  {
+   "id": "AIC-17",
+   "area": "ai",
+   "priority": "high",
+   "kind": "normal",
+   "title": "What is known about a model is measured, not guessed",
+   "steps": [
+    "Look at the weight on the wheels, the symmetry and the reach of moving parts"
+   ],
+   "expected": "The numbers fit the model.",
+   "auto": [
+    "unit:what is known about a model >"
+   ]
+  },
+  {
+   "id": "AIC-18",
+   "area": "ai",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Real vehicles: dimensions with a source, and none is made up",
+   "steps": [
+    "Search a vehicle by name, make, year and Polish nickname",
+    "Search one that does not exist",
+    "Build one"
+   ],
+   "expected": "Every entry names its source; the model has the proportions of the original, differences are said; unknown vehicles are not invented.",
+   "auto": [
+    "unit:real vehicles >",
+    "e2e:shows a real vehicle"
+   ]
+  },
+  {
    "id": "MAN-01",
    "area": "manager",
    "priority": "high",
@@ -1166,6 +1487,35 @@
    "expected": "The numbers follow from motors, gears and wheels.",
    "auto": [
     "unit:manager: mechanics >"
+   ]
+  },
+  {
+   "id": "MAN-06",
+   "area": "manager",
+   "priority": "high",
+   "kind": "normal",
+   "title": "The manager understands Polish",
+   "steps": [
+    "Ask in Polish to remember a requirement, to find a cause, to improve and to take the model apart"
+   ],
+   "expected": "Each request does what was asked, and the model changes only after agreement.",
+   "auto": [
+    "e2e:the manager is told in Polish",
+    "unit:search in Polish > translates answers"
+   ]
+  },
+  {
+   "id": "MAN-07",
+   "area": "manager",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "The manager finds sets and constructions and tells what fits",
+   "steps": [
+    "Ask for a set, for a construction and for what fits on the selected part"
+   ],
+   "expected": "The right window opens or the right answer is given.",
+   "auto": [
+    "e2e:the manager finds sets and constructions"
    ]
   },
   {
@@ -1313,6 +1663,21 @@
    ]
   },
   {
+   "id": "PHY-12",
+   "area": "physics",
+   "priority": "critical",
+   "kind": "unusual",
+   "title": "Every ready construction and example model falls when it is let go",
+   "steps": [
+    "Hold each ready construction and each example model 5 m above the ground",
+    "Let go and measure for 0.2 s"
+   ],
+   "expected": "Each one falls as gravity demands, within 5%; none hangs in the air.",
+   "auto": [
+    "[PHY-12]"
+   ]
+  },
+  {
    "id": "MEC-01",
    "area": "mechanics",
    "priority": "critical",
@@ -1429,6 +1794,40 @@
    ]
   },
   {
+   "id": "MEC-09",
+   "area": "mechanics",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Every chassis drives forwards and backwards at the speed its gears give",
+   "steps": [
+    "Put every ready chassis on the floor",
+    "Drive forwards, stop, drive backwards"
+   ],
+   "expected": "It moves in the right direction; backwards is as fast as forwards; four, front, rear and solid axle drive reach the same speed within 10%.",
+   "auto": [
+    "[MEC-09]",
+    "unit:truck chassis with a swinging solid axle > the motor turns the wheels",
+    "unit:truck chassis with a swinging solid axle > carries a whole truck"
+   ]
+  },
+  {
+   "id": "MEC-10",
+   "area": "mechanics",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Ready constructions are real: one piece, moving, nothing inside anything else",
+   "steps": [
+    "Build every construction of the library from its parts",
+    "Check connections, overlaps and moving joints"
+   ],
+   "expected": "All parts exist in the database and hold together; what should turn turns; nothing overlaps.",
+   "auto": [
+    "unit:built-in constructions >",
+    "unit:wishbone chassis >",
+    "unit:truck chassis with a swinging solid axle > is one piece"
+   ]
+  },
+  {
    "id": "SUS-01",
    "area": "mechanics",
    "priority": "high",
@@ -1456,6 +1855,83 @@
    "expected": "It sinks by weight divided by spring rate and comes back.",
    "auto": [
     "[SUS-02]"
+   ]
+  },
+  {
+   "id": "SUS-03",
+   "area": "mechanics",
+   "priority": "high",
+   "kind": "normal",
+   "title": "A car from a Polish sentence has the running gear that was asked for",
+   "steps": [
+    "Describe an off-road car with independent suspension and four-wheel drive in Polish",
+    "Drive one wheel over a block"
+   ],
+   "expected": "It has wishbones, springs and a differential on each axle; one wheel climbs while the others stay on the ground.",
+   "auto": [
+    "unit:off-road car from a Polish sentence >"
+   ]
+  },
+  {
+   "id": "SUS-04",
+   "area": "mechanics",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "The suspension follows the kind of vehicle, and limits are said openly",
+   "steps": [
+    "Describe cars, off-road cars and trucks with and without a wish for a suspension"
+   ],
+   "expected": "Trucks get a swinging solid rear axle, cars wishbones; what is not built, such as solid axles on a car, is said in words.",
+   "auto": [
+    "unit:suspension by kind of vehicle >"
+   ]
+  },
+  {
+   "id": "SUS-05",
+   "area": "mechanics",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "The load on the springs can be watched, on the correct side",
+   "steps": [
+    "Load one side of a car",
+    "Read the four gauges while driving and with the bodywork taken off"
+   ],
+   "expected": "The loaded side shows more travel and force; left and right are not mixed up.",
+   "auto": [
+    "unit:left, right and the springs >",
+    "e2e:the suspension can be watched while driving"
+   ]
+  },
+  {
+   "id": "SUS-06",
+   "area": "mechanics",
+   "priority": "high",
+   "kind": "limit",
+   "title": "A truck stands on all four tyres when one of them is in a hole",
+   "steps": [
+    "Put the truck chassis on four blocks and lower one of them by 0.8 and 1.6 cm",
+    "Repeat for every wheel"
+   ],
+   "expected": "Every tyre touches its block, with no more than 2.5 mm of air.",
+   "auto": [
+    "[SUS-06]",
+    "unit:truck chassis with a swinging solid axle > comes down",
+    "unit:truck chassis with a swinging solid axle > keeps all wheels"
+   ]
+  },
+  {
+   "id": "SUS-07",
+   "area": "mechanics",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "Shock absorbers and drive shafts are drawn where their ends are",
+   "steps": [
+    "Drop a car with wishbones from 12 cm and compare every drawn end with its joint",
+    "Throw it to the ground so that it breaks"
+   ],
+   "expected": "Shock absorbers stay within 1 mm of their joints, shafts slide no more than 2.5 mm; after a break no part is left without a place.",
+   "auto": [
+    "[SUS-07]"
    ]
   },
   {
@@ -1792,6 +2268,200 @@
    ]
   },
   {
+   "id": "LAB-08",
+   "area": "lab",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Crash test: the whole track is driven",
+   "steps": [
+    "Crash test with 5, 10, 20 and 50 m to the wall",
+    "Follow the place of the model at every step"
+   ],
+   "expected": "The nose starts on the line, the model is never moved by hand, the blow comes at the end of the track at the speed that was set.",
+   "auto": [
+    "[LAB-08]"
+   ]
+  },
+  {
+   "id": "LAB-09",
+   "area": "lab",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Energy and damage fit the speed",
+   "steps": [
+    "Crash a house at 1 and at 4 m/s"
+   ],
+   "expected": "The energy is half the mass times the speed squared; the faster crash opens more connections.",
+   "auto": [
+    "[LAB-09]"
+   ]
+  },
+  {
+   "id": "LAB-10",
+   "area": "lab",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Collision of two models",
+   "steps": [
+    "Head-on with a twin at 2 m/s",
+    "Compare with a steel wall at 2 m/s"
+   ],
+   "expected": "Twice the energy in all and the same order of damage for each model.",
+   "auto": [
+    "[LAB-10]"
+   ]
+  },
+  {
+   "id": "LAB-11",
+   "area": "lab",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "The flood covers the whole hall",
+   "steps": [
+    "Each of the five kinds of flood",
+    "Measure the depth all over the floor"
+   ],
+   "expected": "Dry before the front comes, then water in every corner at the depth that was set.",
+   "auto": [
+    "[LAB-11]",
+    "e2e:flood: the water covers the whole floor of the hall and stands at the depth that was set"
+   ]
+  },
+  {
+   "id": "LAB-12",
+   "area": "lab",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Water and obstacles",
+   "steps": [
+    "Put a block into the stream",
+    "Leave a hall with still water alone"
+   ],
+   "expected": "The water piles up before the block and flows round it; still water comes to rest at the depth that was set.",
+   "auto": [
+    "[LAB-12]"
+   ]
+  },
+  {
+   "id": "LAB-13",
+   "area": "lab",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Models float and sink",
+   "steps": [
+    "Flood a house that is tight and one that leaks"
+   ],
+   "expected": "The tight one floats, the leaking one fills up and sinks.",
+   "auto": [
+    "[LAB-13]"
+   ]
+  },
+  {
+   "id": "LAB-14",
+   "area": "lab",
+   "priority": "critical",
+   "kind": "unusual",
+   "title": "Nothing falls out of the world",
+   "steps": [
+    "Every test in the hall and outdoors",
+    "Look at every loose body all the time"
+   ],
+   "expected": "Nothing goes through the floor or behind a wall.",
+   "auto": [
+    "[LAB-14]"
+   ]
+  },
+  {
+   "id": "LAB-15",
+   "area": "lab",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "Suspension test of a stiff model",
+   "steps": [
+    "Drive a model without shock absorbers over the bumps"
+   ],
+   "expected": "The report says that it has no suspension.",
+   "auto": [
+    "[LAB-15]"
+   ]
+  },
+  {
+   "id": "LAB-16",
+   "area": "lab",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Durability",
+   "steps": [
+    "Load a house again and again with 0.5 kg and with 50 kg"
+   ],
+   "expected": "The small load does no harm, the big one does.",
+   "auto": [
+    "[LAB-16]"
+   ]
+  },
+  {
+   "id": "LAB-17",
+   "area": "lab",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "The report shows what the simulation computed",
+   "steps": [
+    "Crash a model",
+    "Compare speed and charts with the bodies in the simulation"
+   ],
+   "expected": "The same numbers.",
+   "auto": [
+    "[LAB-17]"
+   ]
+  },
+  {
+   "id": "LAB-18",
+   "area": "lab",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Water against the exact solution",
+   "steps": [
+    "Break a dam of 20 cm",
+    "Compare the profile with the solution of Ritter"
+   ],
+   "expected": "The mean error is below 0.6 cm and nothing runs faster than theory allows.",
+   "auto": [
+    "[LAB-18]"
+   ]
+  },
+  {
+   "id": "LAB-19",
+   "area": "lab",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Crash test on the screen: preview, replay, cameras, comparison",
+   "steps": [
+    "Set 10 m and 4 m/s",
+    "Run",
+    "Replay from the start",
+    "All seven cameras",
+    "Run at 2 m/s and compare"
+   ],
+   "expected": "The model stands on the start line before the test. The replay shows the way to the wall. The cameras stay in the hall. Both tests stand side by side.",
+   "auto": [
+    "e2e:crash test: preview, the whole way to the wall, replay, cameras, comparison"
+   ]
+  },
+  {
+   "id": "LAB-20",
+   "area": "lab",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "Load on a pitched roof",
+   "steps": [
+    "Load test of a house with a gable roof"
+   ],
+   "expected": "The plate is guided and stays on the roof while the weight grows.",
+   "auto": [
+    "[LAB-20]"
+   ]
+  },
+  {
    "id": "IOX-01",
    "area": "files",
    "priority": "critical",
@@ -2122,6 +2792,182 @@
    ]
   },
   {
+   "id": "SFC-01",
+   "area": "sets",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Official sets are found by number, name, subject and year",
+   "steps": [
+    "Search 42115, \"Porsche 911 GT3 RS\", \"żółta koparka 2021\" and K7896"
+   ],
+   "expected": "The right set is first. The source and its date are shown.",
+   "auto": [
+    "unit:the list of sets >",
+    "e2e:finds a set, lays its parts out"
+   ]
+  },
+  {
+   "id": "SFC-02",
+   "area": "sets",
+   "priority": "critical",
+   "kind": "random",
+   "title": "Parts lists agree with the stated number of pieces",
+   "steps": [
+    "Take a hundred sets at random",
+    "Add up their parts lists"
+   ],
+   "expected": "They agree within 2% for at least 95 sets, and no part is named that is not in the database.",
+   "auto": [
+    "[SFC-02]",
+    "unit:a parts list > of 42115",
+    "unit:a parts list > every part named"
+   ]
+  },
+  {
+   "id": "SFC-03",
+   "area": "sets",
+   "priority": "critical",
+   "kind": "error",
+   "title": "A set that is not in the list is not made up",
+   "steps": [
+    "Search 42173 and nonsense"
+   ],
+   "expected": "The program says it is not in the list and how old the list is; it shows no invented parts.",
+   "auto": [
+    "e2e:says when a set is not in the list",
+    "unit:the list of sets > says so when a set is not in it"
+   ]
+  },
+  {
+   "id": "SFC-04",
+   "area": "sets",
+   "priority": "high",
+   "kind": "normal",
+   "title": "All parts of a set can be laid out and compared with a model",
+   "steps": [
+    "Lay out the parts of a set",
+    "Compare a model with the set"
+   ],
+   "expected": "Every piece lies on the ground in its own place; pieces are counted once; it is said that this is no 3D file of the finished set.",
+   "auto": [
+    "unit:a parts list > is laid out",
+    "unit:a parts list > comparing with a model",
+    "e2e:finds a set, lays its parts out"
+   ]
+  },
+  {
+   "id": "SFC-05",
+   "area": "sets",
+   "priority": "medium",
+   "kind": "unusual",
+   "title": "Newer sets come from Rebrickable only with the person's own key",
+   "steps": [
+    "Look up a newer set with and without a key",
+    "Enter a strange number"
+   ],
+   "expected": "Without a key nothing is sent; strange numbers are refused; the answer follows the same rules as the list.",
+   "auto": [
+    "unit:newer sets from Rebrickable >"
+   ]
+  },
+  {
+   "id": "SFC-06",
+   "area": "sets",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Constructions can be kept, used in another project and exchanged as a file",
+   "steps": [
+    "Save an assembly with its motors",
+    "Add it to another project, undo",
+    "Export, import, and import a damaged file"
+   ],
+   "expected": "It arrives complete, in one step, with its own controls; damaged files are refused with a message.",
+   "auto": [
+    "e2e:a construction goes from one project into another",
+    "unit:constructions in a file >",
+    "unit:adding a construction to a model >"
+   ]
+  },
+  {
+   "id": "SFC-07",
+   "area": "sets",
+   "priority": "medium",
+   "kind": "unusual",
+   "title": "A search on the wrong tab leads to the right one",
+   "steps": [
+    "Open Find in a project and type a set number among the constructions",
+    "Search for constructions with Polish words"
+   ],
+   "expected": "The window says where it was found and goes there with one click.",
+   "auto": [
+    "e2e:a number typed among the constructions",
+    "unit:looking for a construction by words >"
+   ]
+  },
+  {
+   "id": "LNG-01",
+   "area": "language",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Every text of the program has a Polish one",
+   "steps": [
+    "Compare all texts in the source with the dictionary"
+   ],
+   "expected": "None is missing, and each has one translation.",
+   "auto": [
+    "unit:Polish > knows every text",
+    "unit:Polish > has one translation",
+    "unit:Polish > translates texts made of pieces",
+    "unit:Polish > leaves what it does not know"
+   ]
+  },
+  {
+   "id": "LNG-02",
+   "area": "language",
+   "priority": "medium",
+   "kind": "limit",
+   "title": "Numbers, plurals, parts and colours are written the Polish way",
+   "steps": [
+    "Look at 1, 2, 5, 12, 22 parts, at 1957.5 and at names of parts and colours"
+   ],
+   "expected": "\"2 części\", \"5 części\", \"1 957,5\"; parts and colours have Polish names.",
+   "auto": [
+    "unit:Polish > picks the form",
+    "unit:Polish > writes numbers",
+    "unit:Polish > names parts and colours"
+   ]
+  },
+  {
+   "id": "LNG-03",
+   "area": "language",
+   "priority": "high",
+   "kind": "normal",
+   "title": "The language follows the computer and can be changed at any time",
+   "steps": [
+    "Start on a Polish computer",
+    "Change to English in the settings and start again"
+   ],
+   "expected": "It starts in Polish, changes at once and remembers the choice.",
+   "auto": [
+    "unit:Polish > follows the setting",
+    "e2e:the language can be changed"
+   ]
+  },
+  {
+   "id": "LNG-04",
+   "area": "language",
+   "priority": "high",
+   "kind": "limit",
+   "title": "Every screen in Polish fits a small window",
+   "steps": [
+    "Open all screens, panels and windows in Polish at 1024 and 1366 pixels"
+   ],
+   "expected": "No English text is left; nothing is covered, cut off or sticks out of its panel.",
+   "auto": [
+    "[LNG-04]"
+   ]
+  },
+  {
    "id": "VIS-01",
    "area": "visual",
    "priority": "high",
@@ -2348,6 +3194,48 @@
    ],
    "expected": "It looks like one finished product.",
    "manual": "The tester must open the pictures and look. Note what was seen as evidence."
+  },
+  {
+   "id": "VIS-16",
+   "area": "visual",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "Screen \"Find\" is laid out properly",
+   "steps": [
+    "Open Find with a set, in both themes and three sizes"
+   ],
+   "expected": "Nothing is covered, cut off or without a name.",
+   "auto": [
+    "[VIS-16]"
+   ]
+  },
+  {
+   "id": "VIS-17",
+   "area": "visual",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "The model taken apart is laid out properly",
+   "steps": [
+    "Take a car apart, in both themes and three sizes"
+   ],
+   "expected": "Labels and panels are not covered or cut off.",
+   "auto": [
+    "[VIS-17]"
+   ]
+  },
+  {
+   "id": "VIS-18",
+   "area": "visual",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "Fitting parts and replacements are laid out properly",
+   "steps": [
+    "Select a beam and look for replacements, in both themes and three sizes"
+   ],
+   "expected": "Nothing is covered, cut off or without a name.",
+   "auto": [
+    "[VIS-18]"
+   ]
   },
   {
    "id": "PRF-01",
@@ -2859,200 +3747,6 @@
    "expected": "No errors.",
    "auto": [
     "[TSC-01]"
-   ]
-  },
-  {
-   "id": "LAB-08",
-   "area": "lab",
-   "priority": "critical",
-   "kind": "normal",
-   "title": "Crash test: the whole track is driven",
-   "steps": [
-    "Crash test with 5, 10, 20 and 50 m to the wall",
-    "Follow the place of the model at every step"
-   ],
-   "expected": "The nose starts on the line, the model is never moved by hand, the blow comes at the end of the track at the speed that was set.",
-   "auto": [
-    "[LAB-08]"
-   ]
-  },
-  {
-   "id": "LAB-09",
-   "area": "lab",
-   "priority": "high",
-   "kind": "normal",
-   "title": "Energy and damage fit the speed",
-   "steps": [
-    "Crash a house at 1 and at 4 m/s"
-   ],
-   "expected": "The energy is half the mass times the speed squared; the faster crash opens more connections.",
-   "auto": [
-    "[LAB-09]"
-   ]
-  },
-  {
-   "id": "LAB-10",
-   "area": "lab",
-   "priority": "high",
-   "kind": "normal",
-   "title": "Collision of two models",
-   "steps": [
-    "Head-on with a twin at 2 m/s",
-    "Compare with a steel wall at 2 m/s"
-   ],
-   "expected": "Twice the energy in all and the same order of damage for each model.",
-   "auto": [
-    "[LAB-10]"
-   ]
-  },
-  {
-   "id": "LAB-11",
-   "area": "lab",
-   "priority": "critical",
-   "kind": "normal",
-   "title": "The flood covers the whole hall",
-   "steps": [
-    "Each of the five kinds of flood",
-    "Measure the depth all over the floor"
-   ],
-   "expected": "Dry before the front comes, then water in every corner at the depth that was set.",
-   "auto": [
-    "[LAB-11]",
-    "e2e:flood: the water covers the whole floor of the hall and stands at the depth that was set"
-   ]
-  },
-  {
-   "id": "LAB-12",
-   "area": "lab",
-   "priority": "high",
-   "kind": "normal",
-   "title": "Water and obstacles",
-   "steps": [
-    "Put a block into the stream",
-    "Leave a hall with still water alone"
-   ],
-   "expected": "The water piles up before the block and flows round it; still water comes to rest at the depth that was set.",
-   "auto": [
-    "[LAB-12]"
-   ]
-  },
-  {
-   "id": "LAB-13",
-   "area": "lab",
-   "priority": "high",
-   "kind": "normal",
-   "title": "Models float and sink",
-   "steps": [
-    "Flood a house that is tight and one that leaks"
-   ],
-   "expected": "The tight one floats, the leaking one fills up and sinks.",
-   "auto": [
-    "[LAB-13]"
-   ]
-  },
-  {
-   "id": "LAB-14",
-   "area": "lab",
-   "priority": "critical",
-   "kind": "unusual",
-   "title": "Nothing falls out of the world",
-   "steps": [
-    "Every test in the hall and outdoors",
-    "Look at every loose body all the time"
-   ],
-   "expected": "Nothing goes through the floor or behind a wall.",
-   "auto": [
-    "[LAB-14]"
-   ]
-  },
-  {
-   "id": "LAB-15",
-   "area": "lab",
-   "priority": "medium",
-   "kind": "normal",
-   "title": "Suspension test of a stiff model",
-   "steps": [
-    "Drive a model without shock absorbers over the bumps"
-   ],
-   "expected": "The report says that it has no suspension.",
-   "auto": [
-    "[LAB-15]"
-   ]
-  },
-  {
-   "id": "LAB-16",
-   "area": "lab",
-   "priority": "high",
-   "kind": "normal",
-   "title": "Durability",
-   "steps": [
-    "Load a house again and again with 0.5 kg and with 50 kg"
-   ],
-   "expected": "The small load does no harm, the big one does.",
-   "auto": [
-    "[LAB-16]"
-   ]
-  },
-  {
-   "id": "LAB-17",
-   "area": "lab",
-   "priority": "critical",
-   "kind": "normal",
-   "title": "The report shows what the simulation computed",
-   "steps": [
-    "Crash a model",
-    "Compare speed and charts with the bodies in the simulation"
-   ],
-   "expected": "The same numbers.",
-   "auto": [
-    "[LAB-17]"
-   ]
-  },
-  {
-   "id": "LAB-18",
-   "area": "lab",
-   "priority": "high",
-   "kind": "normal",
-   "title": "Water against the exact solution",
-   "steps": [
-    "Break a dam of 20 cm",
-    "Compare the profile with the solution of Ritter"
-   ],
-   "expected": "The mean error is below 0.6 cm and nothing runs faster than theory allows.",
-   "auto": [
-    "[LAB-18]"
-   ]
-  },
-  {
-   "id": "LAB-19",
-   "area": "lab",
-   "priority": "critical",
-   "kind": "normal",
-   "title": "Crash test on the screen: preview, replay, cameras, comparison",
-   "steps": [
-    "Set 10 m and 4 m/s",
-    "Run",
-    "Replay from the start",
-    "All seven cameras",
-    "Run at 2 m/s and compare"
-   ],
-   "expected": "The model stands on the start line before the test. The replay shows the way to the wall. The cameras stay in the hall. Both tests stand side by side.",
-   "auto": [
-    "e2e:crash test: preview, the whole way to the wall, replay, cameras, comparison"
-   ]
-  },
-  {
-   "id": "LAB-20",
-   "area": "lab",
-   "priority": "high",
-   "kind": "unusual",
-   "title": "Load on a pitched roof",
-   "steps": [
-    "Load test of a house with a gable roof"
-   ],
-   "expected": "The plate is guided and stays on the roof while the weight grows.",
-   "auto": [
-    "[LAB-20]"
    ]
   }
  ]

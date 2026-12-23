@@ -9,7 +9,7 @@
     "drawCalls": { "small": 400, "medium": 900, "large": 2500 },
     "leakMBPerRound": 6,
     "leakGeometriesPerRound": 3,
-    "physicsRealTime": { "red_supercar": 1.5, "tank": 1, "excavator": 1, "crane": 1, "robot": 1, "house": 5 },
+    "physicsRealTime": { "red_supercar": 1.5, "tank": 1, "excavator": 1, "crane": 1, "robot": 1, "house": 5, "offroad": 1 },
     "worstStepMs": 60,
     "checkMsPerSecond": 400
   },

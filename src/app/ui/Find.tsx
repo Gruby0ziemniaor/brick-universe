@@ -87,18 +87,19 @@ export function Find({ start }: { start?: FindStart }) {
         </div>
       </div>
       {tab === 'sets' ? (
-        <Sets q={late} setQ={setQ} pick={start?.tab === 'sets' ? start.pick : undefined} project={!!project} />
+        <Sets q={late} setQ={setQ} pick={start?.tab === 'sets' ? start.pick : undefined} project={!!project} go={setTab} />
       ) : tab === 'vehicles' ? (
         <Vehicles
           q={late}
           pick={start?.tab === 'vehicles' ? start.pick : undefined}
+          go={setTab}
           toSet={s => {
             setTab('sets');
             setQ(short(s.num));
           }}
         />
       ) : (
-        <Constructions q={late} pick={start?.pick} project={!!project} />
+        <Constructions q={late} pick={start?.pick} project={!!project} go={setTab} />
       )}
     </Modal>
   );
@@ -108,6 +109,30 @@ function Row({ on, onClick, children, id }: { on: boolean; onClick: () => void; 
     <button className={'hit' + (on ? ' on' : '')} aria-pressed={on} onClick={onClick} data-id={id}>
       {children}
     </button>
+  );
+}
+/** when nothing fits here: how much there is on the other tabs, one click away */
+function Elsewhere({ q, here, go }: { q: string; here: FindTab; go: (t: FindTab) => void }) {
+  const [ready, setReady] = useState(sets.rows.length > 0);
+  useEffect(() => {
+    if (!ready) void sets.open().then(() => setReady(true), fail);
+  }, [ready]);
+  const all: [FindTab, string, number][] = [
+    ['sets', 'Official sets', ready ? sets.search(q).length : 0],
+    ['vehicles', 'Real vehicles', searchVehicles(q).length],
+    ['constructions', 'Constructions', findConstructions(q).length],
+  ];
+  const l = all.filter(([t, , k]) => t !== here && k);
+  if (!q.trim() || !l.length) return null;
+  return (
+    <div className="row wrap" style={{ gap: 8, marginTop: 10 }} data-testid="elsewhere">
+      <span className="soft small">It is found here:</span>
+      {l.map(([t, name, k]) => (
+        <Btn key={t} v="sm" onClick={() => go(t)}>
+          <span>{name}</span> <span className="muted num">{k}</span>
+        </Btn>
+      ))}
+    </div>
   );
 }
 /** runs one thing at a time and says when it went wrong */
@@ -124,7 +149,19 @@ function useBusy() {
 }
 
 // ---- sets ---------------------------------------------------------------------
-function Sets({ q, setQ, pick, project }: { q: string; setQ: (q: string) => void; pick?: string; project: boolean }) {
+function Sets({
+  q,
+  setQ,
+  pick,
+  project,
+  go,
+}: {
+  q: string;
+  setQ: (q: string) => void;
+  pick?: string;
+  project: boolean;
+  go: (t: FindTab) => void;
+}) {
   const [ready, setReady] = useState(sets.rows.length > 0),
     [error, setError] = useState(''),
     [cur, setCur] = useState<string | undefined>(pick),
@@ -189,6 +226,7 @@ function Sets({ q, setQ, pick, project }: { q: string; setQ: (q: string) => void
         <div className="note">
           No set in the list matches. The list ends on {date}, so a newer set is not in it. A number that is not listed is not made up here.
         </div>
+        <Elsewhere q={q} here="sets" go={go} />
         <div>{later}</div>
       </div>
     );
@@ -345,7 +383,7 @@ function SetBox({ s, project, date }: { s: SetInfo; project: boolean; date: stri
 
 // ---- vehicles -----------------------------------------------------------------
 const DRIVE = { rear: 'Rear wheels', front: 'Front wheels', all: 'All four wheels' };
-function Vehicles({ q, pick, toSet }: { q: string; pick?: string; toSet: (s: SetInfo) => void }) {
+function Vehicles({ q, pick, toSet, go }: { q: string; pick?: string; toSet: (s: SetInfo) => void; go: (t: FindTab) => void }) {
   const [cur, setCur] = useState(pick);
   const list = useMemo(() => {
     const l = searchVehicles(q);
@@ -355,9 +393,12 @@ function Vehicles({ q, pick, toSet }: { q: string; pick?: string; toSet: (s: Set
   const shown = list.find(v => v.id === cur) ?? list[0];
   if (!list.length)
     return (
-      <div className="note" style={{ minHeight: 60 }}>
-        No verified dimensions for this vehicle. Only vehicles whose dimensions were read from a named source are listed. You can still
-        describe any car on the start page.
+      <div className="col" style={{ gap: 12 }}>
+        <div className="note" style={{ minHeight: 60 }}>
+          No verified dimensions for this vehicle. Only vehicles whose dimensions were read from a named source are listed. You can still
+          describe any car on the start page.
+        </div>
+        <Elsewhere q={q} here="vehicles" go={go} />
       </div>
     );
   return (
@@ -475,7 +516,7 @@ function VehicleBox({ v, toSet }: { v: Vehicle; toSet: (s: SetInfo) => void }) {
 }
 
 // ---- constructions ------------------------------------------------------------
-function Constructions({ q, pick, project }: { q: string; pick?: string; project: boolean }) {
+function Constructions({ q, pick, project, go }: { q: string; pick?: string; project: boolean; go: (t: FindTab) => void }) {
   const own = useStore(shelf, s => s.list);
   const [cur, setCur] = useState(pick ?? '');
   const [busy, run] = useBusy();
@@ -512,7 +553,10 @@ function Constructions({ q, pick, project }: { q: string; pick?: string; project
         )}
       </div>
       {!list.length ? (
-        <div className="note">No construction matches.</div>
+        <>
+          <div className="note">No construction matches.</div>
+          <Elsewhere q={q} here="constructions" go={go} />
+        </>
       ) : (
         <div className="find">
           <div className="hits" role="group" aria-label="Constructions found">

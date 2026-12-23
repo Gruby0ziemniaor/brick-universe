@@ -1,0 +1,55 @@
+{
+ "id": "BUG-034",
+ "title": "Find leads nowhere when a set number is typed among the constructions",
+ "severity": "Low",
+ "status": "verified",
+ "area": "sets",
+ "cases": [
+  "SFC-07"
+ ],
+ "description": "Inside a project the window opens on the constructions. A set number typed there only gave \"No construction matches.\"",
+ "steps": [
+  "Open Find inside a project",
+  "Type 42115"
+ ],
+ "expected": "The window says that an official set was found.",
+ "actual": "It says that nothing matches.",
+ "evidence": [],
+ "suspect": [
+  "src/app/ui/Find.tsx:1"
+ ],
+ "recommendation": "Show what the other tabs have.",
+ "found": {
+  "time": "2026-12-23T22:51:08.383Z",
+  "version": "1.0.3",
+  "hash": "26f26bdcac4e8ebb",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T22:51:08.486Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.3",
+   "hash": "26f26bdcac4e8ebb",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-23T22:51:08.771Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.0.3",
+   "hash": "26f26bdcac4e8ebb",
+   "note": "A line with the number of results on the other tabs, one click away."
+  },
+  {
+   "time": "2026-12-23T22:56:54.595Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.1.0",
+   "hash": "f65da6c199882cf4",
+   "note": "Executed again: SFC-07 passed."
+  }
+ ]
+}

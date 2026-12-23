@@ -715,6 +715,7 @@ Online services need the desktop program, where keys are stored encrypted. Every
 browser version => wersja przeglądarkowa
 {0} parts from {1}. => {0} części, źródło: {1}.
 the LDraw parts library => biblioteka części LDraw
+Official sets and their parts lists come from the catalogue files of Rebrickable (rebrickable.com). Dimensions of real vehicles come from the pages named beside each vehicle. => Oficjalne zestawy i ich listy części pochodzą z plików katalogowych Rebrickable (rebrickable.com). Wymiary prawdziwych pojazdów pochodzą ze stron podanych przy każdym pojeździe.
 Part shapes and names come from the LDraw Parts Library (ldraw.org), redistributable under the CC Attribution License 2.0. Connection data comes from the LDCad Shadow Library by Roland Melkert, licensed under CC BY-SA 4.0. LEGO® is a trademark of the LEGO Group, which does not sponsor, authorise or endorse this program. => Kształty i nazwy części pochodzą z LDraw Parts Library (ldraw.org) na licencji CC Attribution 2.0. Dane o połączeniach pochodzą z LDCad Shadow Library (Roland Melkert) na licencji CC BY-SA 4.0. LEGO® jest znakiem towarowym Grupy LEGO, która nie sponsoruje, nie autoryzuje ani nie popiera tego programu.
 Check for updates => Sprawdź aktualizacje
 Looking for updates => Szukam aktualizacji
@@ -861,6 +862,7 @@ Save the selection ({0}) => Zapisz zaznaczenie ({0})
 Save the whole model => Zapisz cały model
 Export mine => Eksportuj moje
 No construction matches. => Żadna konstrukcja nie pasuje.
+It is found here: => Znalezione tutaj:
 Constructions found => Znalezione konstrukcje
 Add to this model => Dodaj do tego modelu
 Open as a new project => Otwórz jako nowy projekt

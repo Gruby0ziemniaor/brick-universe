@@ -2,7 +2,7 @@
 
 > Written by `npm run qa`. The source is one JSON file per bug in this folder. How to register one: [BUG_REPORT_TEMPLATE.md](../BUG_REPORT_TEMPLATE.md).
 
-25 bugs, 4 open.
+34 bugs, 0 open.
 
 ## BUG-001
 
@@ -851,7 +851,7 @@ History:
 **A rolling model hops on the lab floor far from the centre**
 
 - Severity: **High**
-- Status: **fixed**
+- Status: **verified**
 - Area: lab; cases LAB-08, LAB-09
 - Found: 2026-12-23 in version 1.0.3 (source `a8cd986c7c4de62b`), Linux 6.18.44-fc-v5705
 
@@ -881,13 +881,14 @@ History:
 
 - 2026-12-23 18:01 **open** by tester, version 1.0.3, source `a8cd986c7c4de62b`: Found and reproduced.
 - 2026-12-23 18:01 **fixed** by developer, version 1.0.3, source `a8cd986c7c4de62b`: The floor is an endless plane.
+- 2026-12-23 22:56 **verified** by tester, version 1.1.0, source `f65da6c199882cf4`: Executed again: LAB-08, LAB-09 passed.
 
 ## BUG-023
 
 **Collision of two models: the energy does not fit the speed**
 
 - Severity: **High**
-- Status: **fixed**
+- Status: **verified**
 - Area: lab; cases LAB-10
 - Found: 2026-12-23 in version 1.0.3 (source `a8cd986c7c4de62b`), Linux 6.18.44-fc-v5705
 
@@ -915,13 +916,14 @@ History:
 
 - 2026-12-23 18:01 **open** by tester, version 1.0.3, source `a8cd986c7c4de62b`: Found and reproduced.
 - 2026-12-23 18:01 **fixed** by developer, version 1.0.3, source `a8cd986c7c4de62b`: The work of a contact is shared between both models.
+- 2026-12-23 22:56 **verified** by tester, version 1.1.0, source `f65da6c199882cf4`: Executed again: LAB-10 passed.
 
 ## BUG-024
 
 **Load test: the plate slides off a pitched roof and the weight still grows**
 
 - Severity: **Medium**
-- Status: **fixed**
+- Status: **verified**
 - Area: lab; cases LAB-20
 - Found: 2026-12-23 in version 1.0.3 (source `a8cd986c7c4de62b`), Linux 6.18.44-fc-v5705
 
@@ -951,13 +953,14 @@ History:
 
 - 2026-12-23 18:01 **open** by tester, version 1.0.3, source `a8cd986c7c4de62b`: Found and reproduced.
 - 2026-12-23 18:01 **fixed** by developer, version 1.0.3, source `a8cd986c7c4de62b`: The plate is guided: it can only go up and down.
+- 2026-12-23 22:56 **verified** by tester, version 1.1.0, source `f65da6c199882cf4`: Executed again: LAB-20 passed.
 
 ## BUG-025
 
 **Loose parts dip through the floor for a moment**
 
 - Severity: **Medium**
-- Status: **fixed**
+- Status: **verified**
 - Area: lab; cases LAB-14
 - Found: 2026-12-23 in version 1.0.3 (source `a8cd986c7c4de62b`), Linux 6.18.44-fc-v5705
 
@@ -986,4 +989,327 @@ History:
 
 - 2026-12-23 18:01 **open** by tester, version 1.0.3, source `a8cd986c7c4de62b`: Found and reproduced.
 - 2026-12-23 18:01 **fixed** by developer, version 1.0.3, source `a8cd986c7c4de62b`: Soft CCD predicts contacts of fast bodies.
+- 2026-12-23 22:56 **verified** by tester, version 1.1.0, source `f65da6c199882cf4`: Executed again: LAB-14 passed.
+
+## BUG-026
+
+**A whole model hangs in the air without moving**
+
+- Severity: **Critical**
+- Status: **verified**
+- Area: physics; cases PHY-12, SUS-06
+- Found: 2026-12-23 in version 1.0.3 (source `26f26bdcac4e8ebb`), Linux 6.18.44-fc-v5705
+
+A drive shaft that gets no share of the motor torque led to 0/0 in the friction that holds it. The result was no number, and the whole model stood still in the air. Found and repaired while version 1.1.0 was being made; entered here afterwards.
+
+Steps:
+
+1. Put a truck chassis with a driven solid axle into the World
+2. Look at its height
+
+Expected: It falls and stands on its wheels.
+
+Actual:
+
+```text
+It stays where it was put, motionless.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/sim/simulation.ts:1`
+
+Recommended repair: Give a shaft without load no friction instead of dividing by zero.
+
+History:
+
+- 2026-12-23 22:51 **open** by tester, version 1.0.3, source `26f26bdcac4e8ebb`: Found and reproduced.
+- 2026-12-23 22:51 **fixed** by developer, version 1.0.3, source `26f26bdcac4e8ebb`: stick() returns 0 when there is nothing to hold.
+- 2026-12-23 22:56 **verified** by tester, version 1.1.0, source `f65da6c199882cf4`: Executed again: PHY-12, SUS-06 passed.
+
+## BUG-027
+
+**Trucks with a swinging driven axle are four times too slow**
+
+- Severity: **High**
+- Status: **verified**
+- Area: mechanics; cases MEC-09
+- Found: 2026-12-23 in version 1.0.3 (source `26f26bdcac4e8ebb`), Linux 6.18.44-fc-v5705
+
+The motor was eased off as if the axle itself were about to hit an end stop, because the axle swings around its own drive shaft. Found and repaired while version 1.1.0 was being made; entered here afterwards.
+
+Steps:
+
+1. Drive a truck chassis with a solid rear axle beside one with springs on every wheel
+
+Expected: Both reach the same speed.
+
+Actual:
+
+```text
+The first reaches a quarter of it.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/sim/drivetrain.ts:1`
+
+Recommended repair: Tell the hinges a motor drives from those that only carry the shaft.
+
+History:
+
+- 2026-12-23 22:51 **open** by tester, version 1.0.3, source `26f26bdcac4e8ebb`: Found and reproduced.
+- 2026-12-23 22:51 **fixed** by developer, version 1.0.3, source `26f26bdcac4e8ebb`: Gear trains keep a second set of rows with the carrying hinges held still.
+- 2026-12-23 22:56 **verified** by tester, version 1.1.0, source `f65da6c199882cf4`: Executed again: MEC-09 passed.
+
+## BUG-028
+
+**"Niezależne zawieszenie" is read as its opposite**
+
+- Severity: **High**
+- Status: **verified**
+- Area: ai; cases AIC-13, SUS-03
+- Found: 2026-12-23 in version 1.0.3 (source `26f26bdcac4e8ebb`), Linux 6.18.44-fc-v5705
+
+The word for "solid" was found inside the word for "independent". Found and repaired while version 1.1.0 was being made; entered here afterwards.
+
+Steps:
+
+1. Describe "samochód terenowy z niezależnym zawieszeniem"
+
+Expected: Wishbones on every wheel.
+
+Actual:
+
+```text
+A solid axle is planned.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/ai/wishes.ts:1`
+
+Recommended repair: Look for whole words only.
+
+History:
+
+- 2026-12-23 22:51 **open** by tester, version 1.0.3, source `26f26bdcac4e8ebb`: Found and reproduced.
+- 2026-12-23 22:51 **fixed** by developer, version 1.0.3, source `26f26bdcac4e8ebb`: Word boundaries, and a rule of its own for "niezależny".
+- 2026-12-23 22:56 **verified** by tester, version 1.1.0, source `f65da6c199882cf4`: Executed again: AIC-13, SUS-03 passed.
+
+## BUG-029
+
+**Robots and excavators cannot be steered**
+
+- Severity: **High**
+- Status: **verified**
+- Area: vehicles; cases VEH-02, VEH-05
+- Found: 2026-12-23 in version 1.0.3 (source `26f26bdcac4e8ebb`), Linux 6.18.44-fc-v5705
+
+After end stops were added for moving arms, the wheels or tracks that steer a machine were held back. Found and repaired while version 1.1.0 was being made; entered here afterwards.
+
+Steps:
+
+1. Build a robot and an excavator
+2. Steer left and right, standing and driving
+
+Expected: They turn the way they are steered.
+
+Actual:
+
+```text
+They go straight on.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/sim/simulation.ts:1`
+
+Recommended repair: Do not let a stop hold a joint that can turn all the way round.
+
+History:
+
+- 2026-12-23 22:51 **open** by tester, version 1.0.3, source `26f26bdcac4e8ebb`: Found and reproduced.
+- 2026-12-23 22:51 **fixed** by developer, version 1.0.3, source `26f26bdcac4e8ebb`: Joints that turn freely have no stop; servos and skid steering hold their course.
+- 2026-12-23 22:56 **verified** by tester, version 1.1.0, source `f65da6c199882cf4`: Executed again: VEH-02, VEH-05 passed.
+
+## BUG-030
+
+**Left and right are swapped in reports**
+
+- Severity: **Medium**
+- Status: **verified**
+- Area: editor; cases SUS-05, EDT-10, AIC-17
+- Found: 2026-12-23 in version 1.0.3 (source `26f26bdcac4e8ebb`), Linux 6.18.44-fc-v5705
+
+The names of wheels in the exploded view and the weight report were mirrored, because the model looks towards -z. Found and repaired while version 1.1.0 was being made; entered here afterwards.
+
+Steps:
+
+1. Put a weight on the left side of a car
+2. Read which side carries more
+
+Expected: The left side.
+
+Actual:
+
+```text
+The right side.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/analysis/insight.ts:36`
+
+Recommended repair: Work out the side from the direction the vehicle looks in.
+
+History:
+
+- 2026-12-23 22:51 **open** by tester, version 1.0.3, source `26f26bdcac4e8ebb`: Found and reproduced.
+- 2026-12-23 22:51 **fixed** by developer, version 1.0.3, source `26f26bdcac4e8ebb`: One function names the corner for all reports.
+- 2026-12-23 22:56 **verified** by tester, version 1.1.0, source `f65da6c199882cf4`: Executed again: SUS-05, EDT-10, AIC-17 passed.
+
+## BUG-031
+
+**The views cover the button ROZŁÓŻ KONSTRUKCJĘ in a small window**
+
+- Severity: **Medium**
+- Status: **verified**
+- Area: visual; cases VIS-17
+- Found: 2026-12-23 in version 1.0.3 (source `26f26bdcac4e8ebb`), Linux 6.18.44-fc-v5705
+
+At 1024 pixels the bar with 3D, front, side and top lay on the button. Found and repaired while version 1.1.0 was being made; entered here afterwards.
+
+Steps:
+
+1. Open a model in a window 1024 pixels wide
+2. Click the button
+
+Expected: The model comes apart.
+
+Actual:
+
+```text
+The click changes the view.
+```
+
+Evidence: the output above
+
+Suspected place: `src/app/theme.css:1`
+
+Recommended repair: Move the button up when the picture is narrow.
+
+History:
+
+- 2026-12-23 22:51 **open** by tester, version 1.0.3, source `26f26bdcac4e8ebb`: Found and reproduced.
+- 2026-12-23 22:51 **fixed** by developer, version 1.0.3, source `26f26bdcac4e8ebb`: The button sits above the bar in narrow windows.
+- 2026-12-23 22:56 **verified** by tester, version 1.1.0, source `f65da6c199882cf4`: Executed again: VIS-17 passed.
+
+## BUG-032
+
+**Older sets with letters or points in their number are not found**
+
+- Severity: **Medium**
+- Status: **verified**
+- Area: sets; cases SFC-01, SFC-02
+- Found: 2026-12-23 in version 1.0.3 (source `26f26bdcac4e8ebb`), Linux 6.18.44-fc-v5705
+
+Of 2,829 set numbers tried, 238 gave no result and 24 led to another set, for example K7896-1 and 700.1-1. Found by the test that takes a hundred sets at random.
+
+Steps:
+
+1. Open Find, official sets
+2. Type K7896
+
+Expected: The set K7896-1.
+
+Actual:
+
+```text
+No set in the list matches.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/sets/sets.ts:1`
+
+Recommended repair: Compare the whole number before splitting it into words.
+
+History:
+
+- 2026-12-23 22:51 **open** by tester, version 1.0.3, source `26f26bdcac4e8ebb`: Found and reproduced.
+- 2026-12-23 22:51 **fixed** by developer, version 1.0.3, source `26f26bdcac4e8ebb`: Whole numbers are looked up first, in any case of letters.
+- 2026-12-23 22:56 **verified** by tester, version 1.1.0, source `f65da6c199882cf4`: Executed again: SFC-01, SFC-02 passed.
+
+## BUG-033
+
+**Polish texts do not fit in a small window**
+
+- Severity: **Low**
+- Status: **verified**
+- Area: language; cases LNG-04
+- Found: 2026-12-23 in version 1.0.3 (source `26f26bdcac4e8ebb`), Linux 6.18.44-fc-v5705
+
+The button "Pełne" covered the colour sample, the camera "Zbliżenie" stood outside its bar in the laboratory, and the power of a motor could not be read.
+
+Steps:
+
+1. Set the language to Polish and the window to 1024 pixels
+2. Open Build, Controls and the Test lab
+
+Expected: Everything is inside its panel and can be read.
+
+Actual:
+
+```text
+Three controls are covered, cut off or outside.
+```
+
+Evidence: the output above
+
+Suspected place: `src/app/theme.css:1`
+
+Recommended repair: Let these rows break.
+
+History:
+
+- 2026-12-23 22:51 **open** by tester, version 1.0.3, source `26f26bdcac4e8ebb`: Found and reproduced.
+- 2026-12-23 22:51 **fixed** by developer, version 1.0.3, source `26f26bdcac4e8ebb`: The rows break onto a second line; the field for the power is wider.
+- 2026-12-23 22:56 **verified** by tester, version 1.1.0, source `f65da6c199882cf4`: Executed again: LNG-04 passed.
+
+## BUG-034
+
+**Find leads nowhere when a set number is typed among the constructions**
+
+- Severity: **Low**
+- Status: **verified**
+- Area: sets; cases SFC-07
+- Found: 2026-12-23 in version 1.0.3 (source `26f26bdcac4e8ebb`), Linux 6.18.44-fc-v5705
+
+Inside a project the window opens on the constructions. A set number typed there only gave "No construction matches."
+
+Steps:
+
+1. Open Find inside a project
+2. Type 42115
+
+Expected: The window says that an official set was found.
+
+Actual:
+
+```text
+It says that nothing matches.
+```
+
+Evidence: the output above
+
+Suspected place: `src/app/ui/Find.tsx:1`
+
+Recommended repair: Show what the other tabs have.
+
+History:
+
+- 2026-12-23 22:51 **open** by tester, version 1.0.3, source `26f26bdcac4e8ebb`: Found and reproduced.
+- 2026-12-23 22:51 **fixed** by developer, version 1.0.3, source `26f26bdcac4e8ebb`: A line with the number of results on the other tabs, one click away.
+- 2026-12-23 22:56 **verified** by tester, version 1.1.0, source `f65da6c199882cf4`: Executed again: SFC-07 passed.
 

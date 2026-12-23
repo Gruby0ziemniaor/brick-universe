@@ -443,17 +443,17 @@ export function Palette({ value, onPick }: { value: number; onPick: (c: number) 
   );
   return (
     <div className="pal">
-      <div className="row between" style={{ marginBottom: 7 }}>
-        <span className="row" style={{ gap: 7, minWidth: 0 }}>
+      <div className="row between wrap" style={{ marginBottom: 7, gap: 6 }}>
+        <span className="row" style={{ gap: 7, minWidth: 0, flex: '1 1 52px' }}>
           <i className="dotc" style={{ background: c.hex }} />
           <b style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name.replace(/_/g, ' ')}</b>
         </span>
-        <span className="row" style={{ gap: 1 }}>
+        <span className="row wrap" style={{ gap: 1 }}>
           {PALETTE.map((p, i) => (
             <button
               key={p.name}
               className={'chip' + (i === tab ? ' on' : '')}
-              style={{ height: 21, padding: '0 7px', fontSize: 11 }}
+              style={{ height: 21, padding: '0 6px', fontSize: 11 }}
               onClick={() => setTab(i)}
             >
               {['Solid', 'See-through', 'Metal', 'Rubber'][i]}

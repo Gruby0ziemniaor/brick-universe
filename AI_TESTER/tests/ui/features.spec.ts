@@ -231,8 +231,12 @@ test('[AIC-05] stopping a build brings no half model into an existing one, and u
   await p.getByLabel('Describe the model').fill('   ');
   await expect(b.or(p.getByText(/describe/i)).first()).toBeVisible();
   expect(await count(p), 'an empty wish builds nothing').toBe(0);
+  // a short wish leaves things open: the program asks first, and nothing is built before the answer
   await p.getByLabel('Describe the model').fill('small house');
   await b.click();
+  await expect(p.getByText('What kind of house?')).toBeVisible();
+  expect(await count(p), 'nothing is built before the answer').toBe(0);
+  await p.getByRole('button', { name: 'Build with these answers' }).click();
   await p.getByRole('button', { name: 'Stop building' }).click();
   await expect(p.getByRole('button', { name: 'Continue building' })).toBeVisible();
   await saved(p);
@@ -257,7 +261,7 @@ test('[IOX-06] a whole model goes out as .ldr and comes back complete', async ({
   await fresh(p);
   await load(p, 'crane');
   const before = await bricks(p);
-  await p.getByRole('button', { name: 'More' }).click();
+  await p.getByRole('button', { name: 'More', exact: true }).click();
   const [d] = await Promise.all([p.waitForEvent('download'), p.getByRole('menuitem', { name: 'Export for other brick programs' }).click()]);
   const text = readFileSync((await d.path())!);
   await saved(p);

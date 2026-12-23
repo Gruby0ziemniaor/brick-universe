@@ -1,0 +1,55 @@
+{
+ "id": "BUG-033",
+ "title": "Polish texts do not fit in a small window",
+ "severity": "Low",
+ "status": "verified",
+ "area": "language",
+ "cases": [
+  "LNG-04"
+ ],
+ "description": "The button \"Pełne\" covered the colour sample, the camera \"Zbliżenie\" stood outside its bar in the laboratory, and the power of a motor could not be read.",
+ "steps": [
+  "Set the language to Polish and the window to 1024 pixels",
+  "Open Build, Controls and the Test lab"
+ ],
+ "expected": "Everything is inside its panel and can be read.",
+ "actual": "Three controls are covered, cut off or outside.",
+ "evidence": [],
+ "suspect": [
+  "src/app/theme.css:1"
+ ],
+ "recommendation": "Let these rows break.",
+ "found": {
+  "time": "2026-12-23T22:51:07.675Z",
+  "version": "1.0.3",
+  "hash": "26f26bdcac4e8ebb",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T22:51:07.789Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.3",
+   "hash": "26f26bdcac4e8ebb",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-23T22:51:08.092Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.0.3",
+   "hash": "26f26bdcac4e8ebb",
+   "note": "The rows break onto a second line; the field for the power is wider."
+  },
+  {
+   "time": "2026-12-23T22:56:54.594Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.1.0",
+   "hash": "f65da6c199882cf4",
+   "note": "Executed again: LNG-04 passed."
+  }
+ ]
+}

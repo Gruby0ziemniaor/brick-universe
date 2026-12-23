@@ -1,0 +1,55 @@
+{
+ "id": "BUG-031",
+ "title": "The views cover the button ROZŁÓŻ KONSTRUKCJĘ in a small window",
+ "severity": "Medium",
+ "status": "verified",
+ "area": "visual",
+ "cases": [
+  "VIS-17"
+ ],
+ "description": "At 1024 pixels the bar with 3D, front, side and top lay on the button. Found and repaired while version 1.1.0 was being made; entered here afterwards.",
+ "steps": [
+  "Open a model in a window 1024 pixels wide",
+  "Click the button"
+ ],
+ "expected": "The model comes apart.",
+ "actual": "The click changes the view.",
+ "evidence": [],
+ "suspect": [
+  "src/app/theme.css:1"
+ ],
+ "recommendation": "Move the button up when the picture is narrow.",
+ "found": {
+  "time": "2026-12-23T22:51:06.226Z",
+  "version": "1.0.3",
+  "hash": "26f26bdcac4e8ebb",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T22:51:06.342Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.3",
+   "hash": "26f26bdcac4e8ebb",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-23T22:51:06.631Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.0.3",
+   "hash": "26f26bdcac4e8ebb",
+   "note": "The button sits above the bar in narrow windows."
+  },
+  {
+   "time": "2026-12-23T22:56:54.592Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.1.0",
+   "hash": "f65da6c199882cf4",
+   "note": "Executed again: VIS-17 passed."
+  }
+ ]
+}

@@ -142,7 +142,7 @@ export function check() {
     for (const [, x] of t.matchAll(/npm run qa -- (\w+)/g)) if (!commands.includes(x)) bad.push(`${d}: there is no command "${x}"`);
     for (const [, x] of t.matchAll(/npm run ([\w:]+)/g)) if (!scripts[x]) bad.push(`${d}: package.json has no script "${x}"`);
     for (const [x] of t.matchAll(
-      /\b(?:MNU|PRJ|LIB|EDT|SNP|AIC|MAN|PHY|MEC|SUS|VEH|WLD|LAB|IOX|INS|CNT|SET|VIS|PRF|STB|SEC|DSK|WEB|TSC)-\d\d\b/g,
+      /\b(?:MNU|PRJ|LIB|EDT|SNP|AIC|MAN|PHY|MEC|SUS|VEH|WLD|LAB|IOX|INS|CNT|SET|SFC|LNG|VIS|PRF|STB|SEC|DSK|WEB|TSC)-\d\d\b/g,
     ))
       if (!ids.has(x) && x !== 'PHY-11') bad.push(`${d}: there is no case ${x}`);
   }

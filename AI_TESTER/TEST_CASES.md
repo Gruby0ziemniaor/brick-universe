@@ -2,7 +2,7 @@
 
 > Written from `cases.json` by `npm run qa -- check`. Change the cases there.
 
-186 cases: 46 critical, 110 high, 26 medium, 4 low. 180 run automatically, 6 are done by hand.
+226 cases: 57 critical, 125 high, 40 medium, 4 low. 220 run automatically, 6 are done by hand.
 
 One case: `npm run qa -- run PHY-03`. One area: `npm run qa -- run physics`. The present result of each case is in [TEST_RESULTS.md](TEST_RESULTS.md).
 
@@ -178,6 +178,18 @@ Expected: The last state wins, nothing is damaged.
 
 Automatic: `unit:project store > serialises overlapping saves`, `unit:files on disk > keeps the newest of many quick writes and leaves no half files`, `unit:files on disk > stores, lists and deletes entries with any name`
 
+### PRJ-14 Requirements stay with the project and are measured
+
+Priority **high**, normal.
+
+1. Give limits for parts, cost and size in a sentence
+2. Close and open the project
+3. Change the model
+
+Expected: The limits are kept and compared with the model; wishes in words are never called fulfilled.
+
+Automatic: `unit:requirements >`, `e2e:keeps requirements with the project`
+
 ## Parts library, search and filters (`library`)
 
 ### LIB-01 Every row of the parts database is complete
@@ -284,6 +296,26 @@ Priority **critical**, normal.
 Expected: All parts are there and correct.
 
 Automatic: `unit:parts database >`
+
+### LIB-11 An element number picks the part in its colour
+
+Priority **medium**, normal.
+
+1. Type an element number as printed in instructions
+
+Expected: The part and its colour are chosen; an unknown number says so.
+
+Automatic: `e2e:an element number picks the part`, `unit:a parts list > an element number`
+
+### LIB-12 Parts are found with Polish words
+
+Priority **medium**, normal.
+
+1. Search for "klocek 2x4", "belka", "zębatka"
+
+Expected: The same parts come up as with the English words.
+
+Automatic: `unit:search in Polish > finds the same parts`
 
 ## 3D editor: placing, turning, undo (`editor`)
 
@@ -397,6 +429,62 @@ Expected: The part stands exactly there.
 
 Automatic: `e2e:selected part: exact position and turning`
 
+### EDT-10 ROZŁÓŻ KONSTRUKCJĘ takes a model apart and puts it back unchanged
+
+Priority **critical**, normal.
+
+1. Open a car and press the button
+2. Look at the assemblies and their names
+3. Press it again
+
+Expected: Every part is in exactly one named assembly; the assemblies glide apart without crossing; afterwards the model is the same as before.
+
+Automatic: `e2e:ROZŁÓŻ KONSTRUKCJĘ takes a car apart`, `unit:taking a model apart >`
+
+### EDT-11 Assemblies can be chosen, hidden and left in place; nothing can be edited by mistake
+
+Priority **high**, unusual.
+
+1. Take a car apart
+2. Hide one assembly, leave one in place, click one in the picture
+3. Press the keys that edit, then leave the screen
+
+Expected: Only the chosen assemblies move; keys that edit do nothing; leaving the screen puts the model together.
+
+Automatic: `e2e:assemblies can be chosen`, `e2e:a click in the picture chooses an assembly`
+
+### EDT-12 Groups work as layers and can be renamed
+
+Priority **medium**, normal.
+
+1. Hide, lock, select and rename a group
+
+Expected: Hidden parts are not shown, locked ones cannot be moved, a new name is one step of undo.
+
+Automatic: `e2e:groups work as layers`, `unit:a group gets a new name in one step`
+
+### EDT-13 A part inside a finished model can be replaced by a similar one
+
+Priority **high**, normal.
+
+1. Select a beam in the middle of a model
+2. Choose a replacement
+
+Expected: It takes the same place, keeps every neighbour and touches nothing; parts that are too short are not offered.
+
+Automatic: `e2e:replaces a part inside a finished model`, `unit:a similar part in the same place >`
+
+### EDT-14 Selected parts are lined up in one step
+
+Priority **medium**, normal.
+
+1. Select several parts
+2. Line them up by an edge and by the middle, then undo
+
+Expected: All have the same edge or middle, groups stay together, one undo brings everything back.
+
+Automatic: `e2e:lines selected parts up in one step`, `unit:a similar part in the same place > lines parts up`
+
 ## Connections and snapping (`snapping`)
 
 ### SNP-01 Every promised connection is real
@@ -460,6 +548,28 @@ Priority **high**, normal.
 Expected: The part goes to the nearest fitting place.
 
 Automatic: `unit:snapping >`
+
+### SNP-07 Whatever is offered as fitting or as a replacement really fits
+
+Priority **critical**, random.
+
+1. Pick random parts of three models
+2. Add each part that is offered, and make each exchange that is offered
+
+Expected: Each addition is joined to the part, each exchange keeps all neighbours, and no new overlap appears.
+
+Automatic: `[SNP-07]`, `unit:what fits on a part >`
+
+### SNP-08 Fitting parts and free places are shown while building
+
+Priority **medium**, normal.
+
+1. Select a part and look at what fits on it
+2. Hold a part over the model
+
+Expected: The parts that fit are shown where they would go; free holes light up, used ones do not.
+
+Automatic: `e2e:offers parts that fit on the selected one`, `e2e:a held part shows where it fits`, `unit:where a held part fits >`
 
 ## AI construction (`ai`)
 
@@ -593,6 +703,70 @@ Expected: No part of the upper piece touches the lower piece.
 
 Automatic: `[AIC-12]`
 
+### AIC-13 Mechanical wishes in Polish and English are understood
+
+Priority **critical**, normal.
+
+1. Describe drives, suspensions, steering, colours and sizes in both languages
+
+Expected: The plan holds what was asked for, also with Polish accents and endings; "niezależne" is not read as its opposite.
+
+Automatic: `unit:mechanics in plain words >`
+
+### AIC-14 Wishes that cannot be fulfilled are named
+
+Priority **high**, unusual.
+
+1. Ask for a MacPherson suspension, air suspension, tracks on a car and an exact length
+
+Expected: The program says which wishes it cannot fulfil and what it does instead; it does not stay silent.
+
+Automatic: `unit:mechanics in plain words > names every wish`, `unit:mechanics in plain words > sets a length`
+
+### AIC-15 A vague wish is answered with questions, a clear one is built at once
+
+Priority **high**, normal.
+
+1. Type "samochód", answer the questions, build
+2. Type a full description
+
+Expected: Questions come only when the main choice is open; nothing is built before the answer; the plan follows the answers.
+
+Automatic: `unit:questions before building >`, `e2e:the program speaks Polish, asks about a vague wish`
+
+### AIC-16 Improvements are shown beside the original and change it only when told to
+
+Priority **critical**, normal.
+
+1. Open a model with weak places
+2. Look at an improvement, then refuse it, then take it
+
+Expected: What is promised is measured in the simulation; the original stays untouched until the improvement is accepted.
+
+Automatic: `unit:improvements >`, `e2e:describes a model, shows an improvement`
+
+### AIC-17 What is known about a model is measured, not guessed
+
+Priority **high**, normal.
+
+1. Look at the weight on the wheels, the symmetry and the reach of moving parts
+
+Expected: The numbers fit the model.
+
+Automatic: `unit:what is known about a model >`
+
+### AIC-18 Real vehicles: dimensions with a source, and none is made up
+
+Priority **critical**, normal.
+
+1. Search a vehicle by name, make, year and Polish nickname
+2. Search one that does not exist
+3. Build one
+
+Expected: Every entry names its source; the model has the proportions of the original, differences are said; unknown vehicles are not invented.
+
+Automatic: `unit:real vehicles >`, `e2e:shows a real vehicle`
+
 ## AI Manager (`manager`)
 
 ### MAN-01 The same order in English and Polish
@@ -645,6 +819,26 @@ Priority **medium**, normal.
 Expected: The numbers follow from motors, gears and wheels.
 
 Automatic: `unit:manager: mechanics >`
+
+### MAN-06 The manager understands Polish
+
+Priority **high**, normal.
+
+1. Ask in Polish to remember a requirement, to find a cause, to improve and to take the model apart
+
+Expected: Each request does what was asked, and the model changes only after agreement.
+
+Automatic: `e2e:the manager is told in Polish`, `unit:search in Polish > translates answers`
+
+### MAN-07 The manager finds sets and constructions and tells what fits
+
+Priority **medium**, normal.
+
+1. Ask for a set, for a construction and for what fits on the selected part
+
+Expected: The right window opens or the right answer is given.
+
+Automatic: `e2e:the manager finds sets and constructions`
 
 ## Physics (`physics`)
 
@@ -752,6 +946,17 @@ Expected: More studs carry more; longer arms carry less; forces balance.
 
 Automatic: `unit:structure >`
 
+### PHY-12 Every ready construction and example model falls when it is let go
+
+Priority **critical**, unusual.
+
+1. Hold each ready construction and each example model 5 m above the ground
+2. Let go and measure for 0.2 s
+
+Expected: Each one falls as gravity demands, within 5%; none hangs in the air.
+
+Automatic: `[PHY-12]`
+
 ## Mechanical systems: gears, joints, suspension (`mechanics`)
 
 ### MEC-01 Gears turn the right way at the right speed
@@ -837,6 +1042,28 @@ Expected: Nothing passes through the machine and nothing breaks.
 
 Automatic: `[MEC-08]`
 
+### MEC-09 Every chassis drives forwards and backwards at the speed its gears give
+
+Priority **high**, normal.
+
+1. Put every ready chassis on the floor
+2. Drive forwards, stop, drive backwards
+
+Expected: It moves in the right direction; backwards is as fast as forwards; four, front, rear and solid axle drive reach the same speed within 10%.
+
+Automatic: `[MEC-09]`, `unit:truck chassis with a swinging solid axle > the motor turns the wheels`, `unit:truck chassis with a swinging solid axle > carries a whole truck`
+
+### MEC-10 Ready constructions are real: one piece, moving, nothing inside anything else
+
+Priority **critical**, normal.
+
+1. Build every construction of the library from its parts
+2. Check connections, overlaps and moving joints
+
+Expected: All parts exist in the database and hold together; what should turn turns; nothing overlaps.
+
+Automatic: `unit:built-in constructions >`, `unit:wishbone chassis >`, `unit:truck chassis with a swinging solid axle > is one piece`
+
 ### SUS-01 A shock absorber without load is calm
 
 Priority **high**, normal.
@@ -858,6 +1085,60 @@ Priority **high**, normal.
 Expected: It sinks by weight divided by spring rate and comes back.
 
 Automatic: `[SUS-02]`
+
+### SUS-03 A car from a Polish sentence has the running gear that was asked for
+
+Priority **high**, normal.
+
+1. Describe an off-road car with independent suspension and four-wheel drive in Polish
+2. Drive one wheel over a block
+
+Expected: It has wishbones, springs and a differential on each axle; one wheel climbs while the others stay on the ground.
+
+Automatic: `unit:off-road car from a Polish sentence >`
+
+### SUS-04 The suspension follows the kind of vehicle, and limits are said openly
+
+Priority **medium**, normal.
+
+1. Describe cars, off-road cars and trucks with and without a wish for a suspension
+
+Expected: Trucks get a swinging solid rear axle, cars wishbones; what is not built, such as solid axles on a car, is said in words.
+
+Automatic: `unit:suspension by kind of vehicle >`
+
+### SUS-05 The load on the springs can be watched, on the correct side
+
+Priority **medium**, normal.
+
+1. Load one side of a car
+2. Read the four gauges while driving and with the bodywork taken off
+
+Expected: The loaded side shows more travel and force; left and right are not mixed up.
+
+Automatic: `unit:left, right and the springs >`, `e2e:the suspension can be watched while driving`
+
+### SUS-06 A truck stands on all four tyres when one of them is in a hole
+
+Priority **high**, limit.
+
+1. Put the truck chassis on four blocks and lower one of them by 0.8 and 1.6 cm
+2. Repeat for every wheel
+
+Expected: Every tyre touches its block, with no more than 2.5 mm of air.
+
+Automatic: `[SUS-06]`, `unit:truck chassis with a swinging solid axle > comes down`, `unit:truck chassis with a swinging solid axle > keeps all wheels`
+
+### SUS-07 Shock absorbers and drive shafts are drawn where their ends are
+
+Priority **high**, unusual.
+
+1. Drop a car with wishbones from 12 cm and compare every drawn end with its joint
+2. Throw it to the ground so that it breaks
+
+Expected: Shock absorbers stay within 1 mm of their joints, shafts slide no more than 2.5 mm; after a break no part is left without a place.
+
+Automatic: `[SUS-07]`
 
 ## Vehicles and controls (`vehicles`)
 
@@ -1661,6 +1942,36 @@ Expected: It looks like one finished product.
 
 By hand: The tester must open the pictures and look. Note what was seen as evidence.
 
+### VIS-16 Screen "Find" is laid out properly
+
+Priority **medium**, normal.
+
+1. Open Find with a set, in both themes and three sizes
+
+Expected: Nothing is covered, cut off or without a name.
+
+Automatic: `[VIS-16]`
+
+### VIS-17 The model taken apart is laid out properly
+
+Priority **medium**, normal.
+
+1. Take a car apart, in both themes and three sizes
+
+Expected: Labels and panels are not covered or cut off.
+
+Automatic: `[VIS-17]`
+
+### VIS-18 Fitting parts and replacements are laid out properly
+
+Priority **medium**, normal.
+
+1. Select a beam and look for replacements, in both themes and three sizes
+
+Expected: Nothing is covered, cut off or without a name.
+
+Automatic: `[VIS-18]`
+
 ## Performance (`performance`)
 
 ### PRF-01 Physics keeps up with real time
@@ -2037,3 +2348,124 @@ Priority **critical**, normal.
 Expected: No errors.
 
 Automatic: `[TSC-01]`
+
+## Official sets, real vehicles and ready constructions (`sets`)
+
+### SFC-01 Official sets are found by number, name, subject and year
+
+Priority **critical**, normal.
+
+1. Search 42115, "Porsche 911 GT3 RS", "żółta koparka 2021" and K7896
+
+Expected: The right set is first. The source and its date are shown.
+
+Automatic: `unit:the list of sets >`, `e2e:finds a set, lays its parts out`
+
+### SFC-02 Parts lists agree with the stated number of pieces
+
+Priority **critical**, random.
+
+1. Take a hundred sets at random
+2. Add up their parts lists
+
+Expected: They agree within 2% for at least 95 sets, and no part is named that is not in the database.
+
+Automatic: `[SFC-02]`, `unit:a parts list > of 42115`, `unit:a parts list > every part named`
+
+### SFC-03 A set that is not in the list is not made up
+
+Priority **critical**, error.
+
+1. Search 42173 and nonsense
+
+Expected: The program says it is not in the list and how old the list is; it shows no invented parts.
+
+Automatic: `e2e:says when a set is not in the list`, `unit:the list of sets > says so when a set is not in it`
+
+### SFC-04 All parts of a set can be laid out and compared with a model
+
+Priority **high**, normal.
+
+1. Lay out the parts of a set
+2. Compare a model with the set
+
+Expected: Every piece lies on the ground in its own place; pieces are counted once; it is said that this is no 3D file of the finished set.
+
+Automatic: `unit:a parts list > is laid out`, `unit:a parts list > comparing with a model`, `e2e:finds a set, lays its parts out`
+
+### SFC-05 Newer sets come from Rebrickable only with the person's own key
+
+Priority **medium**, unusual.
+
+1. Look up a newer set with and without a key
+2. Enter a strange number
+
+Expected: Without a key nothing is sent; strange numbers are refused; the answer follows the same rules as the list.
+
+Automatic: `unit:newer sets from Rebrickable >`
+
+### SFC-06 Constructions can be kept, used in another project and exchanged as a file
+
+Priority **high**, normal.
+
+1. Save an assembly with its motors
+2. Add it to another project, undo
+3. Export, import, and import a damaged file
+
+Expected: It arrives complete, in one step, with its own controls; damaged files are refused with a message.
+
+Automatic: `e2e:a construction goes from one project into another`, `unit:constructions in a file >`, `unit:adding a construction to a model >`
+
+### SFC-07 A search on the wrong tab leads to the right one
+
+Priority **medium**, unusual.
+
+1. Open Find in a project and type a set number among the constructions
+2. Search for constructions with Polish words
+
+Expected: The window says where it was found and goes there with one click.
+
+Automatic: `e2e:a number typed among the constructions`, `unit:looking for a construction by words >`
+
+## Polish and English (`language`)
+
+### LNG-01 Every text of the program has a Polish one
+
+Priority **critical**, normal.
+
+1. Compare all texts in the source with the dictionary
+
+Expected: None is missing, and each has one translation.
+
+Automatic: `unit:Polish > knows every text`, `unit:Polish > has one translation`, `unit:Polish > translates texts made of pieces`, `unit:Polish > leaves what it does not know`
+
+### LNG-02 Numbers, plurals, parts and colours are written the Polish way
+
+Priority **medium**, limit.
+
+1. Look at 1, 2, 5, 12, 22 parts, at 1957.5 and at names of parts and colours
+
+Expected: "2 części", "5 części", "1 957,5"; parts and colours have Polish names.
+
+Automatic: `unit:Polish > picks the form`, `unit:Polish > writes numbers`, `unit:Polish > names parts and colours`
+
+### LNG-03 The language follows the computer and can be changed at any time
+
+Priority **high**, normal.
+
+1. Start on a Polish computer
+2. Change to English in the settings and start again
+
+Expected: It starts in Polish, changes at once and remembers the choice.
+
+Automatic: `unit:Polish > follows the setting`, `e2e:the language can be changed`
+
+### LNG-04 Every screen in Polish fits a small window
+
+Priority **high**, limit.
+
+1. Open all screens, panels and windows in Polish at 1024 and 1366 pixels
+
+Expected: No English text is left; nothing is covered, cut off or sticks out of its panel.
+
+Automatic: `[LNG-04]`

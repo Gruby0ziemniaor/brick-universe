@@ -14,9 +14,11 @@ Find out whether Brick Universe can be given to users, and what has to be repair
 | Physics                              | Gravity, contacts, piles, collisions, resting, floating parts, strength | `PHY`               |
 | Mechanics                            | Gear ratio and direction, locked gears, joints, shock absorbers         | `MEC`, `SUS`        |
 | Vehicles, world                      | Drive, steer, stop, go straight; places, cameras, water, gravel         | `VEH`, `WLD`        |
-| Destruction laboratory               | Are the thirteen tests plausible and repeatable?                        | `LAB`               |
+| Destruction laboratory               | Are the sixteen tests plausible and repeatable?                         | `LAB`               |
+| Sets, vehicles, constructions        | Is what is shown really documented? Is nothing made up?                 | `SFC`               |
 | Files, manual, cost                  | Does everything come back? Is every part counted once?                  | `IOX`, `INS`, `CNT` |
 | Settings, visual                     | Is anything covered, cut off, unreadable, broken?                       | `SET`, `VIS`        |
+| Language                             | Is every text in Polish, and does it fit?                               | `LNG`               |
 | Performance, stability               | Speed, memory, leaks, jerks, random use                                 | `PRF`, `STB`        |
 | Security                             | Hostile files, network, page policy, secrets, libraries                 | `SEC`               |
 | Desktop program, web edition, source | Closing, files, installing; types                                       | `DSK`, `WEB`, `TSC` |

@@ -27,6 +27,18 @@ test('finds a set, lays its parts out and compares it with the model', async ({ 
   await expect(page.getByTestId('match')).toContainText(`Of the ${total} parts in your model, this set has ${total} in the right colour`);
 });
 
+test('a number typed among the constructions leads to the set', async ({ page }) => {
+  await fresh(page);
+  await page.getByRole('button', { name: 'Find sets, vehicles and constructions' }).click();
+  await page.getByLabel('Search', { exact: true }).fill('42115');
+  await expect(page.getByRole('dialog')).toContainText('No construction matches.');
+  await page
+    .getByTestId('elsewhere')
+    .getByRole('button', { name: /^Official sets/ })
+    .click();
+  await expect(page.getByTestId('set')).toContainText('42115');
+});
+
 test('says when a set is not in the list', async ({ page }) => {
   await home(page);
   await page.getByRole('button', { name: 'Official sets' }).click();

@@ -1,0 +1,56 @@
+{
+ "id": "BUG-032",
+ "title": "Older sets with letters or points in their number are not found",
+ "severity": "Medium",
+ "status": "verified",
+ "area": "sets",
+ "cases": [
+  "SFC-01",
+  "SFC-02"
+ ],
+ "description": "Of 2,829 set numbers tried, 238 gave no result and 24 led to another set, for example K7896-1 and 700.1-1. Found by the test that takes a hundred sets at random.",
+ "steps": [
+  "Open Find, official sets",
+  "Type K7896"
+ ],
+ "expected": "The set K7896-1.",
+ "actual": "No set in the list matches.",
+ "evidence": [],
+ "suspect": [
+  "src/core/sets/sets.ts:1"
+ ],
+ "recommendation": "Compare the whole number before splitting it into words.",
+ "found": {
+  "time": "2026-12-23T22:51:06.911Z",
+  "version": "1.0.3",
+  "hash": "26f26bdcac4e8ebb",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T22:51:07.033Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.3",
+   "hash": "26f26bdcac4e8ebb",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-23T22:51:07.346Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.0.3",
+   "hash": "26f26bdcac4e8ebb",
+   "note": "Whole numbers are looked up first, in any case of letters."
+  },
+  {
+   "time": "2026-12-23T22:56:54.594Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.1.0",
+   "hash": "f65da6c199882cf4",
+   "note": "Executed again: SFC-01, SFC-02 passed."
+  }
+ ]
+}

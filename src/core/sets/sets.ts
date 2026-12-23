@@ -143,6 +143,7 @@ export class SetList {
   rows: SetInfo[] = [];
   private list: Row[] = [];
   private byNum = new Map<string, Row>();
+  private byCode = new Map<string, Row>();
   private colours = new Map<number, [code: number, exact: boolean, name: string]>();
   private shards = new Map<number, Promise<Shard>>();
   private elements?: Promise<Map<number, [string, number, string, Match]>>;
@@ -194,6 +195,7 @@ export class SetList {
       });
     this.rows = this.list;
     this.byNum = new Map(this.list.map(r => [r.num, r]));
+    this.byCode = new Map(this.list.map(r => [r.num.toLowerCase(), r]));
   }
   /** a set by its number, with or without the version: "42115" or "42115-1" */
   get(num: string): SetInfo | undefined {
@@ -201,7 +203,17 @@ export class SetList {
   }
   /** Sets for a number, a name in English or Polish, a theme, a year or a mix of them; the most likely first. */
   search(q: string, limit = 200): SetInfo[] {
-    return this.match(q, limit, 0) ?? this.match(q, limit, 1) ?? [];
+    const l = this.match(q, limit, 0) ?? this.match(q, limit, 1) ?? [];
+    // numbers with letters or points in them, such as K8672 or 700.1-1
+    const code = q
+      .replace(/\b(lego|zestaw|set|nr|no\.?|numer|number)\b/gi, ' ')
+      .trim()
+      .toLowerCase();
+    const one =
+      this.byCode.get(q.trim().toLowerCase()) ??
+      this.byCode.get(code) ??
+      (/\d/.test(code) || !l.length ? this.byCode.get(code + '-1') : undefined);
+    return one ? [one, ...l.filter(r => r !== one)].slice(0, limit) : l;
   }
   /** with at most `spare` of the words missing; nothing at all is undefined */
   private match(q: string, limit: number, spare: number): SetInfo[] | undefined {

@@ -22,7 +22,7 @@ const out: Record<
     checkMs: number;
   }
 > = {};
-for (const n of ['red_supercar', 'tank', 'excavator', 'crane', 'robot', 'house']) {
+for (const n of ['red_supercar', 'tank', 'excavator', 'crane', 'robot', 'house', 'offroad']) {
   const m = saved(n);
   const ps = await put(L, m.items);
   const t0 = performance.now();
