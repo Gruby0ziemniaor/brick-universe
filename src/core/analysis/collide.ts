@@ -1,0 +1,133 @@
+/** Plastic-in-plastic overlap test using each part's voxelised solid, not its bounding box. */
+import { voxelize, type Solid } from '../parts/solid.ts';
+import type { PartDef } from '../parts/library.ts';
+import type { Placed } from '../connect/connect.ts';
+import { aabb, xf, xfi } from '../math.ts';
+
+const cache = new WeakMap<PartDef, Solid>();
+export function triangles(d: PartDef, mesh = d.mesh): Float32Array {
+  const t = new Float32Array(mesh.idx.length * 3);
+  const s = mesh.scale;
+  for (let i = 0; i < mesh.idx.length; i++) {
+    const v = mesh.idx[i] * 3;
+    t[i * 3] = mesh.pos[v] * s;
+    t[i * 3 + 1] = mesh.pos[v + 1] * s;
+    t[i * 3 + 2] = mesh.pos[v + 2] * s;
+  }
+  return t;
+}
+export function solidOf(d: PartDef): Solid {
+  let s = cache.get(d);
+  if (!s) {
+    s = voxelize(triangles(d), d.certified, 2, /^Baseplate/.test(d.name) ? 1.2e6 : 300000);
+    cache.set(d, s);
+  }
+  return s;
+}
+export function filled(s: Solid, p: number[]): boolean {
+  const i = Math.floor((p[0] - s.o[0]) / s.h[0]),
+    j = Math.floor((p[1] - s.o[1]) / s.h[1]),
+    k = Math.floor((p[2] - s.o[2]) / s.h[2]);
+  return i >= 0 && j >= 0 && k >= 0 && i < s.n[0] && j < s.n[1] && k < s.n[2] && s.bits[(i * s.n[1] + j) * s.n[2] + k] === 1;
+}
+const solidity = (s: Solid) => s.n[0] * s.n[1] * s.n[2];
+
+/** Overlapping plastic volume in LDU³ (a 1x1 plate body is about 1,900). Stops early past `limit`. */
+export function overlapVolume(A: Placed, B: Placed, limit = Infinity): number {
+  let a = A,
+    b = B;
+  if (solidity(solidOf(A.def)) > solidity(solidOf(B.def))) {
+    a = B;
+    b = A;
+  }
+  const s = solidOf(a.def),
+    t = solidOf(b.def);
+  const bb = aabb(b.m, b.def.bb);
+  // range of a's cells that can reach b's bounds
+  const c = [0, 1, 2, 3, 4, 5, 6, 7].map(q => xfi(a.m, [bb[q & 1 ? 3 : 0], bb[q & 2 ? 4 : 1], bb[q & 4 ? 5 : 2]]));
+  const lo = [0, 1, 2].map(x => Math.max(0, Math.floor((Math.min(...c.map(v => v[x])) - s.o[x]) / s.h[x]))),
+    hi = [0, 1, 2].map(x => Math.min(s.n[x] - 1, Math.ceil((Math.max(...c.map(v => v[x])) - s.o[x]) / s.h[x])));
+  const cv = s.h[0] * s.h[1] * s.h[2];
+  let v = 0;
+  const e = 0.45;
+  for (let i = lo[0]; i <= hi[0]; i++)
+    for (let j = lo[1]; j <= hi[1]; j++)
+      for (let k = lo[2]; k <= hi[2]; k++) {
+        if (!s.bits[(i * s.n[1] + j) * s.n[2] + k]) continue;
+        const p = xfi(b.m, xf(a.m, [s.o[0] + (i + 0.5) * s.h[0], s.o[1] + (j + 0.5) * s.h[1], s.o[2] + (k + 0.5) * s.h[2]]));
+        if (
+          p[0] < b.def.bb[0] + e ||
+          p[1] < b.def.bb[1] + e ||
+          p[2] < b.def.bb[2] + e ||
+          p[0] > b.def.bb[3] - e ||
+          p[1] > b.def.bb[4] - e ||
+          p[2] > b.def.bb[5] - e
+        )
+          continue;
+        if (filled(t, p)) {
+          v += cv;
+          if (v > limit) return v;
+        }
+      }
+  return v;
+}
+/** Volume of overlap that counts as a clash for this pair: fits and gear teeth interfere slightly by design. */
+export function clashThreshold(a: PartDef, b: PartDef, connected: boolean): number {
+  if (a.role.gear && b.role.gear) return 1400;
+  if (connected && (a.role.gear || b.role.gear) && (a.role.axle || b.role.axle)) return 2600;
+  const flex = (d: PartDef) => d.role.wheel === 'tyre' || /^(Hose|Tyre|Sticker|String|Minifig)/.test(d.name.replace(/^~/, ''));
+  if (flex(a) || flex(b)) return 6000;
+  // motors and battery boxes have many shallow underside ribs that touch the studs
+  return connected ? (/^Electric/.test(a.name) || /^Electric/.test(b.name) ? 1600 : 700) : 260;
+}
+export function* overlappingPairs(ps: Placed[], slack = -0.8): Generator<[Placed, Placed]> {
+  const cell = 80;
+  const grid = new Map<string, number[]>();
+  const bbs = ps.map(p => aabb(p.m, p.def.bb));
+  const seen = new Set<number>();
+  for (let i = 0; i < ps.length; i++) {
+    const b = bbs[i];
+    const r = [0, 1, 2].map(a => [Math.floor(b[a] / cell), Math.floor(b[a + 3] / cell)]);
+    seen.clear();
+    for (let x = r[0][0]; x <= r[0][1]; x++)
+      for (let y = r[1][0]; y <= r[1][1]; y++)
+        for (let z = r[2][0]; z <= r[2][1]; z++) {
+          const k = x + ',' + y + ',' + z;
+          let l = grid.get(k);
+          if (!l) grid.set(k, (l = []));
+          for (const j of l)
+            if (!seen.has(j)) {
+              seen.add(j);
+              const c = bbs[j];
+              if (
+                b[0] - slack < c[3] &&
+                c[0] - slack < b[3] &&
+                b[1] - slack < c[4] &&
+                c[1] - slack < b[4] &&
+                b[2] - slack < c[5] &&
+                c[2] - slack < b[5]
+              )
+                yield [ps[j], ps[i]];
+            }
+          l.push(i);
+        }
+  }
+}
+export interface Clash {
+  a: number;
+  b: number;
+  volume: number;
+}
+export function findClashes(ps: Placed[], connected: Set<string>, max = 500): Clash[] {
+  const out: Clash[] = [];
+  for (const [a, b] of overlappingPairs(ps)) {
+    const lim = clashThreshold(a.def, b.def, connected.has(pairKey(a.id, b.id)));
+    const v = overlapVolume(a, b, lim * 4);
+    if (v > lim) {
+      out.push({ a: a.id, b: b.id, volume: v });
+      if (out.length >= max) break;
+    }
+  }
+  return out;
+}
+export const pairKey = (a: number, b: number) => (a < b ? a + ':' + b : b + ':' + a);

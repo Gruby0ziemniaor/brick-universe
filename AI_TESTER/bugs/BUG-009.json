@@ -1,0 +1,56 @@
+{
+ "id": "BUG-009",
+ "title": "Bricks and plates are calculated 5 to 26 percent too heavy",
+ "severity": "Low",
+ "status": "verified",
+ "area": "library",
+ "cases": [
+  "LIB-06"
+ ],
+ "description": "Compared with published weights: 3001 +15 %, 3020 +20 %, 3032 +26 %, others less. Studs are hollow in reality but solid in the drawing. Weight, centre of gravity and laboratory results of large models are off by the same share.",
+ "steps": [
+  "Place a plate 4 x 6 (3032)",
+  "Read the weight in Details",
+  "Compare with 3.3 g"
+ ],
+ "expected": "Within 12 percent of the published weight.",
+ "actual": "parts library > [LIB-06] known bricks weigh what they weigh on a scale, within 12 percent\nAssertionError: expected [ { id: '3001', percent: 15 }, …(2) ] to deeply equal []",
+ "evidence": [],
+ "suspect": [
+  "src/core/parts/roles.ts:54"
+ ],
+ "recommendation": "Subtract the hollow of each stud, about 0.03 g, for plain bricks and plates.",
+ "found": {
+  "time": "2026-12-23T12:27:15.666Z",
+  "version": "1.0.1",
+  "hash": "0ea9e999776acfe4",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T12:27:15.766Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.1",
+   "hash": "0ea9e999776acfe4",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-23T12:27:48.825Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.0.2",
+   "hash": "0f4250fc31b61ffc",
+   "note": "The hollow of each stud (0.030 g) is subtracted for plain bricks and plates."
+  },
+  {
+   "time": "2026-12-23T12:31:47.487Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "0f4250fc31b61ffc",
+   "note": "Executed again: LIB-06 passed."
+  }
+ ]
+}

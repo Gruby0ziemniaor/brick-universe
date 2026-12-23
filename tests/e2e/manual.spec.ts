@@ -1,0 +1,33 @@
+import { readFileSync } from 'node:fs';
+import { expect, fresh, go, load, test } from './lib.ts';
+test('steps, parts, cost and every export', async ({ page: p }) => {
+  await fresh(p);
+  await load(p, 'excavator');
+  await go(p, 'Manual');
+  const step = p.getByLabel('Step', { exact: true });
+  await expect(step).toBeVisible({ timeout: 60000 });
+  const last = +(await step.getAttribute('max'))!;
+  expect(last).toBeGreaterThan(5);
+  await p.getByRole('button', { name: 'First step' }).click();
+  await expect(step).toHaveValue('0');
+  await p.getByRole('button', { name: 'Next step' }).click();
+  await expect(step).toHaveValue('1');
+  await p.getByRole('button', { name: 'Previous step' }).click();
+  await expect(step).toHaveValue('0');
+  const tab = (n: string) => p.locator('.manr .seg').first().getByText(n, { exact: true }).click();
+  await tab('Cost');
+  await expect(p.locator('.manr')).toContainText(/estimate/i);
+  await tab('Save');
+  const get = async (b: string) => {
+    const [d] = await Promise.all([p.waitForEvent('download', { timeout: 100000 }), p.getByRole('button', { name: b }).click()]);
+    return readFileSync((await d.path())!);
+  };
+  expect((await get('Save for Excel')).subarray(0, 2).toString()).toBe('PK');
+  const csv = (await get('Save as CSV')).toString('utf8');
+  const n = csv.trim().split('\n').length;
+  expect(n).toBeGreaterThan(20);
+  expect((await get('Save BrickLink wanted list')).toString()).toMatch(/<INVENTORY>[\s\S]*<ITEMID>/);
+  const pdf = await get('Save manual as PDF');
+  expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+  expect(pdf.length).toBeGreaterThan(100000);
+});

@@ -1,0 +1,57 @@
+{
+ "id": "BUG-013",
+ "title": "The red supercar loses parts while driving normally",
+ "severity": "High",
+ "status": "verified",
+ "area": "vehicles",
+ "cases": [
+  "VEH-03"
+ ],
+ "description": "Thirty seconds of full power with changing orders (forward, left, right, reverse) on flat ground open 38 connections of the red supercar. It hits nothing. A real model does not fall apart on a flat floor.",
+ "steps": [
+  "Open the world with the red supercar",
+  "Drive for thirty seconds with full power: forward, right, back, left, back with steering, stop",
+  "Look at \"broken\" in the display"
+ ],
+ "expected": "Nothing breaks.",
+ "actual": "driving for a long time > [VEH-03] full power for thirty seconds with changing orders: nothing breaks, nothing becomes invalid\nAssertionError: expected 38 to be +0 // Object.is equality",
+ "evidence": [],
+ "suspect": [
+  "src/core/sim/simulation.ts:1130",
+  "src/core/sim/simulation.ts:490"
+ ],
+ "recommendation": "First repair the steering (VEH-04) and the trembling (PHY-08), which cause most of the false blows. Then see which loads still open connections: the load on one wheel in a bend is not a blow.",
+ "found": {
+  "time": "2026-12-23T12:27:17.251Z",
+  "version": "1.0.1",
+  "hash": "0ea9e999776acfe4",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T12:27:17.390Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.1",
+   "hash": "0ea9e999776acfe4",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-23T12:27:49.499Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.0.2",
+   "hash": "0f4250fc31b61ffc",
+   "note": "Follows from BUG-001, BUG-002 and BUG-003."
+  },
+  {
+   "time": "2026-12-23T12:31:47.492Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "0f4250fc31b61ffc",
+   "note": "Executed again: VEH-03 passed."
+  }
+ ]
+}

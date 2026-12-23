@@ -1,0 +1,34 @@
+import { readFileSync } from 'node:fs';
+import { expect, fresh, go, load, saved, test } from './lib.ts';
+test('drop test: report, saved file, weak points shown in Build, earlier tests', async ({ page: p }) => {
+  await fresh(p);
+  await load(p, 'house');
+  await go(p, 'Test lab');
+  await p.getByRole('radio', { name: 'Drop' }).click();
+  await p.getByRole('slider', { name: 'Height' }).fill('100');
+  await p.getByRole('button', { name: 'Run the test' }).click();
+  const r = p.getByTestId('report');
+  await expect(r).toBeVisible({ timeout: 100000 });
+  await expect(r).toContainText('Highest joint load');
+  const [d] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Save the report' }).click()]);
+  expect(readFileSync((await d.path())!, 'utf8')).toMatch(/drop test[\s\S]*Highest force/);
+  await saved(p);
+  await p.getByRole('button', { name: 'Show in Build' }).click();
+  await p.waitForSelector('.tools');
+  await go(p, 'Test lab');
+  await expect(p.getByText('Earlier tests of this model')).toBeVisible();
+});
+test('a test can be stopped and another one started', async ({ page: p }) => {
+  await fresh(p);
+  await go(p, 'Test lab');
+  await p.getByLabel('What to test').selectOption({ label: 'Example: Tower' });
+  await p.getByRole('radio', { name: /quake/i }).click();
+  await p.getByRole('button', { name: 'Run the test' }).click({ timeout: 60000 });
+  await p.getByRole('button', { name: 'Stop the test' }).click({ timeout: 60000 });
+  await expect(p.getByTestId('report')).toBeVisible({ timeout: 60000 });
+  await p.getByRole('radio', { name: /tilt/i }).click();
+  await p.getByRole('button', { name: 'Run the test' }).click();
+  await expect(p.getByRole('button', { name: 'Stop the test' })).toBeVisible({ timeout: 30000 });
+  await go(p, 'Build');
+  await p.waitForSelector('.tools');
+});

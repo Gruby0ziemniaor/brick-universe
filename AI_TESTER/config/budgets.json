@@ -1,0 +1,22 @@
+{
+  "about": "Limits for scripts/perf.mjs. 'any' counts on every machine. 'gpu' counts only with a real graphics card (GPU=1): software drawing says nothing about the speed a user sees, so without a card those checks are 'blocked', never 'passed'.",
+  "any": {
+    "startMs": 8000,
+    "saveMs": { "small": 1000, "medium": 1500, "large": 4000 },
+    "openMs": { "small": 2500, "medium": 4000, "large": 12000 },
+    "actionMs": { "small": 100, "medium": 250, "large": 1500 },
+    "heapMB": { "small": 300, "medium": 400, "large": 900 },
+    "drawCalls": { "small": 400, "medium": 900, "large": 2500 },
+    "leakMBPerRound": 6,
+    "leakGeometriesPerRound": 3,
+    "physicsRealTime": { "red_supercar": 1.5, "tank": 1, "excavator": 1, "crane": 1, "robot": 1, "house": 5 },
+    "worstStepMs": 60,
+    "checkMsPerSecond": 400
+  },
+  "gpu": {
+    "fps": { "small": 55, "medium": 50, "large": 30, "world": 45 },
+    "p95Ms": { "small": 25, "medium": 28, "large": 50, "world": 34 },
+    "spikeShare": 0.02
+  },
+  "regression": { "factor": 1.6, "about": "on the same machine nothing may get this many times slower than baseline/perf.json" }
+}

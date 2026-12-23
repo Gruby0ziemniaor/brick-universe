@@ -1,0 +1,775 @@
+# Bug list
+
+> Written by `npm run qa`. The source is one JSON file per bug in this folder. How to register one: [BUG_REPORT_TEMPLATE.md](../BUG_REPORT_TEMPLATE.md).
+
+19 bugs, 0 open.
+
+## BUG-001
+
+**The red supercar spins round when it reverses without steering**
+
+- Severity: **High**
+- Status: **verified**
+- Area: vehicles; cases VEH-04
+- Found: 2026-12-23 in version 1.0.1 (source `0ea9e999776acfe4`), Linux 6.18.44-fc-v5705
+
+With full power in reverse and no steering, the car turns by up to 160 degrees within two seconds. Forward it stays within 3 degrees. Everybody who drives backward notices it. The steering links weigh 1 to 4 g against a car of 1,740 g, so the solver leaves the joints of the tie rods open by about 2.6 mm and the wheels steer themselves.
+
+Steps:
+
+1. Open the world with the red supercar
+2. Hold S for two seconds, touch nothing else
+3. Look at the direction of the car
+
+Expected: The car goes straight back, within 15 degrees.
+
+Actual:
+
+```text
+drives straight > [VEH-04] red_supercar keeps its direction when nobody steers, also in reverse
+AssertionError: degrees off course, reverse: expected 196.1590626012266 to be less than 15
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/sim/simulation.ts:490`, `src/core/sim/simulation.ts:226`
+
+Recommended repair: Give very light bodies between heavy ones a share of the total mass (1 to 2 percent), taken from the main body so that the total stays right, with inertia scaled in the same way; and use more solver rounds.
+
+History:
+
+- 2026-12-23 12:27 **open** by tester, version 1.0.1, source `0ea9e999776acfe4`: Found and reproduced.
+- 2026-12-23 12:27 **fixed** by developer, version 1.0.2, source `0f4250fc31b61ffc`: Real cause: the steering servo was far too soft (full torque only at 33 degrees), so the ground turned the wheels. A servo is now six times stiffer and never stronger than its motor. Light links also get at least 3 percent of the machine's mass, taken from the main body.
+- 2026-12-23 12:31 **verified** by tester, version 1.0.2, source `0f4250fc31b61ffc`: Executed again: VEH-04 passed.
+
+## BUG-002
+
+**Standing machines tremble instead of standing still**
+
+- Severity: **Medium**
+- Status: **verified**
+- Area: physics; cases PHY-08
+- Found: 2026-12-23 in version 1.0.1 (source `0ea9e999776acfe4`), Linux 6.18.44-fc-v5705
+
+Car, excavator, crane, tank and robot bounce by 0.07 to 0.18 cm while nobody touches them. House and warship stand still. It looks nervous on the screen and is the cause of the jerks in the physics.
+
+Steps:
+
+1. Put a finished machine on the floor
+2. Wait two seconds, then watch its height for eight seconds
+
+Expected: It stands still: less than 0.05 cm of movement.
+
+Actual:
+
+```text
+whole models > [PHY-08] red_supercar stands still for ten seconds: no jitter, no break, no sinking
+AssertionError: cm of bouncing up and down: expected 0.175140380859375 to be less than 0.05
+
+whole models > [PHY-08] excavator stands still for ten seconds: no jitter, no break, no sinking
+AssertionError: cm of bouncing up and down: expected 0.15926361083984375 to be less than 0.05
+
+whole models > [PHY-08] crane stands still for ten seconds: no jitter, no break, no sinking
+AssertionError: cm of bouncing up and down: expected 0.13344097137451172 to be less than 0.05
+
+whole models > [PHY-08] tank stands still for ten seconds: no jitter, no break, no sinking
+AssertionError: cm of bouncing up and down: expected 0.0740058422088623 to be less than 0.05
+
+whole models > [PHY-08] robot stands still for ten seconds: no jitter, no break, no sinking
+AssertionError: cm of bouncing up and down: expected 0.08939075469970703 to be less than 0.05
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/sim/simulation.ts:490`, `src/core/sim/simulation.ts:226`
+
+Recommended repair: The same repair as for the light steering links: no extreme mass ratios, more solver rounds.
+
+History:
+
+- 2026-12-23 12:27 **open** by tester, version 1.0.1, source `0ea9e999776acfe4`: Found and reproduced.
+- 2026-12-23 12:27 **fixed** by developer, version 1.0.2, source `0f4250fc31b61ffc`: Light bodies get at least 3 percent of the machine's mass, taken from the main body; 12 solver rounds instead of 8; the inertia grows with the mass.
+- 2026-12-23 12:31 **verified** by tester, version 1.0.2, source `0f4250fc31b61ffc`: Executed again: PHY-08 passed.
+
+## BUG-003
+
+**Machines that stand or walk are checked for damage up to 17 times a second**
+
+- Severity: **High**
+- Status: **verified**
+- Area: performance; cases PRF-01
+- Found: 2026-12-23 in version 1.0.1 (source `0ea9e999776acfe4`), Linux 6.18.44-fc-v5705
+
+The trembling of a standing machine and its normal steps are taken for blows, and each one starts a strength check of the whole model (resolveImpacts, findFracture). For the robot that is 17 checks a second with 1.8 to 2 seconds of processor time for every second of its world. In the world the checks run in a second thread, so the picture does not stop, but that thread falls behind; the laboratory and the tests wait for every answer and stand still for 0.1 to 0.5 seconds each time.
+
+Steps:
+
+1. node AI_TESTER/scripts/perf-core.mts
+2. Read "checks" and "checkMs": strength checks and their time per second of the world
+
+Expected: At most 400 ms of strength checks in one second, and none for a machine that stands still.
+
+Actual:
+
+```text
+[PRF-01] physics keeps up with real time for every example model
+red_supercar: strength checks need 449 ms in every second, allowed 400; robot: strength checks need 1849 ms in every second, allowed 400
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/sim/simulation.ts:1130`, `src/core/analysis/fracture.ts:23`
+
+Recommended repair: Stop the trembling first. Then check only real blows: a wheel or foot that carries its share of the machine is not one.
+
+History:
+
+- 2026-12-23 12:27 **open** by tester, version 1.0.1, source `0ea9e999776acfe4`: Found and reproduced.
+- 2026-12-23 12:27 **fixed** by developer, version 1.0.2, source `0f4250fc31b61ffc`: The trembling is gone (BUG-002). A blow is judged by the weight of the whole machine, and up to 60 percent of the weight on one wheel is driving, not a blow.
+- 2026-12-23 12:31 **reopened** by tester, version 1.0.2, source `0f4250fc31b61ffc`: Executed again: still failing in PRF-01.
+- 2026-12-23 12:37 **fixed** by developer, version 1.0.2, source `9bfe8f7f4d01ecc8`: A machine at rest is left alone by the drive, so the solver can put it to sleep: the standing house needs 0.04 ms per step instead of 0.97.
+- 2026-12-23 12:41 **verified** by tester, version 1.0.2, source `9bfe8f7f4d01ecc8`: Executed again: PRF-01 passed.
+
+## BUG-004
+
+**Bricks piled on each other sink into each other**
+
+- Severity: **Medium**
+- Status: **verified**
+- Area: physics; cases PHY-03
+- Found: 2026-12-23 in version 1.0.1 (source `0ea9e999776acfe4`), Linux 6.18.44-fc-v5705
+
+In a pile of eight loose bricks the lowest gaps close by up to 0.54 cm, more than half the height of a brick. A pile of four loses 0.2 cm. Loose parts after a crash look as if they had melted together.
+
+Steps:
+
+1. Drop eight bricks 2 x 4 one above the other, without connecting them
+2. Wait two seconds
+3. Measure the distance between neighbours
+
+Expected: Every brick keeps its height within 0.15 cm.
+
+Actual:
+
+```text
+single bricks > [PHY-03] loose bricks piled on each other do not sink into each other
+AssertionError: pile of 4: deepest overlap in cm (a brick is 0.96 high): expected 0.19928208346425613 to be less than 0.08
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/sim/simulation.ts:226`
+
+Recommended repair: Make contacts stiffer: contact_natural_frequency of Rapier 60 to 90 instead of 30.
+
+History:
+
+- 2026-12-23 12:27 **open** by tester, version 1.0.1, source `0ea9e999776acfe4`: Found and reproduced.
+- 2026-12-23 12:27 **fixed** by developer, version 1.0.2, source `0f4250fc31b61ffc`: Stiffer contacts: contact_natural_frequency 90.
+- 2026-12-23 12:31 **verified** by tester, version 1.0.2, source `0f4250fc31b61ffc`: Executed again: PHY-03 passed.
+
+## BUG-005
+
+**A shock absorber on a light lever swings wildly**
+
+- Severity: **High**
+- Status: **verified**
+- Area: mechanics; cases SUS-01, SUS-02
+- Found: 2026-12-23 in version 1.0.1 (source `0ea9e999776acfe4`), Linux 6.18.44-fc-v5705
+
+A lever with a shock absorber and no load swings by more than 100 degrees by itself. Under load it does not settle at weight divided by spring rate. Models with suspension of their own cannot be used. No test covered shock absorbers before.
+
+Steps:
+
+1. Fix a frame, hang a lever (32524) on a free pin, put a shock absorber (76320-f1) between both
+2. Start the physics
+3. Watch the angle of the lever
+
+Expected: The lever stays where it was built, gives way under load by the spring rate and comes back.
+
+Actual:
+
+```text
+suspension > [SUS-01] an unloaded shock absorber is calm
+AssertionError: degrees moved although nobody pushes: expected 159.58846995757565 to be less than 10
+
+suspension > [SUS-02] under load it gives way as far as its spring rate says, and comes back
+AssertionError: degrees; the spring rate 3 N/cm predicts 12.3: expected -105.51365708711957 to be greater than 9.268898995956555
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/sim/simulation.ts:1250`, `src/core/sim/assemble.ts:452`
+
+Recommended repair: The spring force is calculated from the old speed (explicit), which is unstable for light parts. Solve it implicitly with the effective mass of both bodies, and add an end stop at the installed length, because the preload pushes beyond it.
+
+History:
+
+- 2026-12-23 12:27 **open** by tester, version 1.0.1, source `0ea9e999776acfe4`: Found and reproduced.
+- 2026-12-23 12:27 **fixed** by developer, version 1.0.2, source `0f4250fc31b61ffc`: The spring is a joint of the solver itself now, with an end stop at its installed length.
+- 2026-12-23 12:31 **verified** by tester, version 1.0.2, source `0f4250fc31b61ffc`: Executed again: SUS-01, SUS-02 passed.
+
+## BUG-006
+
+**A tiny LDraw file can freeze the program**
+
+- Severity: **High**
+- Status: **verified**
+- Area: security; cases IOX-04, SEC-05
+- Found: 2026-12-23 in version 1.0.1 (source `0ea9e999776acfe4`), Linux 6.18.44-fc-v5705
+
+A file of 3 KB with 26 levels of sub-files, each used twice, makes 67 million visits. The page stops answering; the user has to end the program and loses changes of the last seconds. A file from the internet can do this on purpose or by accident.
+
+Steps:
+
+1. Make a file f0 that uses f1 twice, f1 uses f2 twice, and so on for 26 levels
+2. Import it on the first page
+
+Expected: The import ends within three seconds, with a message if something was left out.
+
+Actual:
+
+```text
+LDraw files > [IOX-04] a small file made of files inside files cannot freeze the program
+AssertionError: the import must end by itself: expected 'stopped after 15 s without an answer' to be '' // Object.is equality
+
+[SEC-05] a prepared LDraw file cannot freeze the program
+Error: the page answers after opening the file
+expect(received).toBe(expected) // Object.is equality
+Expected: true
+Received: false
+  121 |   const answered = await Promise.race([p.evaluate(() => true), new Promise<false>(r => setTimeout(() => r(false), 10_000))]);
+  122 |   if (!answered) await p.context().browser()!.close(); // a frozen page cannot be closed politely
+> 123 |   expect(answered, 'the page answers after opening the file').toBe(true);
+      |                                                               ^
+  124 |   expect(await count(p).catch(() => 0)).toBeLessThan(250_000);
+  125 | });
+  126 |
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/model/ldraw-io.ts:56`
+
+Recommended repair: Count the lines visited and stop at a limit of a few million, or remember which sub-files hold no parts. Tell the user that the file was cut.
+
+History:
+
+- 2026-12-23 12:27 **open** by tester, version 1.0.1, source `0ea9e999776acfe4`: Found and reproduced.
+- 2026-12-23 12:27 **fixed** by developer, version 1.0.2, source `0f4250fc31b61ffc`: At most a million lines and 200,000 parts are read; a cut file is reported to the user.
+- 2026-12-23 12:31 **verified** by tester, version 1.0.2, source `0f4250fc31b61ffc`: Executed again: IOX-04, SEC-05 passed.
+
+## BUG-007
+
+**Imported parts with an unusual colour are lost after saving**
+
+- Severity: **Medium**
+- Status: **verified**
+- Area: files; cases IOX-02
+- Found: 2026-12-23 in version 1.0.1 (source `0ea9e999776acfe4`), Linux 6.18.44-fc-v5705
+
+A colour that is not a plain number becomes NaN in the model. The part is visible until the project is saved and opened; then it is gone without a message.
+
+Steps:
+
+1. Import an LDraw file in which one part has the colour "abc"
+2. Save, close and open the project
+3. Count the parts
+
+Expected: All parts are still there, with a colour that can be seen.
+
+Actual:
+
+```text
+LDraw files > [IOX-02] parts of an imported file always have a usable colour, so none is lost when the project is saved
+AssertionError: parts left after saving and opening: expected 5 to be 6 // Object.is equality
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/model/ldraw-io.ts:68`
+
+Recommended repair: Use the inherited colour when the number is not a known colour.
+
+History:
+
+- 2026-12-23 12:27 **open** by tester, version 1.0.1, source `0ea9e999776acfe4`: Found and reproduced.
+- 2026-12-23 12:27 **fixed** by developer, version 1.0.2, source `0f4250fc31b61ffc`: Unknown colours take the colour of the file around them; direct colours (0x2RRGGBB) take the nearest known one.
+- 2026-12-23 12:31 **verified** by tester, version 1.0.2, source `0f4250fc31b61ffc`: Executed again: IOX-02 passed.
+
+## BUG-008
+
+**Search lists the wrong part first**
+
+- Severity: **Medium**
+- Status: **verified**
+- Area: library; cases LIB-03, LIB-08
+- Found: 2026-12-23 in version 1.0.1 (source `0ea9e999776acfe4`), Linux 6.18.44-fc-v5705
+
+Typing the exact name of a part often does not show it first: "brick 2 x 4" gives Brick 1 x 2 (3004), "plate 2x3" gives Plate 1 x 1, "motor" gives a motorcycle windshield. Every search word may match anywhere, also inside part numbers and longer words.
+
+Steps:
+
+1. Open Build
+2. Type "brick 2x4" into "Search parts"
+3. Look at the first picture
+
+Expected: The plain part with this name is the first result.
+
+Actual:
+
+```text
+parts library > [LIB-03] search finds the part by number, name and size, best match first
+AssertionError: expected '3004' to be '3001' // Object.is equality
+
+[LIB-08] the part you search for by name is the first in the list
+Error: brick 2 x 4
+brick 2 x 4
+expect(received).toMatch(expected)
+Expected pattern: /part 3001$/
+Received string:  "Brick 1 x 2, part 3004"
+Call Log:
+- Timeout 15000ms exceeded while waiting on the predicate
+  171 |         { message: t },
+  172 |       )
+> 173 |       .toMatch(new RegExp(`part ${id}$`));
+      |        ^
+  174 |   }
+  175 | });
+  176 |
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/parts/library.ts:230`
+
+Recommended repair: Rank whole words in the name, in the order typed, before parts of words, and those before matches in the number.
+
+History:
+
+- 2026-12-23 12:27 **open** by tester, version 1.0.1, source `0ea9e999776acfe4`: Found and reproduced.
+- 2026-12-23 12:27 **fixed** by developer, version 1.0.2, source `0f4250fc31b61ffc`: Whole words, the exact name and the typed order rank first.
+- 2026-12-23 12:31 **verified** by tester, version 1.0.2, source `0f4250fc31b61ffc`: Executed again: LIB-03, LIB-08 passed.
+
+## BUG-009
+
+**Bricks and plates are calculated 5 to 26 percent too heavy**
+
+- Severity: **Low**
+- Status: **verified**
+- Area: library; cases LIB-06
+- Found: 2026-12-23 in version 1.0.1 (source `0ea9e999776acfe4`), Linux 6.18.44-fc-v5705
+
+Compared with published weights: 3001 +15 %, 3020 +20 %, 3032 +26 %, others less. Studs are hollow in reality but solid in the drawing. Weight, centre of gravity and laboratory results of large models are off by the same share.
+
+Steps:
+
+1. Place a plate 4 x 6 (3032)
+2. Read the weight in Details
+3. Compare with 3.3 g
+
+Expected: Within 12 percent of the published weight.
+
+Actual:
+
+```text
+parts library > [LIB-06] known bricks weigh what they weigh on a scale, within 12 percent
+AssertionError: expected [ { id: '3001', percent: 15 }, …(2) ] to deeply equal []
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/parts/roles.ts:54`
+
+Recommended repair: Subtract the hollow of each stud, about 0.03 g, for plain bricks and plates.
+
+History:
+
+- 2026-12-23 12:27 **open** by tester, version 1.0.1, source `0ea9e999776acfe4`: Found and reproduced.
+- 2026-12-23 12:27 **fixed** by developer, version 1.0.2, source `0f4250fc31b61ffc`: The hollow of each stud (0.030 g) is subtracted for plain bricks and plates.
+- 2026-12-23 12:31 **verified** by tester, version 1.0.2, source `0f4250fc31b61ffc`: Executed again: LIB-06 passed.
+
+## BUG-010
+
+**Free pins turn too stiffly**
+
+- Severity: **Low**
+- Status: **verified**
+- Area: mechanics; cases MEC-05
+- Found: 2026-12-23 in version 1.0.1 (source `0ea9e999776acfe4`), Linux 6.18.44-fc-v5705
+
+A light arm on a friction-free pin stops at three quarters of its way down instead of hanging. The smallest joint friction (0.03 N·cm) is more than the weight of a small arm can overcome.
+
+Steps:
+
+1. Hold a light beam level on a free pin
+2. Let go
+3. Wait until it rests
+
+Expected: It hangs straight down.
+
+Actual:
+
+```text
+loose joints > [MEC-05] an arm on a free pin falls, hangs down and never rises above its start
+AssertionError: share of the way down: expected 0.7621240615844727 to be greater than 0.9
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/sim/simulation.ts:1240`
+
+Recommended repair: Lower the fixed friction of free joints, or let it grow with the load on the joint.
+
+History:
+
+- 2026-12-23 12:27 **open** by tester, version 1.0.1, source `0ea9e999776acfe4`: Found and reproduced.
+- 2026-12-23 12:27 **fixed** by developer, version 1.0.2, source `0f4250fc31b61ffc`: Least friction of a free joint 0.002 instead of 0.03 N cm.
+- 2026-12-23 12:31 **verified** by tester, version 1.0.2, source `0f4250fc31b61ffc`: Executed again: MEC-05 passed.
+
+## BUG-011
+
+**The endurance test calls a building without motors a failure**
+
+- Severity: **Low**
+- Status: **verified**
+- Area: lab; cases LAB-01
+- Found: 2026-12-23 in version 1.0.1 (source `0ea9e999776acfe4`), Linux 6.18.44-fc-v5705
+
+For a model without motors the test ends with "The motors have no power" and the verdict "failed". There are no motors. The field "needs" of the test exists, but nothing uses it.
+
+Steps:
+
+1. Open the example house in the Test lab
+2. Choose Endurance and run it
+
+Expected: The program says that the model has no motors and that there is nothing to test.
+
+Actual:
+
+```text
+destruction laboratory > [LAB-01] endurance: a small wall gives a complete report with sound numbers
+AssertionError: expected 'failed' to be 'unsure' // Object.is equality
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/lab/lab.ts:909`, `src/app/lab/Lab.tsx`
+
+Recommended repair: Ask for motors before the start: headline "No motors to test", verdict "unsure"; and say it at the button.
+
+History:
+
+- 2026-12-23 12:27 **open** by tester, version 1.0.1, source `0ea9e999776acfe4`: Found and reproduced.
+- 2026-12-23 12:27 **fixed** by developer, version 1.0.2, source `0f4250fc31b61ffc`: Without motors the test stops at once, says so, and the verdict is unsure.
+- 2026-12-23 12:31 **verified** by tester, version 1.0.2, source `0f4250fc31b61ffc`: Executed again: LAB-01 passed.
+
+## BUG-012
+
+**Small grey text has too little contrast**
+
+- Severity: **Low**
+- Status: **verified**
+- Area: visual; cases VIS-14
+- Found: 2026-12-23 in version 1.0.1 (source `0ea9e999776acfe4`), Linux 6.18.44-fc-v5705
+
+Secondary text (numbers of parts, dates, hints) has a contrast of 4.4 to 1 in the dark and 3.9 to 1 in the light theme. The usual minimum is 4.5 to 1.
+
+Steps:
+
+1. Open the Build screen in the light theme
+2. Read the part numbers under the pictures
+
+Expected: At least 4.5 to 1 in both themes.
+
+Actual:
+
+```text
+[VIS-14] all text can be read: contrast of at least 4.5 to 1 in both themes
+Error: expect(received).toEqual(expected) // deep equality
+- Expected  -  1
++ Received  + 11
+- Array []
++ Array [
++   "dark: hard to read, 4.4:1 where 4.5:1 is needed: rgb(122, 135, 148) on rgb(27, 33, 41), for example <span> \"Unsaved\" (screen build)",
++   "light: hard to read, 3.9:1 where 4.5:1 is needed: rgb(116, 130, 143) on rgb(255, 255, 255), for example <span> \"Unsaved\" (screen build)",
++   "light: hard to read, 3.9:1 where 4.5:1 is needed: rgb(116, 130, 143) on rgba(255, 255, 255, 0.9), for example <span> \"Drag a part to move it · Shift-drag sele\" (screen build)",
++   "dark: hard to read, 4.4:1 where 4.5:1 is needed: rgb(122, 135, 148) on rgb(27, 33, 41), for example <span> \"Saved\" (screen manual)",
++   "light: hard to read, 3.9:1 where 4.5:1 is needed: rgb(116, 130, 143) on rgb(255, 255, 255), for example <span> \"Saved\" (screen manual)",
++   "light: hard to read, 1.9:1 where 4.5:1 is needed: rgb(170, 182, 194) on rgb(242, 245, 248), for example <span> \"Build\" (screen manual)",
++   "light: hard to read, 3.9:1 where 4.5:1 is needed: rgb(116, 130, 143) on rgba(255, 255, 255, 0.9), for example <span> \"3811\" (screen manual)",
++   "dark: hard to read, 4.4:1 where 4.
+```
+
+Evidence: `AI_TESTER/bugs/evidence/BUG-012-test-failed-1.png`
+
+Suspected place: `src/app/theme.css`
+
+Recommended repair: Make the colour of muted text a little lighter in the dark and darker in the light theme.
+
+History:
+
+- 2026-12-23 12:27 **open** by tester, version 1.0.1, source `0ea9e999776acfe4`: Found and reproduced.
+- 2026-12-23 12:27 **fixed** by developer, version 1.0.2, source `0f4250fc31b61ffc`: Lighter muted text in the dark theme, darker in the light theme: at least 4.7 to 1 on every background.
+- 2026-12-23 12:31 **verified** by tester, version 1.0.2, source `0f4250fc31b61ffc`: Executed again: VIS-14 passed.
+
+## BUG-013
+
+**The red supercar loses parts while driving normally**
+
+- Severity: **High**
+- Status: **verified**
+- Area: vehicles; cases VEH-03
+- Found: 2026-12-23 in version 1.0.1 (source `0ea9e999776acfe4`), Linux 6.18.44-fc-v5705
+
+Thirty seconds of full power with changing orders (forward, left, right, reverse) on flat ground open 38 connections of the red supercar. It hits nothing. A real model does not fall apart on a flat floor.
+
+Steps:
+
+1. Open the world with the red supercar
+2. Drive for thirty seconds with full power: forward, right, back, left, back with steering, stop
+3. Look at "broken" in the display
+
+Expected: Nothing breaks.
+
+Actual:
+
+```text
+driving for a long time > [VEH-03] full power for thirty seconds with changing orders: nothing breaks, nothing becomes invalid
+AssertionError: expected 38 to be +0 // Object.is equality
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/sim/simulation.ts:1130`, `src/core/sim/simulation.ts:490`
+
+Recommended repair: First repair the steering (VEH-04) and the trembling (PHY-08), which cause most of the false blows. Then see which loads still open connections: the load on one wheel in a bend is not a blow.
+
+History:
+
+- 2026-12-23 12:27 **open** by tester, version 1.0.1, source `0ea9e999776acfe4`: Found and reproduced.
+- 2026-12-23 12:27 **fixed** by developer, version 1.0.2, source `0f4250fc31b61ffc`: Follows from BUG-001, BUG-002 and BUG-003.
+- 2026-12-23 12:31 **verified** by tester, version 1.0.2, source `0f4250fc31b61ffc`: Executed again: VEH-03 passed.
+
+## BUG-014
+
+**A generated car loses two studs in a hard bend**
+
+- Severity: **Medium**
+- Status: **verified**
+- Area: vehicles; cases VEH-05
+- Found: 2026-12-23 in version 1.0.2 (source `0f4250fc31b61ffc`), Linux 6.18.44-fc-v5705
+
+Found by the regression run after the first repairs. With the stiffer steering the car built from "red supercar" turns twice as sharply. In that bend one front wheel carries 63 percent of the weight for 0.05 seconds, the strength check takes it for a blow, and two studs of a 1 x 1 plate above the front axle open. The car goes on driving.
+
+Steps:
+
+1. npx vitest run tests/unit/ai-drive-car.test.ts
+2. or: AI build "red supercar", full speed, then full lock to the right
+
+Expected: Nothing opens while driving on flat ground.
+
+Actual:
+
+```text
+expected 2 to be 0: two connections are open 0.26 s after the wheels go over.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/sim/simulation.ts:1180`, `src/core/ai/generators.ts`
+
+Recommended repair: On flat ground the two outer wheels can carry nearly the whole weight, the front one more than half of that. Take the limit for a blow above that load.
+
+History:
+
+- 2026-12-23 12:34 **open** by tester, version 1.0.2, source `0f4250fc31b61ffc`: Found and reproduced.
+- 2026-12-23 12:37 **fixed** by developer, version 1.0.2, source `9bfe8f7f4d01ecc8`: The limit for a blow on one wheel is 75 percent of the weight, the most a hard bend on flat ground can put on it.
+- 2026-12-23 12:41 **verified** by tester, version 1.0.2, source `9bfe8f7f4d01ecc8`: Executed again: VEH-05 passed.
+
+## BUG-015
+
+**The preview picture of a project lies on its name**
+
+- Severity: **Low**
+- Status: **verified**
+- Area: visual; cases VIS-02
+- Found: 2026-12-23 in version 1.0.2 (source `9bfe8f7f4d01ecc8`), Linux 6.18.44-fc-v5705
+
+On the start page the preview picture is taller than its box: by 44 to 62 pixels, depending on the width of the window. The lower part of the model lies behind the name and the number of parts, so the name is hard to read in the light theme. Seen while looking at the pictures of the run; the automatic check did not look for it and has been extended.
+
+Steps:
+
+1. Make a project with a wide model, for example "modern house"
+2. Save it and go to the start page
+3. Look at the card, best in the light theme
+
+Expected: The whole model is visible inside its box, the name stands below it.
+
+Actual:
+
+```text
+picture larger than its box by 62 px: <div> "pic"
+```
+
+Evidence: `AI_TESTER/bugs/evidence/BUG-015-card-picture-over-name.png`
+
+Suspected place: `src/app/theme.css:1024`
+
+Recommended repair: The row of the grid grows with the picture. Give it a fixed height (grid-template-rows: 100%).
+
+History:
+
+- 2026-12-23 12:55 **open** by tester, version 1.0.2, source `9bfe8f7f4d01ecc8`: Found and reproduced.
+- 2026-12-23 12:56 **fixed** by developer, version 1.0.2, source `95dffecede72105d`: The picture box has a fixed row height, so the picture is scaled into it.
+- 2026-12-23 12:56 **verified** by tester, version 1.0.2, source `95dffecede72105d`: Executed again: VIS-02 passed.
+
+## BUG-016
+
+**The hint below the 3D view ends in the middle of a word in a small window**
+
+- Severity: **Low**
+- Status: **verified**
+- Area: visual; cases VIS-03, VIS-04, VIS-05
+- Found: 2026-12-23 in version 1.0.2 (source `9bfe8f7f4d01ecc8`), Linux 6.18.44-fc-v5705
+
+At 1024 pixels the hint in the status line does not fit between the panels. It is cut off without any sign that something is missing, and the frame rate next to it is pushed out of view.
+
+Steps:
+
+1. Make the window 1024 x 700
+2. Open Build with both panels
+3. Look at the line below the 3D view
+
+Expected: The text ends with three dots, and the frame rate stays visible.
+
+Actual:
+
+```text
+text cut off: "Drag a part to move it · Shift-drag sele…" ends with "right-"
+```
+
+Evidence: `AI_TESTER/bugs/evidence/BUG-016-status-text-cut.png`
+
+Suspected place: `src/app/theme.css:559`, `src/app/Build.tsx:374`
+
+Recommended repair: Let the hint shrink with text-overflow: ellipsis and keep the other fields at full width.
+
+History:
+
+- 2026-12-23 12:55 **open** by tester, version 1.0.2, source `9bfe8f7f4d01ecc8`: Found and reproduced.
+- 2026-12-23 12:56 **fixed** by developer, version 1.0.2, source `95dffecede72105d`: The hint shrinks and ends with three dots; the other fields keep their width.
+- 2026-12-23 12:56 **verified** by tester, version 1.0.2, source `95dffecede72105d`: Executed again: VIS-03, VIS-04, VIS-05 passed.
+
+## BUG-017
+
+**The Import button looks like plain text in the light theme**
+
+- Severity: **Low**
+- Status: **verified**
+- Area: visual; cases VIS-01, VIS-02
+- Found: 2026-12-23 in version 1.0.2 (source `9bfe8f7f4d01ecc8`), Linux 6.18.44-fc-v5705
+
+In the light theme the Import button on the start page has almost the same colour as the page, so it is not recognised as a button. The dark theme is fine.
+
+Steps:
+
+1. Switch to the light theme
+2. Look at Import next to New project on the start page
+
+Expected: The button can be told from the page in both themes.
+
+Actual:
+
+```text
+button looks like plain text: <button> "Import" (less than 5 of 255 steps of difference)
+```
+
+Evidence: `AI_TESTER/bugs/evidence/BUG-017-import-button-light.png`
+
+Suspected place: `src/app/theme.css:278`
+
+Recommended repair: On the page background use the colour of the panels for ordinary buttons in the light theme.
+
+History:
+
+- 2026-12-23 12:55 **open** by tester, version 1.0.2, source `9bfe8f7f4d01ecc8`: Found and reproduced.
+- 2026-12-23 12:56 **fixed** by developer, version 1.0.2, source `95dffecede72105d`: Ordinary buttons on the start page have a stronger colour in the light theme.
+- 2026-12-23 12:56 **verified** by tester, version 1.0.2, source `95dffecede72105d`: Executed again: VIS-01, VIS-02 passed.
+
+## BUG-018
+
+**With a single part the program writes "1 parts"**
+
+- Severity: **Low**
+- Status: **verified**
+- Area: visual; cases VIS-03
+- Found: 2026-12-23 in version 1.0.2 (source `95dffecede72105d`), Linux 6.18.44-fc-v5705
+
+The status line, the project cards and several messages always use the plural. With one part they read "1 parts", "1 lots" or "1 connections opened". Seen while looking at the pictures of the run.
+
+Steps:
+
+1. Make a new project
+2. Place one brick
+3. Look at the line below the 3D view
+
+Expected: 1 part
+
+Actual:
+
+```text
+wrong plural: "1 parts"
+```
+
+Evidence: `AI_TESTER/bugs/evidence/BUG-018-one-parts.png`
+
+Suspected place: `src/app/Build.tsx:376`, `src/app/Home.tsx:115`
+
+Recommended repair: One small function that writes a number with its word, used everywhere.
+
+History:
+
+- 2026-12-23 13:06 **open** by tester, version 1.0.2, source `95dffecede72105d`: Found and reproduced.
+- 2026-12-23 13:16 **verified** by tester, version 1.0.2, source `95dffecede72105d`: Executed again: VIS-03 passed.
+- 2026-12-23 13:19 **reopened** by tester, version 1.0.2, source `95dffecede72105d`: Wrongly closed by the script: the case had passed before the check for plurals was added, and the source had not changed. The script was corrected.
+- 2026-12-23 13:17 **fixed** by developer, version 1.0.2, source `95dffecede72105d`: One function writes a number with its word; all screens, messages and the manual use it.
+- 2026-12-23 13:20 **verified** by tester, version 1.0.2, source `2e3777202ee52f10`: Executed again: VIS-03 passed.
+
+## BUG-019
+
+**On a slow computer the steering reacts late**
+
+- Severity: **Medium**
+- Status: **verified**
+- Area: vehicles; cases VEH-06
+- Found: 2026-12-23 in version 1.0.2 (source `95dffecede72105d`), Linux 6.18.44-fc-v5705
+
+The keys turn the wheels gradually, but the program measures this with the clock of the computer and not with the time of the simulation. When pictures are drawn slowly, the wheels need many times longer to go over than on a fast computer. Came with the softer steering of 1.0.2 and was found by the full run: the tank turned 8 degrees in 1.5 s, where the same model turns about 170 degrees when it is simulated without drawing.
+
+Steps:
+
+1. Computer without a graphics card
+2. Open the tank in World
+3. Hold A for 1.5 s of simulated time
+
+Expected: Steering takes the same simulated time on every computer: full lock after a quarter of a second.
+
+Actual:
+
+```text
+expect(received).toBeGreaterThan(expected) Expected: > 0.15 Received: 0.1347529326718954 (radians)
+```
+
+Evidence: the output above
+
+Suspected place: `src/app/play/session.ts:84`
+
+Recommended repair: Give read() the time step of the frame and use that instead of performance.now().
+
+History:
+
+- 2026-12-23 13:17 **open** by tester, version 1.0.2, source `95dffecede72105d`: Found and reproduced.
+- 2026-12-23 13:17 **fixed** by developer, version 1.0.2, source `95dffecede72105d`: The steering follows the time of the simulation, given by the frame.
+- 2026-12-23 13:20 **verified** by tester, version 1.0.2, source `2e3777202ee52f10`: Executed again: VEH-06 passed.
+

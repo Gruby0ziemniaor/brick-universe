@@ -1,0 +1,58 @@
+{
+ "id": "BUG-005",
+ "title": "A shock absorber on a light lever swings wildly",
+ "severity": "High",
+ "status": "verified",
+ "area": "mechanics",
+ "cases": [
+  "SUS-01",
+  "SUS-02"
+ ],
+ "description": "A lever with a shock absorber and no load swings by more than 100 degrees by itself. Under load it does not settle at weight divided by spring rate. Models with suspension of their own cannot be used. No test covered shock absorbers before.",
+ "steps": [
+  "Fix a frame, hang a lever (32524) on a free pin, put a shock absorber (76320-f1) between both",
+  "Start the physics",
+  "Watch the angle of the lever"
+ ],
+ "expected": "The lever stays where it was built, gives way under load by the spring rate and comes back.",
+ "actual": "suspension > [SUS-01] an unloaded shock absorber is calm\nAssertionError: degrees moved although nobody pushes: expected 159.58846995757565 to be less than 10\n\nsuspension > [SUS-02] under load it gives way as far as its spring rate says, and comes back\nAssertionError: degrees; the spring rate 3 N/cm predicts 12.3: expected -105.51365708711957 to be greater than 9.268898995956555",
+ "evidence": [],
+ "suspect": [
+  "src/core/sim/simulation.ts:1250",
+  "src/core/sim/assemble.ts:452"
+ ],
+ "recommendation": "The spring force is calculated from the old speed (explicit), which is unstable for light parts. Solve it implicitly with the effective mass of both bodies, and add an end stop at the installed length, because the preload pushes beyond it.",
+ "found": {
+  "time": "2026-12-23T12:27:14.069Z",
+  "version": "1.0.1",
+  "hash": "0ea9e999776acfe4",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T12:27:14.162Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.1",
+   "hash": "0ea9e999776acfe4",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-23T12:27:48.832Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.0.2",
+   "hash": "0f4250fc31b61ffc",
+   "note": "The spring is a joint of the solver itself now, with an end stop at its installed length."
+  },
+  {
+   "time": "2026-12-23T12:31:47.484Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "0f4250fc31b61ffc",
+   "note": "Executed again: SUS-01, SUS-02 passed."
+  }
+ ]
+}

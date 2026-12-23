@@ -1,0 +1,61 @@
+{
+ "id": "BUG-016",
+ "title": "The hint below the 3D view ends in the middle of a word in a small window",
+ "severity": "Low",
+ "status": "verified",
+ "area": "visual",
+ "cases": [
+  "VIS-03",
+  "VIS-04",
+  "VIS-05"
+ ],
+ "description": "At 1024 pixels the hint in the status line does not fit between the panels. It is cut off without any sign that something is missing, and the frame rate next to it is pushed out of view.",
+ "steps": [
+  "Make the window 1024 x 700",
+  "Open Build with both panels",
+  "Look at the line below the 3D view"
+ ],
+ "expected": "The text ends with three dots, and the frame rate stays visible.",
+ "actual": "text cut off: \"Drag a part to move it · Shift-drag sele…\" ends with \"right-\"",
+ "evidence": [
+  "AI_TESTER/bugs/evidence/BUG-016-status-text-cut.png"
+ ],
+ "suspect": [
+  "src/app/theme.css:559",
+  "src/app/Build.tsx:374"
+ ],
+ "recommendation": "Let the hint shrink with text-overflow: ellipsis and keep the other fields at full width.",
+ "found": {
+  "time": "2026-12-23T12:55:13.416Z",
+  "version": "1.0.2",
+  "hash": "9bfe8f7f4d01ecc8",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T12:55:13.558Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "9bfe8f7f4d01ecc8",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-23T12:56:15.037Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.0.2",
+   "hash": "95dffecede72105d",
+   "note": "The hint shrinks and ends with three dots; the other fields keep their width."
+  },
+  {
+   "time": "2026-12-23T12:56:45.181Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "95dffecede72105d",
+   "note": "Executed again: VIS-03, VIS-04, VIS-05 passed."
+  }
+ ]
+}

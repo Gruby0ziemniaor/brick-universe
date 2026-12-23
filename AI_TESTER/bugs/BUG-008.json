@@ -1,0 +1,57 @@
+{
+ "id": "BUG-008",
+ "title": "Search lists the wrong part first",
+ "severity": "Medium",
+ "status": "verified",
+ "area": "library",
+ "cases": [
+  "LIB-03",
+  "LIB-08"
+ ],
+ "description": "Typing the exact name of a part often does not show it first: \"brick 2 x 4\" gives Brick 1 x 2 (3004), \"plate 2x3\" gives Plate 1 x 1, \"motor\" gives a motorcycle windshield. Every search word may match anywhere, also inside part numbers and longer words.",
+ "steps": [
+  "Open Build",
+  "Type \"brick 2x4\" into \"Search parts\"",
+  "Look at the first picture"
+ ],
+ "expected": "The plain part with this name is the first result.",
+ "actual": "parts library > [LIB-03] search finds the part by number, name and size, best match first\nAssertionError: expected '3004' to be '3001' // Object.is equality\n\n[LIB-08] the part you search for by name is the first in the list\nError: brick 2 x 4\nbrick 2 x 4\nexpect(received).toMatch(expected)\nExpected pattern: /part 3001$/\nReceived string:  \"Brick 1 x 2, part 3004\"\nCall Log:\n- Timeout 15000ms exceeded while waiting on the predicate\n  171 |         { message: t },\n  172 |       )\n> 173 |       .toMatch(new RegExp(`part ${id}$`));\n      |        ^\n  174 |   }\n  175 | });\n  176 |",
+ "evidence": [],
+ "suspect": [
+  "src/core/parts/library.ts:230"
+ ],
+ "recommendation": "Rank whole words in the name, in the order typed, before parts of words, and those before matches in the number.",
+ "found": {
+  "time": "2026-12-23T12:27:15.275Z",
+  "version": "1.0.1",
+  "hash": "0ea9e999776acfe4",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T12:27:15.384Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.1",
+   "hash": "0ea9e999776acfe4",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-23T12:27:49.132Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.0.2",
+   "hash": "0f4250fc31b61ffc",
+   "note": "Whole words, the exact name and the typed order rank first."
+  },
+  {
+   "time": "2026-12-23T12:31:47.487Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "0f4250fc31b61ffc",
+   "note": "Executed again: LIB-03, LIB-08 passed."
+  }
+ ]
+}

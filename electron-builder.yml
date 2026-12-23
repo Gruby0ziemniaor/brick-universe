@@ -1,0 +1,17 @@
+appId: app.brickuniverse.desktop
+productName: Brick Universe
+copyright: Part data LDraw.org contributors, CC BY 2.0
+directories: { output: release, buildResources: build }
+files: [dist/**, dist-electron/**, package.json, "!node_modules/**"]
+extraFiles:
+  - { from: LICENSES.md, to: LICENSES.md }
+asar: true
+compression: normal
+npmRebuild: false
+fileAssociations:
+  - { ext: brick, name: Brick Universe project, description: Brick Universe project, icon: build/icon.ico, role: Editor }
+win: { target: [{ target: nsis, arch: [x64] }], icon: build/icon.ico }
+nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, createDesktopShortcut: true, createStartMenuShortcut: true, deleteAppDataOnUninstall: false, artifactName: "Brick-Universe-Setup-${version}.${ext}" }
+linux: { target: [AppImage], icon: build/icon.png, category: Graphics }
+electronLanguages: [en-US, pl]
+publish: null

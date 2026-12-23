@@ -1,0 +1,110 @@
+/// <reference lib="webworker" />
+/** Heavy work away from the window: AI construction, model check-ups and strength checks during simulation. */
+import { PartsLibrary, type PartDef } from '../core/parts/library.ts';
+import { build, type BuildResult } from '../core/ai/build.ts';
+import type { BuildPlan } from '../core/ai/plan.ts';
+import { analyse, type Report } from '../core/analysis/report.ts';
+import { findFracture, type Standing, type Fracture, type SolverCache } from '../core/analysis/fracture.ts';
+import type { Load } from '../core/analysis/structure.ts';
+import { findConnections, type Connection, type Placed } from '../core/connect/connect.ts';
+import { manual, type Manual } from '../core/instructions/steps.ts';
+import { savings, twins, type Saving } from '../core/pricing/savings.ts';
+import type { Mat } from '../core/math.ts';
+import { partsSource } from './partsource.ts';
+import { terrainData, type TerrainData } from '../core/world/terrain.ts';
+
+export interface Lite {
+  id: number;
+  part: string;
+  m: Mat;
+}
+export interface Ops {
+  build: { args: { plan: BuildPlan }; out: BuildResult };
+  analyse: { args: { bricks: Lite[] }; out: Report };
+  joints: { args: { key: string; bricks: Lite[]; conns: Connection[] }; out: null };
+  fracture: { args: { key: string; loads: Load[]; gentle: boolean; strength: number; standing?: Standing }; out: Fracture };
+  forget: { args: { key: string }; out: null };
+  terrain: { args: object; out: TerrainData };
+  manual: { args: { bricks: Lite[]; perStep?: number }; out: Manual };
+  savings: { args: { bricks: (Lite & { color: number })[] }; out: Saving[] };
+  twins: { args: { part: string }; out: { id: string; name: string; same: boolean }[] };
+}
+let lib: PartsLibrary;
+let ready: Promise<unknown>;
+const held = new Map<string, Promise<{ ps: Placed[]; conns: Connection[]; cache: SolverCache }>>();
+const place = async (l: Lite[]): Promise<Placed[]> => {
+  await lib.ensure(l.map(b => b.part));
+  return l.flatMap(b => {
+    const def = lib.get(b.part);
+    return def ? [{ id: b.id, def, m: b.m }] : [];
+  });
+};
+const run: { [K in keyof Ops]: (a: Ops[K]['args'], send: (e: object) => void) => Promise<Ops[K]['out']> } = {
+  build: (a, send) => {
+    let last = 0;
+    return build(lib, a.plan, {
+      stage: (stage, note) => send({ stage, note }),
+      progress: (f, note) => {
+        const t = performance.now();
+        if (t - last > 80) {
+          last = t;
+          send({ progress: f, note });
+        }
+      },
+      preview: items => send({ preview: items.map(({ part, color, m }) => ({ part, color, m })) }),
+    });
+  },
+  analyse: async (a, send) => analyse(await place(a.bricks), { progress: (progress, note) => send({ progress, note }) }),
+  joints: async a => {
+    /* kept at once: a blow may come in while the parts are still loading */ const p = place(a.bricks).then(ps => ({
+      ps,
+      conns: a.conns,
+      cache: new Map() as SolverCache,
+    }));
+    held.set(a.key, p);
+    await p;
+    return null;
+  },
+  fracture: async a => {
+    const h = await held.get(a.key);
+    if (!h) throw new Error('unknown construction');
+    return findFracture(h.ps, h.conns, a.loads, { strength: a.strength, gentle: a.gentle, cache: h.cache, ...a.standing });
+  },
+  forget: async a => {
+    held.delete(a.key);
+    return null;
+  },
+  terrain: async () => terrainData(),
+  manual: async a => {
+    const ps = await place(a.bricks);
+    return manual(ps, findConnections(ps), { perStep: a.perStep });
+  },
+  savings: async a => {
+    const ps = await place(a.bricks);
+    const c = new Map(a.bricks.map(b => [b.id, b.color]));
+    return savings(ps.map(p => ({ p, color: c.get(p.id)! })));
+  },
+  twins: async a => {
+    await lib.ensure([a.part]);
+    return twins(lib, a.part);
+  },
+};
+self.onmessage = async (e: MessageEvent) => {
+  const { id, op, args } = e.data;
+  try {
+    if (op === 'init') {
+      lib = new PartsLibrary(partsSource(args.base));
+      ready = lib.init().then(() => {
+        for (const d of args.custom as PartDef[]) if (!lib.has(d.id)) lib.addCustom(d);
+      });
+      await ready;
+      postMessage({ id, ok: true });
+      return;
+    }
+    await ready;
+    const out = await (run as any)[op](args, (x: object) => postMessage({ id, event: x }));
+    postMessage({ id, ok: true, out });
+  } catch (x) {
+    postMessage({ id, ok: false, error: String((x as Error).message || x) });
+  }
+};

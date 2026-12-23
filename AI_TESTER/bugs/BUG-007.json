@@ -1,0 +1,56 @@
+{
+ "id": "BUG-007",
+ "title": "Imported parts with an unusual colour are lost after saving",
+ "severity": "Medium",
+ "status": "verified",
+ "area": "files",
+ "cases": [
+  "IOX-02"
+ ],
+ "description": "A colour that is not a plain number becomes NaN in the model. The part is visible until the project is saved and opened; then it is gone without a message.",
+ "steps": [
+  "Import an LDraw file in which one part has the colour \"abc\"",
+  "Save, close and open the project",
+  "Count the parts"
+ ],
+ "expected": "All parts are still there, with a colour that can be seen.",
+ "actual": "LDraw files > [IOX-02] parts of an imported file always have a usable colour, so none is lost when the project is saved\nAssertionError: parts left after saving and opening: expected 5 to be 6 // Object.is equality",
+ "evidence": [],
+ "suspect": [
+  "src/core/model/ldraw-io.ts:68"
+ ],
+ "recommendation": "Use the inherited colour when the number is not a known colour.",
+ "found": {
+  "time": "2026-12-23T12:27:14.845Z",
+  "version": "1.0.1",
+  "hash": "0ea9e999776acfe4",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T12:27:14.966Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.1",
+   "hash": "0ea9e999776acfe4",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-23T12:27:48.831Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.0.2",
+   "hash": "0f4250fc31b61ffc",
+   "note": "Unknown colours take the colour of the file around them; direct colours (0x2RRGGBB) take the nearest known one."
+  },
+  {
+   "time": "2026-12-23T12:31:47.486Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "0f4250fc31b61ffc",
+   "note": "Executed again: IOX-02 passed."
+  }
+ ]
+}

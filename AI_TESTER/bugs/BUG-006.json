@@ -1,0 +1,56 @@
+{
+ "id": "BUG-006",
+ "title": "A tiny LDraw file can freeze the program",
+ "severity": "High",
+ "status": "verified",
+ "area": "security",
+ "cases": [
+  "IOX-04",
+  "SEC-05"
+ ],
+ "description": "A file of 3 KB with 26 levels of sub-files, each used twice, makes 67 million visits. The page stops answering; the user has to end the program and loses changes of the last seconds. A file from the internet can do this on purpose or by accident.",
+ "steps": [
+  "Make a file f0 that uses f1 twice, f1 uses f2 twice, and so on for 26 levels",
+  "Import it on the first page"
+ ],
+ "expected": "The import ends within three seconds, with a message if something was left out.",
+ "actual": "LDraw files > [IOX-04] a small file made of files inside files cannot freeze the program\nAssertionError: the import must end by itself: expected 'stopped after 15 s without an answer' to be '' // Object.is equality\n\n[SEC-05] a prepared LDraw file cannot freeze the program\nError: the page answers after opening the file\nexpect(received).toBe(expected) // Object.is equality\nExpected: true\nReceived: false\n  121 |   const answered = await Promise.race([p.evaluate(() => true), new Promise<false>(r => setTimeout(() => r(false), 10_000))]);\n  122 |   if (!answered) await p.context().browser()!.close(); // a frozen page cannot be closed politely\n> 123 |   expect(answered, 'the page answers after opening the file').toBe(true);\n      |                                                               ^\n  124 |   expect(await count(p).catch(() => 0)).toBeLessThan(250_000);\n  125 | });\n  126 |",
+ "evidence": [],
+ "suspect": [
+  "src/core/model/ldraw-io.ts:56"
+ ],
+ "recommendation": "Count the lines visited and stop at a limit of a few million, or remember which sub-files hold no parts. Tell the user that the file was cut.",
+ "found": {
+  "time": "2026-12-23T12:27:14.443Z",
+  "version": "1.0.1",
+  "hash": "0ea9e999776acfe4",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T12:27:14.554Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.1",
+   "hash": "0ea9e999776acfe4",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-23T12:27:49.113Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.0.2",
+   "hash": "0f4250fc31b61ffc",
+   "note": "At most a million lines and 200,000 parts are read; a cut file is reported to the user."
+  },
+  {
+   "time": "2026-12-23T12:31:47.486Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "0f4250fc31b61ffc",
+   "note": "Executed again: IOX-04, SEC-05 passed."
+  }
+ ]
+}

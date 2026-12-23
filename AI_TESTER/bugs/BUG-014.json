@@ -1,0 +1,56 @@
+{
+ "id": "BUG-014",
+ "title": "A generated car loses two studs in a hard bend",
+ "severity": "Medium",
+ "status": "verified",
+ "area": "vehicles",
+ "cases": [
+  "VEH-05"
+ ],
+ "description": "Found by the regression run after the first repairs. With the stiffer steering the car built from \"red supercar\" turns twice as sharply. In that bend one front wheel carries 63 percent of the weight for 0.05 seconds, the strength check takes it for a blow, and two studs of a 1 x 1 plate above the front axle open. The car goes on driving.",
+ "steps": [
+  "npx vitest run tests/unit/ai-drive-car.test.ts",
+  "or: AI build \"red supercar\", full speed, then full lock to the right"
+ ],
+ "expected": "Nothing opens while driving on flat ground.",
+ "actual": "expected 2 to be 0: two connections are open 0.26 s after the wheels go over.",
+ "evidence": [],
+ "suspect": [
+  "src/core/sim/simulation.ts:1180",
+  "src/core/ai/generators.ts"
+ ],
+ "recommendation": "On flat ground the two outer wheels can carry nearly the whole weight, the front one more than half of that. Take the limit for a blow above that load.",
+ "found": {
+  "time": "2026-12-23T12:34:54.395Z",
+  "version": "1.0.2",
+  "hash": "0f4250fc31b61ffc",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T12:34:54.509Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "0f4250fc31b61ffc",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-23T12:37:14.197Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.0.2",
+   "hash": "9bfe8f7f4d01ecc8",
+   "note": "The limit for a blow on one wheel is 75 percent of the weight, the most a hard bend on flat ground can put on it."
+  },
+  {
+   "time": "2026-12-23T12:41:34.729Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "9bfe8f7f4d01ecc8",
+   "note": "Executed again: VEH-05 passed."
+  }
+ ]
+}

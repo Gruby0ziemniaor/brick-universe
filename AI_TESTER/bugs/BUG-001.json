@@ -1,0 +1,57 @@
+{
+ "id": "BUG-001",
+ "title": "The red supercar spins round when it reverses without steering",
+ "severity": "High",
+ "status": "verified",
+ "area": "vehicles",
+ "cases": [
+  "VEH-04"
+ ],
+ "description": "With full power in reverse and no steering, the car turns by up to 160 degrees within two seconds. Forward it stays within 3 degrees. Everybody who drives backward notices it. The steering links weigh 1 to 4 g against a car of 1,740 g, so the solver leaves the joints of the tie rods open by about 2.6 mm and the wheels steer themselves.",
+ "steps": [
+  "Open the world with the red supercar",
+  "Hold S for two seconds, touch nothing else",
+  "Look at the direction of the car"
+ ],
+ "expected": "The car goes straight back, within 15 degrees.",
+ "actual": "drives straight > [VEH-04] red_supercar keeps its direction when nobody steers, also in reverse\nAssertionError: degrees off course, reverse: expected 196.1590626012266 to be less than 15",
+ "evidence": [],
+ "suspect": [
+  "src/core/sim/simulation.ts:490",
+  "src/core/sim/simulation.ts:226"
+ ],
+ "recommendation": "Give very light bodies between heavy ones a share of the total mass (1 to 2 percent), taken from the main body so that the total stays right, with inertia scaled in the same way; and use more solver rounds.",
+ "found": {
+  "time": "2026-12-23T12:27:12.699Z",
+  "version": "1.0.1",
+  "hash": "0ea9e999776acfe4",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T12:27:12.796Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.1",
+   "hash": "0ea9e999776acfe4",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-23T12:27:43.307Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.0.2",
+   "hash": "0f4250fc31b61ffc",
+   "note": "Real cause: the steering servo was far too soft (full torque only at 33 degrees), so the ground turned the wheels. A servo is now six times stiffer and never stronger than its motor. Light links also get at least 3 percent of the machine's mass, taken from the main body."
+  },
+  {
+   "time": "2026-12-23T12:31:47.481Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "0f4250fc31b61ffc",
+   "note": "Executed again: VEH-04 passed."
+  }
+ ]
+}

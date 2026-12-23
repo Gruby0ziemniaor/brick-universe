@@ -1,0 +1,56 @@
+{
+ "id": "BUG-010",
+ "title": "Free pins turn too stiffly",
+ "severity": "Low",
+ "status": "verified",
+ "area": "mechanics",
+ "cases": [
+  "MEC-05"
+ ],
+ "description": "A light arm on a friction-free pin stops at three quarters of its way down instead of hanging. The smallest joint friction (0.03 N·cm) is more than the weight of a small arm can overcome.",
+ "steps": [
+  "Hold a light beam level on a free pin",
+  "Let go",
+  "Wait until it rests"
+ ],
+ "expected": "It hangs straight down.",
+ "actual": "loose joints > [MEC-05] an arm on a free pin falls, hangs down and never rises above its start\nAssertionError: share of the way down: expected 0.7621240615844727 to be greater than 0.9",
+ "evidence": [],
+ "suspect": [
+  "src/core/sim/simulation.ts:1240"
+ ],
+ "recommendation": "Lower the fixed friction of free joints, or let it grow with the load on the joint.",
+ "found": {
+  "time": "2026-12-23T12:27:16.085Z",
+  "version": "1.0.1",
+  "hash": "0ea9e999776acfe4",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T12:27:16.197Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.1",
+   "hash": "0ea9e999776acfe4",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-23T12:27:49.140Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.0.2",
+   "hash": "0f4250fc31b61ffc",
+   "note": "Least friction of a free joint 0.002 instead of 0.03 N cm."
+  },
+  {
+   "time": "2026-12-23T12:31:47.488Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "0f4250fc31b61ffc",
+   "note": "Executed again: MEC-05 passed."
+  }
+ ]
+}

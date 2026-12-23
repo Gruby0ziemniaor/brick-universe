@@ -1,0 +1,75 @@
+{
+ "id": "BUG-018",
+ "title": "With a single part the program writes \"1 parts\"",
+ "severity": "Low",
+ "status": "verified",
+ "area": "visual",
+ "cases": [
+  "VIS-03"
+ ],
+ "description": "The status line, the project cards and several messages always use the plural. With one part they read \"1 parts\", \"1 lots\" or \"1 connections opened\". Seen while looking at the pictures of the run.",
+ "steps": [
+  "Make a new project",
+  "Place one brick",
+  "Look at the line below the 3D view"
+ ],
+ "expected": "1 part",
+ "actual": "wrong plural: \"1 parts\"",
+ "evidence": [
+  "AI_TESTER/bugs/evidence/BUG-018-one-parts.png"
+ ],
+ "suspect": [
+  "src/app/Build.tsx:376",
+  "src/app/Home.tsx:115"
+ ],
+ "recommendation": "One small function that writes a number with its word, used everywhere.",
+ "found": {
+  "time": "2026-12-23T13:06:31.022Z",
+  "version": "1.0.2",
+  "hash": "95dffecede72105d",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T13:06:31.125Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "95dffecede72105d",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-23T13:16:55.148Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "95dffecede72105d",
+   "note": "Executed again: VIS-03 passed."
+  },
+  {
+   "time": "2026-12-23T13:19:00.000Z",
+   "status": "reopened",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "95dffecede72105d",
+   "note": "Wrongly closed by the script: the case had passed before the check for plurals was added, and the source had not changed. The script was corrected."
+  },
+  {
+   "time": "2026-12-23T13:17:39.412Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.0.2",
+   "hash": "95dffecede72105d",
+   "note": "One function writes a number with its word; all screens, messages and the manual use it."
+  },
+  {
+   "time": "2026-12-23T13:20:03.256Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "2e3777202ee52f10",
+   "note": "Executed again: VIS-03 passed."
+  }
+ ]
+}

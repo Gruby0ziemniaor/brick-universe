@@ -1,0 +1,58 @@
+{
+ "id": "BUG-015",
+ "title": "The preview picture of a project lies on its name",
+ "severity": "Low",
+ "status": "verified",
+ "area": "visual",
+ "cases": [
+  "VIS-02"
+ ],
+ "description": "On the start page the preview picture is taller than its box: by 44 to 62 pixels, depending on the width of the window. The lower part of the model lies behind the name and the number of parts, so the name is hard to read in the light theme. Seen while looking at the pictures of the run; the automatic check did not look for it and has been extended.",
+ "steps": [
+  "Make a project with a wide model, for example \"modern house\"",
+  "Save it and go to the start page",
+  "Look at the card, best in the light theme"
+ ],
+ "expected": "The whole model is visible inside its box, the name stands below it.",
+ "actual": "picture larger than its box by 62 px: <div> \"pic\"",
+ "evidence": [
+  "AI_TESTER/bugs/evidence/BUG-015-card-picture-over-name.png"
+ ],
+ "suspect": [
+  "src/app/theme.css:1024"
+ ],
+ "recommendation": "The row of the grid grows with the picture. Give it a fixed height (grid-template-rows: 100%).",
+ "found": {
+  "time": "2026-12-23T12:55:12.954Z",
+  "version": "1.0.2",
+  "hash": "9bfe8f7f4d01ecc8",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T12:55:13.050Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "9bfe8f7f4d01ecc8",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-23T12:56:14.665Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.0.2",
+   "hash": "95dffecede72105d",
+   "note": "The picture box has a fixed row height, so the picture is scaled into it."
+  },
+  {
+   "time": "2026-12-23T12:56:45.180Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "95dffecede72105d",
+   "note": "Executed again: VIS-02 passed."
+  }
+ ]
+}

@@ -1,0 +1,2806 @@
+{
+ "about": "All test cases. \"auto\" names the automated tests that decide a case: \"[ID]\" is a test of this package with that mark in its title; \"unit:\", \"e2e:\", \"web:\", \"desktop:\" are tests of the developer whose name begins with the text (\"~\": contains it). A case without \"auto\" is done by hand and recorded with \"qa manual\".",
+ "areas": {
+  "menu": "Main menu and start screen",
+  "projects": "Projects: create, save, load, duplicate, delete",
+  "library": "Parts library, search and filters",
+  "editor": "3D editor: placing, turning, undo",
+  "snapping": "Connections and snapping",
+  "ai": "AI construction",
+  "manager": "AI Manager",
+  "physics": "Physics",
+  "mechanics": "Mechanical systems: gears, joints, suspension",
+  "vehicles": "Vehicles and controls",
+  "world": "Virtual world",
+  "lab": "Destruction laboratory",
+  "files": "Import and export",
+  "manual": "Building instructions",
+  "cost": "Parts counting and cost",
+  "settings": "Settings and interface",
+  "visual": "Visual quality",
+  "performance": "Performance",
+  "stability": "Stability",
+  "security": "Security",
+  "desktop": "Windows and Linux program",
+  "web": "Web edition",
+  "code": "Source code"
+ },
+ "modules": {
+  "src/core/sim": [
+   "physics",
+   "mechanics",
+   "vehicles",
+   "world",
+   "lab",
+   "performance",
+   "stability"
+  ],
+  "src/core/analysis": [
+   "physics",
+   "mechanics",
+   "lab",
+   "manager",
+   "ai",
+   "snapping"
+  ],
+  "src/core/connect": [
+   "snapping",
+   "editor",
+   "mechanics",
+   "physics",
+   "ai",
+   "lab"
+  ],
+  "src/core/lab": [
+   "lab",
+   "manager"
+  ],
+  "src/core/world": [
+   "world",
+   "vehicles"
+  ],
+  "src/core/control": [
+   "vehicles",
+   "world"
+  ],
+  "src/core/parts": [
+   "library",
+   "cost",
+   "physics",
+   "ai",
+   "files",
+   "snapping"
+  ],
+  "src/core/model": [
+   "editor",
+   "files",
+   "projects",
+   "stability"
+  ],
+  "src/core/project": [
+   "projects",
+   "files",
+   "desktop"
+  ],
+  "src/core/ai": [
+   "ai",
+   "manager",
+   "mechanics",
+   "vehicles"
+  ],
+  "src/core/manager": [
+   "manager"
+  ],
+  "src/core/instructions": [
+   "manual"
+  ],
+  "src/core/pricing": [
+   "cost",
+   "manual"
+  ],
+  "src/core/math.ts": [
+   "snapping",
+   "physics",
+   "editor",
+   "ai"
+  ],
+  "src/core/text.ts": [
+   "visual",
+   "projects",
+   "manual",
+   "ai"
+  ],
+  "src/render": [
+   "visual",
+   "performance",
+   "editor",
+   "manual"
+  ],
+  "src/world": [
+   "world",
+   "vehicles",
+   "lab",
+   "performance",
+   "visual"
+  ],
+  "src/app/editor": [
+   "editor",
+   "visual"
+  ],
+  "src/app/lab": [
+   "lab",
+   "visual"
+  ],
+  "src/app/manual": [
+   "manual",
+   "cost",
+   "visual"
+  ],
+  "src/app/play": [
+   "world",
+   "vehicles",
+   "visual"
+  ],
+  "src/app/panels/Parts.tsx": [
+   "library",
+   "editor",
+   "visual"
+  ],
+  "src/app/panels/AiPanel.tsx": [
+   "ai",
+   "visual"
+  ],
+  "src/app/panels/ManagerPanel.tsx": [
+   "manager",
+   "visual"
+  ],
+  "src/app/panels/ControlsPanel.tsx": [
+   "vehicles",
+   "visual"
+  ],
+  "src/app/panels/CheckPanel.tsx": [
+   "editor",
+   "visual"
+  ],
+  "src/app/panels/Inspector.tsx": [
+   "editor",
+   "visual"
+  ],
+  "src/app/ui": [
+   "settings",
+   "menu",
+   "visual",
+   "lab"
+  ],
+  "src/app/theme.css": [
+   "visual",
+   "settings"
+  ],
+  "src/app/Home.tsx": [
+   "menu",
+   "projects",
+   "visual"
+  ],
+  "src/app/App.tsx": [
+   "menu",
+   "settings",
+   "stability",
+   "visual"
+  ],
+  "src/app/Build.tsx": [
+   "editor",
+   "library",
+   "visual"
+  ],
+  "src/app/ai.ts": [
+   "ai"
+  ],
+  "src/app/check.ts": [
+   "editor"
+  ],
+  "src/app/claude.ts": [
+   "ai",
+   "manager",
+   "security"
+  ],
+  "src/app/claudepage.ts": [
+   "web"
+  ],
+  "src/app/core.ts": [
+   "ai",
+   "lab",
+   "editor"
+  ],
+  "src/app/core.worker.ts": [
+   "ai",
+   "lab",
+   "editor"
+  ],
+  "src/app/customparts.ts": [
+   "library",
+   "files"
+  ],
+  "src/app/partimport.ts": [
+   "library",
+   "files"
+  ],
+  "src/app/partsource.ts": [
+   "library",
+   "performance"
+  ],
+  "src/app/manager.ts": [
+   "manager"
+  ],
+  "src/app/prices.ts": [
+   "cost"
+  ],
+  "src/app/requests.ts": [
+   "ai",
+   "manager"
+  ],
+  "src/app/main.tsx": [
+   "menu",
+   "stability"
+  ],
+  "src/app/storage.ts": [
+   "projects",
+   "web",
+   "stability"
+  ],
+  "src/app/store.ts": [
+   "menu",
+   "settings",
+   "stability"
+  ],
+  "src/app/studio.ts": [
+   "projects",
+   "files",
+   "menu",
+   "stability"
+  ],
+  "electron": [
+   "desktop",
+   "security",
+   "cost"
+  ],
+  "scripts/build-web.mjs": [
+   "web"
+  ],
+  "scripts": [
+   "library",
+   "desktop",
+   "visual"
+  ],
+  "public": [
+   "library",
+   "visual",
+   "web"
+  ],
+  "index.html": [
+   "security",
+   "menu",
+   "web"
+  ],
+  "package.json": [
+   "desktop",
+   "security",
+   "code"
+  ],
+  "package-lock.json": [
+   "security",
+   "desktop",
+   "code"
+  ],
+  "tsconfig.json": [
+   "code"
+  ],
+  "vite.config.ts": [
+   "menu",
+   "web",
+   "desktop"
+  ]
+ },
+ "cases": [
+  {
+   "id": "MNU-01",
+   "area": "menu",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Every button of the start screen answers",
+   "steps": [
+    "Open the program with an empty profile",
+    "Press every button once: idea chips, Import, New project, theme, Settings, menu"
+   ],
+   "expected": "Every button does what its label says; nothing throws an error.",
+   "auto": [
+    "[MNU-01]"
+   ]
+  },
+  {
+   "id": "MNU-02",
+   "area": "menu",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "Menus open under their button and do not cover each other",
+   "steps": [
+    "Open each menu on every screen"
+   ],
+   "expected": "The menu opens at its button and stays inside the window.",
+   "auto": [
+    "e2e:menus open right under their buttons",
+    "e2e:the bars over the model never cover each other"
+   ]
+  },
+  {
+   "id": "PRJ-01",
+   "area": "projects",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Saving and loading returns exactly the same model",
+   "steps": [
+    "Build a model with groups and motors",
+    "Save it, load it again",
+    "Compare every brick, group and motor setting"
+   ],
+   "expected": "No difference at all.",
+   "auto": [
+    "[PRJ-01]"
+   ]
+  },
+  {
+   "id": "PRJ-02",
+   "area": "projects",
+   "priority": "critical",
+   "kind": "unusual",
+   "title": "Damaged project files are refused or repaired",
+   "steps": [
+    "Open files with missing, wrong and absurd contents"
+   ],
+   "expected": "A readable message, or a repaired project; never a crash and never a half-loaded model.",
+   "auto": [
+    "[PRJ-02]",
+    "unit:project store > explains bad files"
+   ]
+  },
+  {
+   "id": "PRJ-03",
+   "area": "projects",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "New bricks never replace loaded ones",
+   "steps": [
+    "Load a file whose counter is too low",
+    "Add a brick"
+   ],
+   "expected": "The new brick gets a number of its own.",
+   "auto": [
+    "[PRJ-03]"
+   ]
+  },
+  {
+   "id": "PRJ-04",
+   "area": "projects",
+   "priority": "high",
+   "kind": "security",
+   "title": "A hostile file cannot change the program itself",
+   "steps": [
+    "Load a file that uses names such as __proto__ and constructor"
+   ],
+   "expected": "The program works as before.",
+   "auto": [
+    "[PRJ-04]"
+   ]
+  },
+  {
+   "id": "PRJ-05",
+   "area": "projects",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "Unusual project names",
+   "steps": [
+    "Name projects with tags, quotes, emoji, 300 characters and only spaces",
+    "Restart the program"
+   ],
+   "expected": "Names are shown as plain text and are still there.",
+   "auto": [
+    "[PRJ-05]"
+   ]
+  },
+  {
+   "id": "PRJ-06",
+   "area": "projects",
+   "priority": "high",
+   "kind": "normal",
+   "title": "A duplicate is independent of its original",
+   "steps": [
+    "Duplicate a project",
+    "Change the copy"
+   ],
+   "expected": "The original does not change.",
+   "auto": [
+    "[PRJ-06]"
+   ]
+  },
+  {
+   "id": "PRJ-07",
+   "area": "projects",
+   "priority": "critical",
+   "kind": "unusual",
+   "title": "Nothing is lost when the program is closed right after a change",
+   "steps": [
+    "Add a brick",
+    "Close at once",
+    "Open the program again"
+   ],
+   "expected": "The brick is there.",
+   "auto": [
+    "[PRJ-07]"
+   ]
+  },
+  {
+   "id": "PRJ-08",
+   "area": "projects",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Create, save, close and open a project",
+   "steps": [
+    "Open the program",
+    "Press \"New project\"",
+    "Place parts, save, go to all projects",
+    "Open the project again"
+   ],
+   "expected": "The project is listed with a picture and opens complete.",
+   "auto": [
+    "e2e:create, save, close and open again",
+    "unit:project store > saves and loads the same project"
+   ]
+  },
+  {
+   "id": "PRJ-09",
+   "area": "projects",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "A new name typed while the program is saving is kept",
+   "steps": [
+    "Press Ctrl+S and change the name in the same moment",
+    "Leave the project and restart"
+   ],
+   "expected": "The new name is on the card and in the project.",
+   "auto": [
+    "[PRJ-09]"
+   ]
+  },
+  {
+   "id": "PRJ-10",
+   "area": "projects",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Rename, duplicate, sort into folders, search and delete",
+   "steps": [
+    "Use every entry of the project menu",
+    "Search for a name",
+    "Delete one project"
+   ],
+   "expected": "Only the chosen project changes; deleting asks first.",
+   "auto": [
+    "e2e:rename, duplicate, folder, search and delete",
+    "unit:project store > duplicates, renames and deletes without touching others"
+   ]
+  },
+  {
+   "id": "PRJ-11",
+   "area": "projects",
+   "priority": "critical",
+   "kind": "unusual",
+   "title": "A damaged project falls back to the last good version",
+   "steps": [
+    "Damage the stored file",
+    "Open the project"
+   ],
+   "expected": "The last good version opens and a message says so.",
+   "auto": [
+    "e2e:a damaged project file falls back to the last good version",
+    "unit:project store > rebuilds a lost list entry",
+    "unit:project store > recovers the last good version",
+    "unit:files on disk > recovers a project whose file was cut off"
+   ]
+  },
+  {
+   "id": "PRJ-12",
+   "area": "projects",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Earlier versions can be restored",
+   "steps": [
+    "Save several versions",
+    "Restore an old one"
+   ],
+   "expected": "The old model comes back; the newer one stays in the list.",
+   "auto": [
+    "e2e:earlier versions can be restored",
+    "unit:project store > limits history and restores from it"
+   ]
+  },
+  {
+   "id": "PRJ-13",
+   "area": "projects",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "Many saves at the same time do not mix",
+   "steps": [
+    "Save quickly several times"
+   ],
+   "expected": "The last state wins, nothing is damaged.",
+   "auto": [
+    "unit:project store > serialises overlapping saves",
+    "unit:files on disk > keeps the newest of many quick writes and leaves no half files",
+    "unit:files on disk > stores, lists and deletes entries with any name"
+   ]
+  },
+  {
+   "id": "LIB-01",
+   "area": "library",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Every row of the parts database is complete",
+   "steps": [
+    "Read all rows"
+   ],
+   "expected": "Name, category, size and weight are there and no number appears twice.",
+   "auto": [
+    "[LIB-01]"
+   ]
+  },
+  {
+   "id": "LIB-02",
+   "area": "library",
+   "priority": "critical",
+   "kind": "unusual",
+   "title": "A part that is not in the database is never made up",
+   "steps": [
+    "Ask for invented and misspelled numbers"
+   ],
+   "expected": "They are reported as missing.",
+   "auto": [
+    "[LIB-02]"
+   ]
+  },
+  {
+   "id": "LIB-03",
+   "area": "library",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "Search finds the right part first",
+   "steps": [
+    "Search by number, name and size, also with typing errors in the spacing (\"2x4\")"
+   ],
+   "expected": "The plain part with that name is the first result.",
+   "auto": [
+    "[LIB-03]"
+   ]
+  },
+  {
+   "id": "LIB-04",
+   "area": "library",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Known bricks have their real size",
+   "steps": [
+    "Compare common parts with their real measures"
+   ],
+   "expected": "The same size in LDraw units.",
+   "auto": [
+    "[LIB-04]"
+   ]
+  },
+  {
+   "id": "LIB-05",
+   "area": "library",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Parts from the whole database can be opened",
+   "steps": [
+    "Open an even sample of the database"
+   ],
+   "expected": "Every part has a closed, finite shape of the size in its row.",
+   "auto": [
+    "[LIB-05]"
+   ]
+  },
+  {
+   "id": "LIB-06",
+   "area": "library",
+   "priority": "low",
+   "kind": "normal",
+   "title": "Known bricks weigh what they weigh on a scale",
+   "steps": [
+    "Compare the weight of common bricks with published weights"
+   ],
+   "expected": "Within 12 percent.",
+   "auto": [
+    "[LIB-06]"
+   ]
+  },
+  {
+   "id": "LIB-07",
+   "area": "library",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Search field, categories, favourites and \"nothing found\"",
+   "steps": [
+    "Open the program",
+    "Press \"New project\"",
+    "Search, clear, choose categories, mark a favourite, search for nonsense"
+   ],
+   "expected": "The list follows at once; an empty result is explained.",
+   "auto": [
+    "[LIB-07]"
+   ]
+  },
+  {
+   "id": "LIB-08",
+   "area": "library",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "The part you type is the first one on the screen",
+   "steps": [
+    "Open the program",
+    "Press \"New project\"",
+    "Type \"brick 2x4\", \"plate 2x3\", \"tile 1x2\" and others into the search field"
+   ],
+   "expected": "The first picture is the part with that name.",
+   "auto": [
+    "[LIB-08]"
+   ]
+  },
+  {
+   "id": "LIB-09",
+   "area": "library",
+   "priority": "medium",
+   "kind": "unusual",
+   "title": "Own part files",
+   "steps": [
+    "Add an LDraw part file",
+    "Place the part, restart"
+   ],
+   "expected": "The part is added and still there; an unusable file is explained.",
+   "auto": [
+    "e2e:own part file is added and can be used after a restart",
+    "unit:own parts >"
+   ]
+  },
+  {
+   "id": "LIB-10",
+   "area": "library",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "The database holds the full official library",
+   "steps": [
+    "Count the parts, follow renamed numbers, check sizes and weights"
+   ],
+   "expected": "All parts are there and correct.",
+   "auto": [
+    "unit:parts database >"
+   ]
+  },
+  {
+   "id": "EDT-01",
+   "area": "editor",
+   "priority": "critical",
+   "kind": "unusual",
+   "title": "Undo and redo after 500 random changes",
+   "steps": [
+    "Make 500 random changes",
+    "Undo all, redo all"
+   ],
+   "expected": "Exactly the start, then exactly the end.",
+   "auto": [
+    "[EDT-01]"
+   ]
+  },
+  {
+   "id": "EDT-02",
+   "area": "editor",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Keyboard: move, turn, lift, delete",
+   "steps": [
+    "Open the program",
+    "Press \"New project\"",
+    "Place a brick and use the keys"
+   ],
+   "expected": "The position after every key is exact.",
+   "auto": [
+    "[EDT-02]"
+   ]
+  },
+  {
+   "id": "EDT-03",
+   "area": "editor",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "A hundred fast key presses",
+   "steps": [
+    "Open the program",
+    "Press \"New project\"",
+    "Press editing keys in random order without a pause"
+   ],
+   "expected": "The editor keeps working, nothing throws.",
+   "auto": [
+    "[EDT-03]"
+   ]
+  },
+  {
+   "id": "EDT-04",
+   "area": "editor",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Take a part, place it and stack another on its studs",
+   "steps": [
+    "Open the program",
+    "Press \"New project\"",
+    "Drag a part into the view",
+    "Put a second one on top"
+   ],
+   "expected": "The second brick sits exactly on the studs and is connected.",
+   "auto": [
+    "e2e:take a part from the library, place it, stack another on its studs"
+   ]
+  },
+  {
+   "id": "EDT-05",
+   "area": "editor",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Undo and redo step through every change",
+   "steps": [
+    "Open the program",
+    "Press \"New project\"",
+    "Change the model in several ways",
+    "Undo and redo step by step"
+   ],
+   "expected": "Every step goes back and forth exactly.",
+   "auto": [
+    "e2e:undo and redo step through every change",
+    "unit:model document >"
+   ]
+  },
+  {
+   "id": "EDT-06",
+   "area": "editor",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Colour, copy, paste, duplicate, group, mirror, hide",
+   "steps": [
+    "Open the program",
+    "Press \"New project\"",
+    "Use each command on a selection"
+   ],
+   "expected": "Each does what it says.",
+   "auto": [
+    "e2e:colour, copy, paste, duplicate, group, mirror, hide"
+   ]
+  },
+  {
+   "id": "EDT-07",
+   "area": "editor",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "Building symmetrically",
+   "steps": [
+    "Open the program",
+    "Press \"New project\"",
+    "Switch on symmetry and place parts"
+   ],
+   "expected": "The mirrored part appears too.",
+   "auto": [
+    "e2e:building symmetrically adds the mirrored part"
+   ]
+  },
+  {
+   "id": "EDT-08",
+   "area": "editor",
+   "priority": "high",
+   "kind": "normal",
+   "title": "All tools, views and panels",
+   "steps": [
+    "Open the program",
+    "Press \"New project\"",
+    "Use every tool, every view and every panel"
+   ],
+   "expected": "All can be used; no errors.",
+   "auto": [
+    "e2e:all tools, views and panels can be used"
+   ]
+  },
+  {
+   "id": "EDT-09",
+   "area": "editor",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "Exact position and turning of a selected part",
+   "steps": [
+    "Open the program",
+    "Press \"New project\"",
+    "Type a position",
+    "Use the turning buttons"
+   ],
+   "expected": "The part stands exactly there.",
+   "auto": [
+    "e2e:selected part: exact position and turning"
+   ]
+  },
+  {
+   "id": "SNP-01",
+   "area": "snapping",
+   "priority": "critical",
+   "kind": "unusual",
+   "title": "Every promised connection is real",
+   "steps": [
+    "Make 600 random placements with the pointer",
+    "Search the connections independently"
+   ],
+   "expected": "Every connection shown to the user exists.",
+   "auto": [
+    "[SNP-01]"
+   ]
+  },
+  {
+   "id": "SNP-02",
+   "area": "snapping",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "A placement shown as free never overlaps another brick",
+   "steps": [
+    "Make random placements",
+    "Search overlaps with the exact shapes"
+   ],
+   "expected": "No overlap.",
+   "auto": [
+    "[SNP-02]"
+   ]
+  },
+  {
+   "id": "SNP-03",
+   "area": "snapping",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "Wrong neighbours are not joined",
+   "steps": [
+    "Put bricks off the grid, too high, beside each other"
+   ],
+   "expected": "No connection is reported.",
+   "auto": [
+    "[SNP-03]"
+   ]
+  },
+  {
+   "id": "SNP-04",
+   "area": "snapping",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "Overlapping bricks are always noticed",
+   "steps": [
+    "Put bricks into each other, also one completely inside another"
+   ],
+   "expected": "The overlap is reported.",
+   "auto": [
+    "[SNP-04]"
+   ]
+  },
+  {
+   "id": "SNP-05",
+   "area": "snapping",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "All kinds of connections: studs, pins, axles, tyres",
+   "steps": [
+    "Join each kind of parts correctly and wrongly"
+   ],
+   "expected": "Right ones hold, wrong ones do not.",
+   "auto": [
+    "unit:connections >",
+    "unit:clashes >"
+   ]
+  },
+  {
+   "id": "SNP-06",
+   "area": "snapping",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Snapping follows the pointer",
+   "steps": [
+    "Point at studs, holes, axles, side studs and the empty ground"
+   ],
+   "expected": "The part goes to the nearest fitting place.",
+   "auto": [
+    "unit:snapping >"
+   ]
+  },
+  {
+   "id": "AIC-01",
+   "area": "ai",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Fifteen wishes in English and Polish give sound models",
+   "steps": [
+    "Describe a car, truck, tank, excavator, crane, robot, house, castle, bridge, plane, ship, gearbox, windmill..."
+   ],
+   "expected": "Only real parts, one connected piece, nothing overlaps, the right kind of model.",
+   "auto": [
+    "[AIC-01]"
+   ]
+  },
+  {
+   "id": "AIC-02",
+   "area": "ai",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "Strange wishes",
+   "steps": [
+    "Enter nothing, one letter, 5,000 characters, tags, emoji, nonsense"
+   ],
+   "expected": "No crash; the program says that it did not understand.",
+   "auto": [
+    "[AIC-02]"
+   ]
+  },
+  {
+   "id": "AIC-03",
+   "area": "ai",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "Building can be stopped at once",
+   "steps": [
+    "Start a build and stop it"
+   ],
+   "expected": "It stops without a half model.",
+   "auto": [
+    "[AIC-03]"
+   ]
+  },
+  {
+   "id": "AIC-04",
+   "area": "ai",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "The same wish and number give the same model",
+   "steps": [
+    "Build twice with the same number, once with another"
+   ],
+   "expected": "Same, same, different.",
+   "auto": [
+    "[AIC-04]"
+   ]
+  },
+  {
+   "id": "AIC-05",
+   "area": "ai",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "Stopping a build leaves an existing model alone",
+   "steps": [
+    "Open the program",
+    "Press \"New project\"",
+    "Place a brick, start a build, stop it",
+    "Undo"
+   ],
+   "expected": "The old model is unchanged and undo works.",
+   "auto": [
+    "[AIC-05]"
+   ]
+  },
+  {
+   "id": "AIC-06",
+   "area": "ai",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Describe a model on the first page and get it built",
+   "steps": [
+    "Type a description on the start screen",
+    "Press \"Build it\""
+   ],
+   "expected": "The model appears step by step and is saved as a project.",
+   "auto": [
+    "e2e:describe a model on the first page and get it built"
+   ]
+  },
+  {
+   "id": "AIC-07",
+   "area": "ai",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Change a finished model, make another version, undo",
+   "steps": [
+    "Build a model",
+    "Ask for a change",
+    "Ask for another version, undo"
+   ],
+   "expected": "The change is made and can be taken back.",
+   "auto": [
+    "e2e:change a finished model, make another version, undo"
+   ]
+  },
+  {
+   "id": "AIC-08",
+   "area": "ai",
+   "priority": "medium",
+   "kind": "unusual",
+   "title": "Stop, reload and continue a build",
+   "steps": [
+    "Stop a build in the middle",
+    "Reload the program",
+    "Continue"
+   ],
+   "expected": "It continues and finishes.",
+   "auto": [
+    "e2e:stop a build, reload the program and continue it"
+   ]
+  },
+  {
+   "id": "AIC-09",
+   "area": "ai",
+   "priority": "high",
+   "kind": "normal",
+   "title": "A wish that cannot be fulfilled is answered honestly",
+   "steps": [
+    "Ask for something the builder does not know"
+   ],
+   "expected": "It says so instead of showing something else as if it were right.",
+   "auto": [
+    "e2e:a wish it cannot fulfil is answered honestly",
+    "unit:offline planner >"
+   ]
+  },
+  {
+   "id": "AIC-10",
+   "area": "ai",
+   "priority": "high",
+   "kind": "normal",
+   "title": "All kinds of buildings and machines are one sound piece",
+   "steps": [
+    "Build every kind the planner knows"
+   ],
+   "expected": "Connected, without overlaps, strong enough.",
+   "auto": [
+    "unit:AI builder: buildings and shapes >",
+    "unit:AI builder: machines >"
+   ]
+  },
+  {
+   "id": "AIC-11",
+   "area": "ai",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "Planning with Claude and a real key",
+   "steps": [
+    "Desktop program: store an Anthropic key in Settings, Online services",
+    "Describe a model with \"Let Claude plan the model\" on"
+   ],
+   "expected": "The plan comes from Claude; a wrong key gives a clear message.",
+   "manual": "Needs a real, paid API key. Never ask for one in chat: the person types it into the program.",
+   "needs": "key"
+  },
+  {
+   "id": "MAN-01",
+   "area": "manager",
+   "priority": "high",
+   "kind": "normal",
+   "title": "The same order in English and Polish",
+   "steps": [
+    "Give the same orders in both languages"
+   ],
+   "expected": "The same action is chosen.",
+   "auto": [
+    "[MAN-01]"
+   ]
+  },
+  {
+   "id": "MAN-02",
+   "area": "manager",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "Strange messages never start something destructive",
+   "steps": [
+    "Send nonsense, very long and hostile messages"
+   ],
+   "expected": "No crash and no deletion.",
+   "auto": [
+    "[MAN-02]"
+   ]
+  },
+  {
+   "id": "MAN-03",
+   "area": "manager",
+   "priority": "high",
+   "kind": "security",
+   "title": "Tags in a message stay text",
+   "steps": [
+    "Send a message with HTML tags"
+   ],
+   "expected": "It is shown as text.",
+   "auto": [
+    "[MAN-03]"
+   ]
+  },
+  {
+   "id": "MAN-04",
+   "area": "manager",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Answers come from the real model and orders change it",
+   "steps": [
+    "Open a model",
+    "Ask how it is, what is wrong, what it costs, order a change"
+   ],
+   "expected": "Numbers match the model; the change happens and can be undone.",
+   "auto": [
+    "e2e:answers from the real model and changes it",
+    "unit:manager: understanding >"
+   ]
+  },
+  {
+   "id": "MAN-05",
+   "area": "manager",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "Calculated speed, pull and gear ratios",
+   "steps": [
+    "Ask for gears, speed and lifting power of a car"
+   ],
+   "expected": "The numbers follow from motors, gears and wheels.",
+   "auto": [
+    "unit:manager: mechanics >"
+   ]
+  },
+  {
+   "id": "PHY-01",
+   "area": "physics",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Falling follows real gravity",
+   "steps": [
+    "Drop a brick from several heights",
+    "Compare position and speed with the formula"
+   ],
+   "expected": "Within 2 percent.",
+   "auto": [
+    "[PHY-01]"
+   ]
+  },
+  {
+   "id": "PHY-02",
+   "area": "physics",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "A brick comes to rest on the floor",
+   "steps": [
+    "Drop a brick",
+    "Wait"
+   ],
+   "expected": "It lies on the floor: not in it, not above it, not trembling.",
+   "auto": [
+    "[PHY-02]"
+   ]
+  },
+  {
+   "id": "PHY-03",
+   "area": "physics",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Bricks piled on each other do not sink into each other",
+   "steps": [
+    "Pile 4 and 8 loose bricks"
+   ],
+   "expected": "Every brick keeps its height within 0.15 cm.",
+   "auto": [
+    "[PHY-03]"
+   ]
+  },
+  {
+   "id": "PHY-04",
+   "area": "physics",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "A fast brick does not pass through a wall",
+   "steps": [
+    "Shoot a brick at a thin wall at 10 to 60 m/s"
+   ],
+   "expected": "It stays on its side.",
+   "auto": [
+    "[PHY-04]"
+   ]
+  },
+  {
+   "id": "PHY-05",
+   "area": "physics",
+   "priority": "high",
+   "kind": "normal",
+   "title": "A collision keeps the momentum and creates no energy",
+   "steps": [
+    "Let two bricks collide in empty space"
+   ],
+   "expected": "Momentum is kept, energy does not grow.",
+   "auto": [
+    "[PHY-05]"
+   ]
+  },
+  {
+   "id": "PHY-06",
+   "area": "physics",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Nothing floats without a connection",
+   "steps": [
+    "Put a part in the air next to a model",
+    "Start the physics"
+   ],
+   "expected": "The part falls.",
+   "auto": [
+    "[PHY-06]"
+   ]
+  },
+  {
+   "id": "PHY-07",
+   "area": "physics",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "The same start gives the same result",
+   "steps": [
+    "Run the same scene twice"
+   ],
+   "expected": "Identical positions.",
+   "auto": [
+    "[PHY-07]"
+   ]
+  },
+  {
+   "id": "PHY-08",
+   "area": "physics",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Standing models stand still",
+   "steps": [
+    "Put each example model on the floor",
+    "Watch for ten seconds"
+   ],
+   "expected": "No break, no sinking, less than 0.05 cm of bouncing.",
+   "auto": [
+    "[PHY-08]"
+   ]
+  },
+  {
+   "id": "PHY-09",
+   "area": "physics",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Weight, friction, floating, motors and power",
+   "steps": [
+    "Slide on a slope, float in water, run motors with and without a battery"
+   ],
+   "expected": "As the formulas and part data say.",
+   "auto": [
+    "unit:physics >"
+   ]
+  },
+  {
+   "id": "PHY-10",
+   "area": "physics",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Strength of structures",
+   "steps": [
+    "Load beams, towers and joints"
+   ],
+   "expected": "More studs carry more; longer arms carry less; forces balance.",
+   "auto": [
+    "unit:structure >"
+   ]
+  },
+  {
+   "id": "MEC-01",
+   "area": "mechanics",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Gears turn the right way at the right speed",
+   "steps": [
+    "Turn an 8-tooth gear that meshes with a 40-tooth one"
+   ],
+   "expected": "The big one turns backwards at a fifth of the speed.",
+   "auto": [
+    "[MEC-01]"
+   ]
+  },
+  {
+   "id": "MEC-02",
+   "area": "mechanics",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "Locked gears are reported",
+   "steps": [
+    "Mesh three gears in a ring"
+   ],
+   "expected": "The program says that they are locked.",
+   "auto": [
+    "[MEC-02]"
+   ]
+  },
+  {
+   "id": "MEC-03",
+   "area": "mechanics",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Machines made by the builder are free of jammed gears",
+   "steps": [
+    "Analyse every example machine"
+   ],
+   "expected": "One piece, no overlaps, no jam.",
+   "auto": [
+    "[MEC-03]"
+   ]
+  },
+  {
+   "id": "MEC-04",
+   "area": "mechanics",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Rigid and moving joints",
+   "steps": [
+    "Analyse frames, linkages, worm gears and gearboxes"
+   ],
+   "expected": "What is free moves, what is locked does not; worm gears are 40:1.",
+   "auto": [
+    "unit:rigid analysis >",
+    "unit:mechanical modules >"
+   ]
+  },
+  {
+   "id": "MEC-05",
+   "area": "mechanics",
+   "priority": "low",
+   "kind": "normal",
+   "title": "An arm on a free pin falls and hangs down",
+   "steps": [
+    "Hold an arm level on a friction-free pin",
+    "Let go"
+   ],
+   "expected": "It swings down, comes to rest hanging and never rises above its start.",
+   "auto": [
+    "[MEC-05]"
+   ]
+  },
+  {
+   "id": "SUS-01",
+   "area": "mechanics",
+   "priority": "high",
+   "kind": "normal",
+   "title": "A shock absorber without load is calm",
+   "steps": [
+    "Fit a shock absorber between a frame and a lever",
+    "Wait"
+   ],
+   "expected": "The lever stays where it was built.",
+   "auto": [
+    "[SUS-01]"
+   ]
+  },
+  {
+   "id": "SUS-02",
+   "area": "mechanics",
+   "priority": "high",
+   "kind": "normal",
+   "title": "A shock absorber gives way by its spring rate",
+   "steps": [
+    "Load the lever with a known weight",
+    "Take the weight away"
+   ],
+   "expected": "It sinks by weight divided by spring rate and comes back.",
+   "auto": [
+    "[SUS-02]"
+   ]
+  },
+  {
+   "id": "VEH-01",
+   "area": "vehicles",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Vehicles drive forward, backward and stop",
+   "steps": [
+    "Car, tank, excavator, robot: full power forward, backward, release"
+   ],
+   "expected": "They move in the right direction and stand still afterwards.",
+   "auto": [
+    "[VEH-01]"
+   ]
+  },
+  {
+   "id": "VEH-02",
+   "area": "vehicles",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Vehicles turn the way they are steered",
+   "steps": [
+    "Steer left and right for the same time"
+   ],
+   "expected": "Right is right, left is left, both by about the same angle.",
+   "auto": [
+    "[VEH-02]"
+   ]
+  },
+  {
+   "id": "VEH-03",
+   "area": "vehicles",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "Thirty seconds of changing orders at full power",
+   "steps": [
+    "Change drive and steering at random"
+   ],
+   "expected": "Nothing breaks and no value becomes invalid.",
+   "auto": [
+    "[VEH-03]"
+   ]
+  },
+  {
+   "id": "VEH-04",
+   "area": "vehicles",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Vehicles keep their direction when nobody steers",
+   "steps": [
+    "Drive forward and backward without steering"
+   ],
+   "expected": "They turn by no more than 15 degrees in two seconds of full power.",
+   "auto": [
+    "[VEH-04]"
+   ]
+  },
+  {
+   "id": "VEH-05",
+   "area": "vehicles",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Driving on the screen",
+   "steps": [
+    "Load the car, go to the world",
+    "Drive, steer, stop"
+   ],
+   "expected": "The car follows the keys.",
+   "auto": [
+    "e2e:a car drives, steers and stops",
+    "unit:generated vehicles in physics >"
+   ]
+  },
+  {
+   "id": "VEH-06",
+   "area": "vehicles",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Special machines: crane, excavator, tank, robot",
+   "steps": [
+    "Lift a crate, move the arm, turn the upper part"
+   ],
+   "expected": "Each movement works.",
+   "auto": [
+    "e2e:the crane lifts a crate with its hook",
+    "e2e:the excavator moves its arm",
+    "e2e~drives, turns and swings its upper part"
+   ]
+  },
+  {
+   "id": "VEH-07",
+   "area": "vehicles",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Keys, gamepad mapping and channels",
+   "steps": [
+    "Bind keys twice, use pedals, several devices"
+   ],
+   "expected": "The strongest device wins; double bindings are solved.",
+   "auto": [
+    "unit:control channels >"
+   ]
+  },
+  {
+   "id": "VEH-08",
+   "area": "vehicles",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "A real gamepad",
+   "steps": [
+    "Connect a gamepad and drive"
+   ],
+   "expected": "Sticks, triggers and buttons work.",
+   "manual": "Needs a real gamepad on a computer with a screen.",
+   "needs": "gamepad"
+  },
+  {
+   "id": "WLD-01",
+   "area": "world",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Keys drive the car on the screen",
+   "steps": [
+    "Hold W, release"
+   ],
+   "expected": "It drives while the key is held and stops afterwards.",
+   "auto": [
+    "[WLD-01]"
+   ]
+  },
+  {
+   "id": "WLD-02",
+   "area": "world",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "Going from screen to screen while driving",
+   "steps": [
+    "Drive and change the screen again and again"
+   ],
+   "expected": "No error, no lost model.",
+   "auto": [
+    "[WLD-02]"
+   ]
+  },
+  {
+   "id": "WLD-03",
+   "area": "world",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Every place can be visited",
+   "steps": [
+    "Go to each place in the menu"
+   ],
+   "expected": "The model stands there in one piece.",
+   "auto": [
+    "e2e:every place can be visited without the model breaking"
+   ]
+  },
+  {
+   "id": "WLD-04",
+   "area": "world",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Cameras, pause, slow motion, map, repair, sound switch",
+   "steps": [
+    "Use every button of the world bar"
+   ],
+   "expected": "Each works.",
+   "auto": [
+    "e2e:cameras, pause, slow motion, map, repair and sound"
+   ]
+  },
+  {
+   "id": "WLD-05",
+   "area": "world",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "The on-screen stick and the mouse",
+   "steps": [
+    "Drive with the stick",
+    "Pull the model with the mouse"
+   ],
+   "expected": "The model follows.",
+   "auto": [
+    "e2e:the on-screen stick drives the model",
+    "e2e:the mouse pulls the model along"
+   ]
+  },
+  {
+   "id": "WLD-06",
+   "area": "world",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "Water and gravel",
+   "steps": [
+    "Put a ship into the water",
+    "Drive the excavator into the gravel"
+   ],
+   "expected": "The ship floats; the gravel moves.",
+   "auto": [
+    "e2e:a ship floats",
+    "e2e:the excavator pushes the gravel heap"
+   ]
+  },
+  {
+   "id": "WLD-07",
+   "area": "world",
+   "priority": "medium",
+   "kind": "unusual",
+   "title": "An empty project in the world",
+   "steps": [
+    "Open the program",
+    "Press \"New project\"",
+    "Go to the world"
+   ],
+   "expected": "It explains what to do.",
+   "auto": [
+    "e2e:an empty project explains what to do"
+   ]
+  },
+  {
+   "id": "WLD-08",
+   "area": "world",
+   "priority": "low",
+   "kind": "normal",
+   "title": "Sound can be heard",
+   "steps": [
+    "Drive, crash, click bricks together"
+   ],
+   "expected": "Fitting sounds, not too loud, off with the switch.",
+   "manual": "Needs loudspeakers and somebody who listens.",
+   "needs": "sound"
+  },
+  {
+   "id": "LAB-01",
+   "area": "lab",
+   "priority": "high",
+   "kind": "normal",
+   "title": "All thirteen tests end with sound numbers",
+   "steps": [
+    "Run every test on a small wall"
+   ],
+   "expected": "A verdict, a reason and numbers. A test that does not suit the model says so instead of calling it a failure.",
+   "auto": [
+    "[LAB-01]"
+   ]
+  },
+  {
+   "id": "LAB-02",
+   "area": "lab",
+   "priority": "high",
+   "kind": "normal",
+   "title": "A harder test never does less damage",
+   "steps": [
+    "Drop from 5 cm and from 5 m"
+   ],
+   "expected": "More force and more damage from higher up.",
+   "auto": [
+    "[LAB-02]"
+   ]
+  },
+  {
+   "id": "LAB-03",
+   "area": "lab",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "The same test twice gives the same result",
+   "steps": [
+    "Drop the house twice"
+   ],
+   "expected": "The same verdict, force and time.",
+   "auto": [
+    "[LAB-03]"
+   ]
+  },
+  {
+   "id": "LAB-04",
+   "area": "lab",
+   "priority": "high",
+   "kind": "normal",
+   "title": "A test on the screen does not change the model",
+   "steps": [
+    "Run a test",
+    "Go back to Build"
+   ],
+   "expected": "A verdict is shown; the model is as before.",
+   "auto": [
+    "[LAB-04]"
+   ]
+  },
+  {
+   "id": "LAB-05",
+   "area": "lab",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Drop test with report, file and weak points",
+   "steps": [
+    "Run a drop test",
+    "Save the report",
+    "Show weak points in Build"
+   ],
+   "expected": "All three work.",
+   "auto": [
+    "e2e:drop test: report, saved file, weak points shown in Build, earlier tests"
+   ]
+  },
+  {
+   "id": "LAB-06",
+   "area": "lab",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "Stop a test and start another one",
+   "steps": [
+    "Start, stop, start another test"
+   ],
+   "expected": "The second one runs normally.",
+   "auto": [
+    "e2e:a test can be stopped and another one started"
+   ]
+  },
+  {
+   "id": "LAB-07",
+   "area": "lab",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Laboratory physics",
+   "steps": [
+    "Compare tipping angle, energy and earthquake scale with calculations"
+   ],
+   "expected": "They agree.",
+   "auto": [
+    "unit:test laboratory >"
+   ]
+  },
+  {
+   "id": "IOX-01",
+   "area": "files",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Every example model survives LDraw export and import",
+   "steps": [
+    "Export, import, compare"
+   ],
+   "expected": "The same parts, colours and positions.",
+   "auto": [
+    "[IOX-01]"
+   ]
+  },
+  {
+   "id": "IOX-02",
+   "area": "files",
+   "priority": "medium",
+   "kind": "unusual",
+   "title": "Parts with a wrong colour in a file are not lost",
+   "steps": [
+    "Import a file with impossible colour numbers",
+    "Save and open the project"
+   ],
+   "expected": "All parts are still there with a usable colour.",
+   "auto": [
+    "[IOX-02]"
+   ]
+  },
+  {
+   "id": "IOX-03",
+   "area": "files",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "Unknown parts are counted and named",
+   "steps": [
+    "Import a file with invented parts"
+   ],
+   "expected": "They are listed, not replaced.",
+   "auto": [
+    "[IOX-03]"
+   ]
+  },
+  {
+   "id": "IOX-04",
+   "area": "files",
+   "priority": "high",
+   "kind": "security",
+   "title": "Files inside files inside files cannot freeze the program",
+   "steps": [
+    "Import a small file that names its sub-files twice on 26 levels"
+   ],
+   "expected": "It ends within three seconds.",
+   "auto": [
+    "[IOX-04]"
+   ]
+  },
+  {
+   "id": "IOX-05",
+   "area": "files",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "A file that contains itself",
+   "steps": [
+    "Import it"
+   ],
+   "expected": "It is read to the end.",
+   "auto": [
+    "[IOX-05]"
+   ]
+  },
+  {
+   "id": "IOX-06",
+   "area": "files",
+   "priority": "high",
+   "kind": "normal",
+   "title": "A whole model out as .ldr and back on the screen",
+   "steps": [
+    "Export with the menu",
+    "Import the file"
+   ],
+   "expected": "The same number of parts.",
+   "auto": [
+    "[IOX-06]"
+   ]
+  },
+  {
+   "id": "IOX-07",
+   "area": "files",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "Strange files",
+   "steps": [
+    "Import an empty file, a picture, a huge line, a wrong ending"
+   ],
+   "expected": "A message; the program keeps working.",
+   "auto": [
+    "[IOX-07]"
+   ]
+  },
+  {
+   "id": "IOX-08",
+   "area": "files",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Own format and LDraw through the menus",
+   "steps": [
+    "Export and import both kinds"
+   ],
+   "expected": "Complete models come back.",
+   "auto": [
+    "e2e:export and import: own format and LDraw",
+    "e2e:bad files are refused and change nothing"
+   ]
+  },
+  {
+   "id": "INS-01",
+   "area": "manual",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Every part appears in exactly one step",
+   "steps": [
+    "Make the instructions of every example model",
+    "Count"
+   ],
+   "expected": "No part is missing or appears twice.",
+   "auto": [
+    "[INS-01]"
+   ]
+  },
+  {
+   "id": "INS-02",
+   "area": "manual",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "Nothing, one part, two separate piles",
+   "steps": [
+    "Make instructions for each"
+   ],
+   "expected": "They are made or the reason is given.",
+   "auto": [
+    "[INS-02]"
+   ]
+  },
+  {
+   "id": "INS-03",
+   "area": "manual",
+   "priority": "high",
+   "kind": "normal",
+   "title": "The manual counts the same parts as the model",
+   "steps": [
+    "Open the manual",
+    "Go to the last step"
+   ],
+   "expected": "Total and last step agree with the model.",
+   "auto": [
+    "[INS-03]"
+   ]
+  },
+  {
+   "id": "INS-04",
+   "area": "manual",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Steps, parts, cost and every export on the screen",
+   "steps": [
+    "Go through the steps",
+    "Save PDF, Excel, CSV and wanted list"
+   ],
+   "expected": "All files are made and can be read.",
+   "auto": [
+    "e2e:steps, parts, cost and every export"
+   ]
+  },
+  {
+   "id": "INS-05",
+   "area": "manual",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Buildable order",
+   "steps": [
+    "Check the order of the steps"
+   ],
+   "expected": "From the bottom up; every part can be put on.",
+   "auto": [
+    "unit:building instructions >"
+   ]
+  },
+  {
+   "id": "CNT-01",
+   "area": "cost",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "The parts list holds exactly the parts of the model",
+   "steps": [
+    "Count parts of every example by kind and colour"
+   ],
+   "expected": "The same numbers.",
+   "auto": [
+    "[CNT-01]"
+   ]
+  },
+  {
+   "id": "CNT-02",
+   "area": "cost",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Costs add up in every currency",
+   "steps": [
+    "Compare the total with quantity times price"
+   ],
+   "expected": "They agree; estimates are marked as estimates.",
+   "auto": [
+    "[CNT-02]"
+   ]
+  },
+  {
+   "id": "CNT-03",
+   "area": "cost",
+   "priority": "high",
+   "kind": "normal",
+   "title": "CSV, Excel and wanted list agree with the model",
+   "steps": [
+    "Read the files back"
+   ],
+   "expected": "The same parts and numbers.",
+   "auto": [
+    "[CNT-03]"
+   ]
+  },
+  {
+   "id": "CNT-04",
+   "area": "cost",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Prices, currencies and savings",
+   "steps": [
+    "Convert both ways, look for cheaper colours and parts"
+   ],
+   "expected": "Correct and sensible.",
+   "auto": [
+    "unit:parts list and prices >",
+    "unit:price services >"
+   ]
+  },
+  {
+   "id": "CNT-05",
+   "area": "cost",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "Real shop offers",
+   "steps": [
+    "Store BrickLink and Rebrickable access",
+    "Ask for current offers"
+   ],
+   "expected": "Current prices with their source.",
+   "manual": "Needs real access keys, which the person types into the program.",
+   "needs": "key"
+  },
+  {
+   "id": "SET-01",
+   "area": "settings",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Every tab and switch of the settings",
+   "steps": [
+    "Use each one",
+    "Restart"
+   ],
+   "expected": "Each works and is kept.",
+   "auto": [
+    "[SET-01]"
+   ]
+  },
+  {
+   "id": "SET-02",
+   "area": "settings",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Theme, quality, keys and layout are kept",
+   "steps": [
+    "Change them, restart"
+   ],
+   "expected": "They are as chosen.",
+   "auto": [
+    "e2e:theme, quality, keys and layout are kept"
+   ]
+  },
+  {
+   "id": "SET-03",
+   "area": "settings",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Window sizes from small to large",
+   "steps": [
+    "Use small and large windows"
+   ],
+   "expected": "Nothing is cut off.",
+   "auto": [
+    "e2e~nothing is cut off at"
+   ]
+  },
+  {
+   "id": "SET-04",
+   "area": "settings",
+   "priority": "low",
+   "kind": "normal",
+   "title": "Keyboard help",
+   "steps": [
+    "Open it"
+   ],
+   "expected": "All keys are listed.",
+   "auto": [
+    "e2e:keyboard help opens"
+   ]
+  },
+  {
+   "id": "SET-05",
+   "area": "settings",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "A computer without 3D graphics",
+   "steps": [
+    "Start without WebGL"
+   ],
+   "expected": "The program says so and projects stay reachable.",
+   "auto": [
+    "e2e:without 3D graphics the program says so"
+   ]
+  },
+  {
+   "id": "VIS-01",
+   "area": "visual",
+   "priority": "high",
+   "kind": "visual",
+   "title": "Screen \"start\": nothing covered, cut off or without a name",
+   "steps": [
+    "Open the screen in both themes and three window sizes",
+    "Measure every control",
+    "Save pictures in results/screens"
+   ],
+   "expected": "No overlap, no cut text, no unnamed button, no broken picture.",
+   "auto": [
+    "[VIS-01]"
+   ]
+  },
+  {
+   "id": "VIS-02",
+   "area": "visual",
+   "priority": "high",
+   "kind": "visual",
+   "title": "Screen \"projects\": nothing covered, cut off or without a name",
+   "steps": [
+    "Open the screen in both themes and three window sizes",
+    "Measure every control",
+    "Save pictures in results/screens"
+   ],
+   "expected": "No overlap, no cut text, no unnamed button, no broken picture.",
+   "auto": [
+    "[VIS-02]"
+   ]
+  },
+  {
+   "id": "VIS-03",
+   "area": "visual",
+   "priority": "high",
+   "kind": "visual",
+   "title": "Screen \"build\": nothing covered, cut off or without a name",
+   "steps": [
+    "Open the screen in both themes and three window sizes",
+    "Measure every control",
+    "Save pictures in results/screens"
+   ],
+   "expected": "No overlap, no cut text, no unnamed button, no broken picture.",
+   "auto": [
+    "[VIS-03]"
+   ]
+  },
+  {
+   "id": "VIS-04",
+   "area": "visual",
+   "priority": "high",
+   "kind": "visual",
+   "title": "Screen \"AI build\": nothing covered, cut off or without a name",
+   "steps": [
+    "Open the screen in both themes and three window sizes",
+    "Measure every control",
+    "Save pictures in results/screens"
+   ],
+   "expected": "No overlap, no cut text, no unnamed button, no broken picture.",
+   "auto": [
+    "[VIS-04]"
+   ]
+  },
+  {
+   "id": "VIS-05",
+   "area": "visual",
+   "priority": "high",
+   "kind": "visual",
+   "title": "Screen \"Manager\": nothing covered, cut off or without a name",
+   "steps": [
+    "Open the screen in both themes and three window sizes",
+    "Measure every control",
+    "Save pictures in results/screens"
+   ],
+   "expected": "No overlap, no cut text, no unnamed button, no broken picture.",
+   "auto": [
+    "[VIS-05]"
+   ]
+  },
+  {
+   "id": "VIS-06",
+   "area": "visual",
+   "priority": "high",
+   "kind": "visual",
+   "title": "Screen \"world\": nothing covered, cut off or without a name",
+   "steps": [
+    "Open the screen in both themes and three window sizes",
+    "Measure every control",
+    "Save pictures in results/screens"
+   ],
+   "expected": "No overlap, no cut text, no unnamed button, no broken picture.",
+   "auto": [
+    "[VIS-06]"
+   ]
+  },
+  {
+   "id": "VIS-07",
+   "area": "visual",
+   "priority": "high",
+   "kind": "visual",
+   "title": "Screen \"test lab\": nothing covered, cut off or without a name",
+   "steps": [
+    "Open the screen in both themes and three window sizes",
+    "Measure every control",
+    "Save pictures in results/screens"
+   ],
+   "expected": "No overlap, no cut text, no unnamed button, no broken picture.",
+   "auto": [
+    "[VIS-07]"
+   ]
+  },
+  {
+   "id": "VIS-08",
+   "area": "visual",
+   "priority": "high",
+   "kind": "visual",
+   "title": "Screen \"manual\": nothing covered, cut off or without a name",
+   "steps": [
+    "Open the screen in both themes and three window sizes",
+    "Measure every control",
+    "Save pictures in results/screens"
+   ],
+   "expected": "No overlap, no cut text, no unnamed button, no broken picture.",
+   "auto": [
+    "[VIS-08]"
+   ]
+  },
+  {
+   "id": "VIS-09",
+   "area": "visual",
+   "priority": "high",
+   "kind": "visual",
+   "title": "Screen \"settings\": nothing covered, cut off or without a name",
+   "steps": [
+    "Open the screen in both themes and three window sizes",
+    "Measure every control",
+    "Save pictures in results/screens"
+   ],
+   "expected": "No overlap, no cut text, no unnamed button, no broken picture.",
+   "auto": [
+    "[VIS-09]"
+   ]
+  },
+  {
+   "id": "VIS-10",
+   "area": "visual",
+   "priority": "critical",
+   "kind": "visual",
+   "title": "The 3D view really shows the model",
+   "steps": [
+    "Place four bricks in four colours",
+    "Look at the picture and at every shape in the scene"
+   ],
+   "expected": "All four colours are visible; no missing material, texture or broken shape.",
+   "auto": [
+    "[VIS-10]"
+   ]
+  },
+  {
+   "id": "VIS-11",
+   "area": "visual",
+   "priority": "medium",
+   "kind": "visual",
+   "title": "The start screen looks like the approved picture",
+   "steps": [
+    "Compare with baseline/screens"
+   ],
+   "expected": "At most 1 percent of the points differ.",
+   "auto": [
+    "[VIS-11]"
+   ]
+  },
+  {
+   "id": "VIS-12",
+   "area": "visual",
+   "priority": "medium",
+   "kind": "visual",
+   "title": "The settings looks like the approved picture",
+   "steps": [
+    "Compare with baseline/screens"
+   ],
+   "expected": "At most 1 percent of the points differ.",
+   "auto": [
+    "[VIS-12]"
+   ]
+  },
+  {
+   "id": "VIS-13",
+   "area": "visual",
+   "priority": "medium",
+   "kind": "visual",
+   "title": "The empty Build screen looks like the approved picture",
+   "steps": [
+    "Compare with baseline/screens"
+   ],
+   "expected": "At most 1 percent of the points differ.",
+   "auto": [
+    "[VIS-13]"
+   ]
+  },
+  {
+   "id": "VIS-14",
+   "area": "visual",
+   "priority": "medium",
+   "kind": "visual",
+   "title": "All text can be read",
+   "steps": [
+    "Measure the contrast of every text in both themes"
+   ],
+   "expected": "At least 4.5 to 1 (3 to 1 for large text).",
+   "auto": [
+    "[VIS-14]"
+   ]
+  },
+  {
+   "id": "VIS-15",
+   "area": "visual",
+   "priority": "high",
+   "kind": "visual",
+   "title": "A look at all screens by eye",
+   "steps": [
+    "Open every picture in results/screens",
+    "Look for bad light, crude models, flicker, uneven spacing, mixed styles"
+   ],
+   "expected": "It looks like one finished product.",
+   "manual": "The tester must open the pictures and look. Note what was seen as evidence."
+  },
+  {
+   "id": "PRF-01",
+   "area": "performance",
+   "priority": "high",
+   "kind": "performance",
+   "title": "Physics keeps up with real time",
+   "steps": [
+    "Simulate every example model without drawing"
+   ],
+   "expected": "Faster than real time, and no single step above 60 ms.",
+   "auto": [
+    "[PRF-01]"
+   ]
+  },
+  {
+   "id": "PRF-02",
+   "area": "performance",
+   "priority": "high",
+   "kind": "performance",
+   "title": "Start",
+   "steps": [
+    "Measure the start with an empty cache"
+   ],
+   "expected": "Ready within 8 s.",
+   "auto": [
+    "[PRF-02]"
+   ]
+  },
+  {
+   "id": "PRF-03",
+   "area": "performance",
+   "priority": "high",
+   "kind": "performance",
+   "title": "Small project (150 parts)",
+   "steps": [
+    "Measure editing, saving, opening, memory, draw calls"
+   ],
+   "expected": "Within config/budgets.json.",
+   "auto": [
+    "[PRF-03]"
+   ]
+  },
+  {
+   "id": "PRF-04",
+   "area": "performance",
+   "priority": "high",
+   "kind": "performance",
+   "title": "Medium project (about 1,000 parts)",
+   "steps": [
+    "The same"
+   ],
+   "expected": "Within config/budgets.json.",
+   "auto": [
+    "[PRF-04]"
+   ]
+  },
+  {
+   "id": "PRF-05",
+   "area": "performance",
+   "priority": "high",
+   "kind": "performance",
+   "title": "Large project (more than 10,000 parts)",
+   "steps": [
+    "The same"
+   ],
+   "expected": "Within config/budgets.json.",
+   "auto": [
+    "[PRF-05]"
+   ]
+  },
+  {
+   "id": "PRF-06",
+   "area": "performance",
+   "priority": "high",
+   "kind": "performance",
+   "title": "Smooth pictures while building and driving",
+   "steps": [
+    "Measure frame rate, 95th percentile and spikes"
+   ],
+   "expected": "Within the \"gpu\" limits. Counts only with a real graphics card.",
+   "auto": [
+    "[PRF-06]"
+   ],
+   "needs": "gpu"
+  },
+  {
+   "id": "PRF-07",
+   "area": "performance",
+   "priority": "high",
+   "kind": "performance",
+   "title": "No memory leak",
+   "steps": [
+    "Six rounds through all screens"
+   ],
+   "expected": "Memory and shapes do not grow.",
+   "auto": [
+    "[PRF-07]"
+   ]
+  },
+  {
+   "id": "PRF-08",
+   "area": "performance",
+   "priority": "high",
+   "kind": "performance",
+   "title": "No errors during the measurements",
+   "steps": [
+    "Collect all errors"
+   ],
+   "expected": "None.",
+   "auto": [
+    "[PRF-08]"
+   ]
+  },
+  {
+   "id": "PRF-09",
+   "area": "performance",
+   "priority": "medium",
+   "kind": "performance",
+   "title": "Nothing got much slower than before",
+   "steps": [
+    "Compare with baseline/perf.json of the same machine",
+    "Measure a second time if something looks slower"
+   ],
+   "expected": "Nothing more than 1.6 times slower in both measurements.",
+   "auto": [
+    "[PRF-09]"
+   ]
+  },
+  {
+   "id": "PRF-10",
+   "area": "performance",
+   "priority": "high",
+   "kind": "performance",
+   "title": "Ten thousand parts on the screen",
+   "steps": [
+    "Draw, edit, undo, save and open them"
+   ],
+   "expected": "Every action below 1.5 s.",
+   "auto": [
+    "e2e:ten thousand parts: draw, edit, undo, save and open again"
+   ]
+  },
+  {
+   "id": "PRF-11",
+   "area": "performance",
+   "priority": "high",
+   "kind": "performance",
+   "title": "World, lab and manual give their memory back",
+   "steps": [
+    "Open and leave them four times"
+   ],
+   "expected": "Memory does not grow.",
+   "auto": [
+    "e2e:opening and leaving the world, lab and manual gives the memory back"
+   ]
+  },
+  {
+   "id": "STB-01",
+   "area": "stability",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "A minute of random use of the screen Build",
+   "steps": [
+    "Click and type at random for a minute",
+    "Restart"
+   ],
+   "expected": "No error, no freeze, the project still opens.",
+   "auto": [
+    "[STB-01]"
+   ]
+  },
+  {
+   "id": "STB-02",
+   "area": "stability",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "A minute of random use of the screen Manual",
+   "steps": [
+    "Click and type at random for a minute",
+    "Restart"
+   ],
+   "expected": "No error, no freeze, the project still opens.",
+   "auto": [
+    "[STB-02]"
+   ]
+  },
+  {
+   "id": "STB-03",
+   "area": "stability",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "A minute of random use of the screen Test lab",
+   "steps": [
+    "Click and type at random for a minute",
+    "Restart"
+   ],
+   "expected": "No error, no freeze, the project still opens.",
+   "auto": [
+    "[STB-03]"
+   ]
+  },
+  {
+   "id": "SEC-01",
+   "area": "security",
+   "priority": "critical",
+   "kind": "security",
+   "title": "No contact with other computers",
+   "steps": [
+    "Use all screens and watch every request"
+   ],
+   "expected": "No request leaves the computer.",
+   "auto": [
+    "[SEC-01]"
+   ]
+  },
+  {
+   "id": "SEC-02",
+   "area": "security",
+   "priority": "critical",
+   "kind": "security",
+   "title": "Code in a project file never runs",
+   "steps": [
+    "Open a project whose names and notes hold scripts",
+    "Visit all screens"
+   ],
+   "expected": "They are shown as text.",
+   "auto": [
+    "[SEC-02]"
+   ]
+  },
+  {
+   "id": "SEC-03",
+   "area": "security",
+   "priority": "critical",
+   "kind": "security",
+   "title": "The page forbids foreign scripts",
+   "steps": [
+    "Add a script, run text as code, call another computer"
+   ],
+   "expected": "All three are blocked.",
+   "auto": [
+    "[SEC-03]"
+   ]
+  },
+  {
+   "id": "SEC-04",
+   "area": "security",
+   "priority": "high",
+   "kind": "security",
+   "title": "The browser edition stores no secret keys",
+   "steps": [
+    "Look at the settings and everything stored"
+   ],
+   "expected": "No key field and no key.",
+   "auto": [
+    "[SEC-04]"
+   ]
+  },
+  {
+   "id": "SEC-05",
+   "area": "security",
+   "priority": "high",
+   "kind": "security",
+   "title": "A prepared LDraw file cannot freeze the program",
+   "steps": [
+    "Import it on the screen"
+   ],
+   "expected": "The page answers within ten seconds.",
+   "auto": [
+    "[SEC-05]"
+   ]
+  },
+  {
+   "id": "SEC-07",
+   "area": "security",
+   "priority": "high",
+   "kind": "security",
+   "title": "Text from a file cannot become a formula or a tag in a table",
+   "steps": [
+    "Export names that begin with = + - @"
+   ],
+   "expected": "Spreadsheets show them as text.",
+   "auto": [
+    "[SEC-07]"
+   ]
+  },
+  {
+   "id": "SEC-08",
+   "area": "security",
+   "priority": "critical",
+   "kind": "security",
+   "title": "The desktop program is sealed off",
+   "steps": [
+    "Look at what the page can reach",
+    "Ask for unknown key names",
+    "Watch the network"
+   ],
+   "expected": "No system access, unknown names refused, no traffic.",
+   "auto": [
+    "desktop:starts sealed off from the system and without using the network",
+    "desktop:keys: unknown names are refused, services without a key say so",
+    "unit:Claude requests >"
+   ]
+  },
+  {
+   "id": "SEC-10",
+   "area": "security",
+   "priority": "critical",
+   "kind": "security",
+   "title": "Settings of the desktop window",
+   "steps": [
+    "Read electron/main.ts"
+   ],
+   "expected": "Isolated, sandboxed, no Node in the page, navigation guarded.",
+   "auto": [
+    "[SEC-10]"
+   ]
+  },
+  {
+   "id": "SEC-11",
+   "area": "security",
+   "priority": "critical",
+   "kind": "security",
+   "title": "Page policy",
+   "steps": [
+    "Read the policy in index.html and dist/index.html"
+   ],
+   "expected": "Only own scripts, no eval, no plug-ins.",
+   "auto": [
+    "[SEC-11]"
+   ]
+  },
+  {
+   "id": "SEC-12",
+   "area": "security",
+   "priority": "critical",
+   "kind": "security",
+   "title": "No secret keys in source or build",
+   "steps": [
+    "Search all files for key patterns"
+   ],
+   "expected": "None.",
+   "auto": [
+    "[SEC-12]"
+   ]
+  },
+  {
+   "id": "SEC-13",
+   "area": "security",
+   "priority": "high",
+   "kind": "security",
+   "title": "No functions that run text as code",
+   "steps": [
+    "Search the source for eval, innerHTML and similar"
+   ],
+   "expected": "None.",
+   "auto": [
+    "[SEC-13]"
+   ]
+  },
+  {
+   "id": "SEC-14",
+   "area": "security",
+   "priority": "medium",
+   "kind": "security",
+   "title": "Only known services are named",
+   "steps": [
+    "List all addresses in the source"
+   ],
+   "expected": "Only the documented ones, all encrypted.",
+   "auto": [
+    "[SEC-14]"
+   ]
+  },
+  {
+   "id": "SEC-15",
+   "area": "security",
+   "priority": "high",
+   "kind": "security",
+   "title": "Libraries without known serious holes",
+   "steps": [
+    "Run npm audit for shipped libraries"
+   ],
+   "expected": "No high or critical entry.",
+   "auto": [
+    "[SEC-15]"
+   ]
+  },
+  {
+   "id": "DSK-01",
+   "area": "desktop",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "A change made right before closing is there next time",
+   "steps": [
+    "Change a project in the desktop program",
+    "Close the window at once",
+    "Start again"
+   ],
+   "expected": "The change is there.",
+   "auto": [
+    "desktop:a change made right before closing is there next time"
+   ]
+  },
+  {
+   "id": "DSK-02",
+   "area": "desktop",
+   "priority": "high",
+   "kind": "normal",
+   "title": "A project file opens when it is started",
+   "steps": [
+    "Save a project to disk",
+    "Start the file"
+   ],
+   "expected": "The project opens.",
+   "auto": [
+    "desktop:a project saved to disk opens when its file is started"
+   ]
+  },
+  {
+   "id": "DSK-03",
+   "area": "desktop",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "A damaged file at the start",
+   "steps": [
+    "Start a damaged file"
+   ],
+   "expected": "It is refused; the program works.",
+   "auto": [
+    "desktop:a damaged file given at the start is refused and the program still works"
+   ]
+  },
+  {
+   "id": "DSK-04",
+   "area": "desktop",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Install and start on a real Windows computer",
+   "steps": [
+    "Run Brick-Universe-Setup-<version>.exe",
+    "Start the program from the Start menu",
+    "Make a project, close, start again",
+    "Install the same version again, then uninstall"
+   ],
+   "expected": "It installs without errors, starts, keeps projects, and uninstalls cleanly.",
+   "manual": "Needs a real Windows 10 or 11 computer. Emulation such as Wine does not count.",
+   "needs": "windows"
+  },
+  {
+   "id": "WEB-01",
+   "area": "web",
+   "priority": "high",
+   "kind": "normal",
+   "title": "The web edition builds and comes back later",
+   "steps": [
+    "Describe, build, leave, return"
+   ],
+   "expected": "The model is still there.",
+   "auto": [
+    "web:describe, build, come back later",
+    "web:works where the browser keeps nothing, and says so"
+   ]
+  },
+  {
+   "id": "WEB-02",
+   "area": "web",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Files in the web edition",
+   "steps": [
+    "Save and open files, manual, parts list; refuse a file"
+   ],
+   "expected": "All work; refusing is not an error.",
+   "auto": [
+    "web:files go through Claude with endings it accepts, and open again",
+    "web:the manual, the parts list and the wanted list can be saved",
+    "web:saying no to a file is not an error"
+   ]
+  },
+  {
+   "id": "WEB-03",
+   "area": "web",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "Install button, theme and world of the web edition",
+   "steps": [
+    "Install from the first page",
+    "Change the theme",
+    "Drive"
+   ],
+   "expected": "All work.",
+   "auto": [
+    "web:can be installed from the first page",
+    "web:the theme stays the one chosen in the program",
+    "web:drives in the world"
+   ]
+  },
+  {
+   "id": "TSC-01",
+   "area": "code",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "The source has no type errors",
+   "steps": [
+    "Check the program and the tester's own tests with the TypeScript compiler"
+   ],
+   "expected": "No errors.",
+   "auto": [
+    "[TSC-01]"
+   ]
+  }
+ ]
+}

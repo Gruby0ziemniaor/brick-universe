@@ -1,0 +1,57 @@
+{
+ "id": "BUG-012",
+ "title": "Small grey text has too little contrast",
+ "severity": "Low",
+ "status": "verified",
+ "area": "visual",
+ "cases": [
+  "VIS-14"
+ ],
+ "description": "Secondary text (numbers of parts, dates, hints) has a contrast of 4.4 to 1 in the dark and 3.9 to 1 in the light theme. The usual minimum is 4.5 to 1.",
+ "steps": [
+  "Open the Build screen in the light theme",
+  "Read the part numbers under the pictures"
+ ],
+ "expected": "At least 4.5 to 1 in both themes.",
+ "actual": "[VIS-14] all text can be read: contrast of at least 4.5 to 1 in both themes\nError: expect(received).toEqual(expected) // deep equality\n- Expected  -  1\n+ Received  + 11\n- Array []\n+ Array [\n+   \"dark: hard to read, 4.4:1 where 4.5:1 is needed: rgb(122, 135, 148) on rgb(27, 33, 41), for example <span> \\\"Unsaved\\\" (screen build)\",\n+   \"light: hard to read, 3.9:1 where 4.5:1 is needed: rgb(116, 130, 143) on rgb(255, 255, 255), for example <span> \\\"Unsaved\\\" (screen build)\",\n+   \"light: hard to read, 3.9:1 where 4.5:1 is needed: rgb(116, 130, 143) on rgba(255, 255, 255, 0.9), for example <span> \\\"Drag a part to move it · Shift-drag sele\\\" (screen build)\",\n+   \"dark: hard to read, 4.4:1 where 4.5:1 is needed: rgb(122, 135, 148) on rgb(27, 33, 41), for example <span> \\\"Saved\\\" (screen manual)\",\n+   \"light: hard to read, 3.9:1 where 4.5:1 is needed: rgb(116, 130, 143) on rgb(255, 255, 255), for example <span> \\\"Saved\\\" (screen manual)\",\n+   \"light: hard to read, 1.9:1 where 4.5:1 is needed: rgb(170, 182, 194) on rgb(242, 245, 248), for example <span> \\\"Build\\\" (screen manual)\",\n+   \"light: hard to read, 3.9:1 where 4.5:1 is needed: rgb(116, 130, 143) on rgba(255, 255, 255, 0.9), for example <span> \\\"3811\\\" (screen manual)\",\n+   \"dark: hard to read, 4.4:1 where 4.",
+ "evidence": [
+  "AI_TESTER/bugs/evidence/BUG-012-test-failed-1.png"
+ ],
+ "suspect": [
+  "src/app/theme.css"
+ ],
+ "recommendation": "Make the colour of muted text a little lighter in the dark and darker in the light theme.",
+ "found": {
+  "time": "2026-12-23T12:27:16.876Z",
+  "version": "1.0.1",
+  "hash": "0ea9e999776acfe4",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T12:27:16.981Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.1",
+   "hash": "0ea9e999776acfe4",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-23T12:27:49.145Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.0.2",
+   "hash": "0f4250fc31b61ffc",
+   "note": "Lighter muted text in the dark theme, darker in the light theme: at least 4.7 to 1 on every background."
+  },
+  {
+   "time": "2026-12-23T12:31:47.492Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "0f4250fc31b61ffc",
+   "note": "Executed again: VIS-14 passed."
+  }
+ ]
+}

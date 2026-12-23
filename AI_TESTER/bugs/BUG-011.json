@@ -1,0 +1,56 @@
+{
+ "id": "BUG-011",
+ "title": "The endurance test calls a building without motors a failure",
+ "severity": "Low",
+ "status": "verified",
+ "area": "lab",
+ "cases": [
+  "LAB-01"
+ ],
+ "description": "For a model without motors the test ends with \"The motors have no power\" and the verdict \"failed\". There are no motors. The field \"needs\" of the test exists, but nothing uses it.",
+ "steps": [
+  "Open the example house in the Test lab",
+  "Choose Endurance and run it"
+ ],
+ "expected": "The program says that the model has no motors and that there is nothing to test.",
+ "actual": "destruction laboratory > [LAB-01] endurance: a small wall gives a complete report with sound numbers\nAssertionError: expected 'failed' to be 'unsure' // Object.is equality",
+ "evidence": [],
+ "suspect": [
+  "src/core/lab/lab.ts:909",
+  "src/app/lab/Lab.tsx"
+ ],
+ "recommendation": "Ask for motors before the start: headline \"No motors to test\", verdict \"unsure\"; and say it at the button.",
+ "found": {
+  "time": "2026-12-23T12:27:16.496Z",
+  "version": "1.0.1",
+  "hash": "0ea9e999776acfe4",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T12:27:16.606Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.0.1",
+   "hash": "0ea9e999776acfe4",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-23T12:27:48.833Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.0.2",
+   "hash": "0f4250fc31b61ffc",
+   "note": "Without motors the test stops at once, says so, and the verdict is unsure."
+  },
+  {
+   "time": "2026-12-23T12:31:47.488Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.0.2",
+   "hash": "0f4250fc31b61ffc",
+   "note": "Executed again: LAB-01 passed."
+  }
+ ]
+}
