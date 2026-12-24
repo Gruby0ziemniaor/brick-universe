@@ -2,7 +2,7 @@
 
 > Written from `cases.json` by `npm run qa -- check`. Change the cases there.
 
-250 cases: 63 critical, 137 high, 46 medium, 4 low. 244 run automatically, 6 are done by hand.
+251 cases: 63 critical, 138 high, 46 medium, 4 low. 245 run automatically, 6 are done by hand.
 
 One case: `npm run qa -- run PHY-03`. One area: `npm run qa -- run physics`. The present result of each case is in [TEST_RESULTS.md](TEST_RESULTS.md).
 
@@ -2733,3 +2733,15 @@ Priority **medium**, normal.
 Expected: Groups are kept, old numbers find the part, joints in pieces work.
 
 Automatic: `unit:model files >`, `unit:other numbers of the same part >`
+
+### TEC-18 The suspension of a set model works
+
+Priority **high**, normal.
+
+1. Open 8880 or 42115
+2. World
+3. Watch the wheels, then the Check panel
+
+Expected: The shock absorbers push the wheels down until they carry the car. The springs are those of the parts list. Wheel hubs turn in their bearings and are driven by their shafts.
+
+Automatic: `unit:shock absorbers that a file has in pieces >`, `unit:wheel hubs turn in their bearings`, `unit:a tile or a small rim on its pin stays there`, `unit:steering links and push rods hold at both ends`, `unit:a link that points a little past its ball`, `unit:the engineering report tries the suspension of a set model`

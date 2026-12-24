@@ -4,6 +4,7 @@ import type { TerrainData } from '../../core/world/terrain.ts';
 import type { Construct, Simulation } from '../../core/sim/simulation.ts';
 import { findConnections, type Connection, type Placed } from '../../core/connect/connect.ts';
 import { carry } from '../../core/connect/carry.ts';
+import { fromFile } from '../../core/project/project.ts';
 import { count } from '../../core/text.ts';
 import { app, say } from '../studio.ts';
 import { checker, strength } from '../core.ts';
@@ -18,8 +19,7 @@ export const getTerrain = () =>
 /** How the open project's parts hold together. In a set opened from a file, what its author joined to nothing rides along. */
 export function joinsOf(ps: Placed[]): Connection[] {
   const cs = findConnections(ps);
-  const how = app.state.project?.set?.how;
-  if (how !== 'model' && how !== 'file') return cs;
+  if (!fromFile(app.state.project)) return cs;
   const k = carry(ps, cs);
   if (k.parts) say(`${count(k.parts, 'part')} joined to nothing in the file, held in place here`);
   return k.conns.length ? [...cs, ...k.conns] : cs;

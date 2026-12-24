@@ -1,6 +1,7 @@
 /** The engineering report of the open model, made in the background on request. */
 import { SECTIONS, VERDICT, verdict, type Engineering } from '../core/analysis/engineer.ts';
 import { note } from '../core/brain/brain.ts';
+import { fromFile } from '../core/project/project.ts';
 import { adviser, Stopped } from './core.ts';
 import { tr } from './i18n/i18n.ts';
 import { saveFile } from './storage.ts';
@@ -41,6 +42,7 @@ export async function runEngineering(): Promise<Engineering | null> {
         bricks: [...model.bricks.values()].map(({ id, part, m }) => ({ id, part, m })),
         technic: model.technic,
         servos: model.controls.filter(c => c.mode === 'servo').map(c => [c.brick, c.speed] as [number, number]),
+        file: fromFile(app.state.project),
       },
       e => me === n && engineering.set({ progress: e.progress, note: e.note }),
     );

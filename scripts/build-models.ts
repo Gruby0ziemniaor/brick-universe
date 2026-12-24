@@ -8,9 +8,11 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { readFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import { importLdr } from '../src/core/model/ldraw-io.ts';
-import { squareUp } from '../src/core/connect/square.ts';
+import { findConnections } from '../src/core/connect/connect.ts';
+import { aimLinks, squareUp } from '../src/core/connect/square.ts';
+import { innerSeats, openShocks } from '../src/core/connect/pieces.ts';
 import { PartsLibrary } from '../src/core/parts/library.ts';
-import { clean } from '../src/core/math.ts';
+import { add, clean, dot, mulS, norm, sub, inv, mul, xd, xf, type V3 } from '../src/core/math.ts';
 import { packModel, type SetModel } from '../src/core/sets/models.ts';
 import { SetList, supply } from '../src/core/sets/sets.ts';
 
@@ -54,13 +56,19 @@ function named<T extends { name: string }>(groups: T[]): T[] {
     return { ...g, name: n > 1 ? `${t} (${n})` : t };
   });
 }
+/** wheel hubs and the bearings they turn in; the bearing lies 30 LDU along the axis of the hub */
+const HUBS = ['92909', '35189'],
+  BEARINGS = ['11949', '11950', '23801'];
 const kin = await sets.kin();
 const models: SetModel[] = [];
 const refused: string[] = [];
 const lacks = new Map<string, number>(),
   short = new Map<string, number>();
+const noSpring = new Map<string, number>();
 let bytes = 0,
-  squared = 0;
+  squared = 0,
+  links = 0,
+  springs = 0;
 for (const f of readdirSync(dir)
   .filter(f => f.endsWith('.mpd'))
   .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))) {
@@ -95,7 +103,61 @@ for (const f of readdirSync(dir)
   const right = squareUp(bricks.map((b, i) => ({ id: i, def: lib.must(b.part), m: b.m })));
   for (const [i, m] of right) bricks[i].m = clean(m);
   squared += right.size;
+  // a wheel that stands up to 2 mm too deep or too far out in its bearing is moved along its axle, with everything on it
+  {
+    const now = bricks.map((b, i) => ({ id: i, def: lib.must(b.part), m: b.m }));
+    const hubs = now.filter(p => HUBS.includes(p.def.id));
+    const conns = hubs.length ? findConnections(now) : [];
+    const next = new Map<number, number[]>();
+    for (const c of conns)
+      for (const [a, b] of [
+        [c.a, c.b],
+        [c.b, c.a],
+      ])
+        (next.get(a) ?? next.set(a, []).get(a)!).push(b);
+    for (const h of hubs) {
+      const own = new Set([h.id]);
+      for (const i of own) if (own.size < 20) for (const j of next.get(i) ?? []) own.add(j);
+      if (own.size >= 20) continue;
+      const seat = xf(h.m, [0, 0, 30]),
+        axis = xd(h.m, [0, 0, 1]);
+      const bearing = now.find(
+        p => BEARINGS.includes(p.def.id) && norm(sub(xf(p.m, [0, 0, 0]), seat)) < 5 && Math.abs(dot(xd(p.m, [0, 0, 1]), axis)) > 0.999,
+      );
+      const by: V3 | undefined = bearing && mulS(axis, dot(sub(xf(bearing.m, [0, 0, 0]), seat), axis));
+      if (!by || own.has(bearing!.id)) continue;
+      for (const i of own) bricks[i].m = clean([...add(bricks[i].m.slice(0, 3) as V3, by), ...bricks[i].m.slice(3)]);
+      squared += own.size;
+    }
+  }
+  const aimed = aimLinks(bricks.map((b, i) => ({ id: i, def: lib.must(b.part), m: b.m })));
+  for (const [i, m] of aimed) bricks[i].m = clean(m);
+  links += aimed.size;
   const lots = await sets.inventory(num);
+  // The files draw the spring of a shock absorber as a mesh of their own, which is not passed on. The library has a spring for each
+  // kind, and the parts list of the set says which kind it was; where a set has two, the colour tells them apart.
+  const now = bricks.map((b, i) => ({ id: i, def: lib.must(b.part), m: b.m }));
+  for (const s of openShocks(now, innerSeats(now))) {
+    if (s.coils.length) continue;
+    const fit = lots.filter(l => !l.spare && lib.wholes[lib.resolve(l.part ?? '')!]?.some(q => q[0] === s.tube.def.id));
+    const same = fit.filter(l => l.color === bricks[s.tube.id].color);
+    const kinds = new Set((same.length ? same : fit).map(l => lib.resolve(l.part!)!));
+    const whole = kinds.size === 1 ? lib.wholes[[...kinds][0]] : undefined;
+    const tube = whole?.find(q => q[0] === s.tube.def.id),
+      coil = whole?.find(q => /Spring/.test(lib.byId.get(q[0])!.name));
+    if (!tube || !coil) {
+      noSpring.set(name, (noSpring.get(name) ?? 0) + 1);
+      continue;
+    }
+    const short = coil[0].replace(/-f1$/, '-f2');
+    const pressed = s.pressed > s.spring.travel / 2 && short !== coil[0] && lib.byId.has(short);
+    const place = [...coil[2]];
+    // pressed half way, it reaches as far into one end as into the other
+    if (!pressed) place[1] -= s.pressed / 2;
+    const m = clean(mul(mul(s.tube.m, inv(tube[2])), place));
+    bricks.push({ part: pressed ? short : coil[0], color: coil[1], m, ...(bricks[s.tube.id].g ? { g: bricks[s.tube.id].g } : {}) });
+    springs++;
+  }
   const c = supply(
     bricks.map((b, i) => ({ ...b, id: i + 1 })),
     lots,
@@ -138,7 +200,8 @@ const head = gzipSync(JSON.stringify({ source: 'LDraw Official Model Repository,
 });
 writeFileSync(new URL('models.bin', OUT), head);
 console.log(
-  `${models.length} models, ${((bytes + head.length) / 1e6).toFixed(1)} MB; ${squared} loose parts put right; refused ${refused.length}`,
+  `${springs} springs from the parts lists, none for ${[...noSpring].map(([k, n]) => `${k} (${n})`).join(', ') || 'any'};`,
+  `${models.length} models, ${((bytes + head.length) / 1e6).toFixed(1)} MB; ${squared} loose parts put right, ${links} steering links turned to their balls; refused ${refused.length}`,
   refused,
 );
 const share = (m: SetModel) => m.used / m.total;

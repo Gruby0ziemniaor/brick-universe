@@ -55,6 +55,7 @@ export interface Project {
   /** what the model has to meet, as its owner said it */ needs?: Need[];
   /** the project this one is a changed version of */ origin?: Origin;
   /** the official set it is about */ set?: SetRef;
+  /** its parts were taken from a file, so what its author joined to nothing rides along in the simulation */ file?: boolean;
   custom?: unknown[];
   /** latest test lab reports, newest first */ lab?: LabEntry[];
 }
@@ -282,3 +283,6 @@ const meta = (p: Project, thumb?: string): ProjectMeta => ({
   thumb,
   job: p.job && (p.job.state === 'running' || p.job.state === 'paused') ? p.job.state : undefined,
 });
+/** was the model drawn by somebody in a file, or made from one that was? */
+export const fromFile = (p: Pick<Project, 'file' | 'set'> | null | undefined): boolean =>
+  !!p && (p.file === true || p.set?.how === 'model' || p.set?.how === 'file');

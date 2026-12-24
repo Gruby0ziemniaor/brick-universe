@@ -47,6 +47,7 @@ export interface Contrast {
 export interface Options {
   technic?: boolean;
   servos?: Map<number, number>;
+  /** taken from a file: loose pieces ride along */ file?: boolean;
   physics?: Physics;
   progress?: (f: number, note: string) => void;
 }
@@ -173,7 +174,7 @@ export async function rebuild(
       engineer(
         s.ps.map(p => ({ id: p.id, part: p.def.id, m: p.m })),
         lib,
-        { technic: o.technic, servos: o.servos, physics: o.physics },
+        { technic: o.technic, servos: o.servos, file: o.file, physics: o.physics },
       ).checks.map(c => [c.id, c]),
     );
   say(0.05, 'Measuring the model as it is');
@@ -364,7 +365,9 @@ export async function rebuild(
         title,
         any
           ? 'For the shock absorbers of this model there is no version with another spring in the list.'
-          : 'The model has no shock absorbers.',
+          : now.ps.some(p => p.def.inner?.spring)
+            ? 'This model has its shock absorbers in single pieces, and the program cannot exchange those.'
+            : 'The model has no shock absorbers.',
       );
     }
     const change = s.filter(b => SHOCK[b.part].hard !== (to === 'harder'));
@@ -547,7 +550,7 @@ function weighed(lib: PartsLibrary, l: Item[], o: Options) {
   const r = engineer(
     s.ps.map(p => ({ id: p.id, part: p.def.id, m: p.m })),
     lib,
-    { technic: o.technic, servos: o.servos, physics: o.physics },
+    { technic: o.technic, servos: o.servos, file: o.file, physics: o.physics },
   );
   return { s, checks: new Map(r.checks.map(c => [c.id, c])), size: dimensions(s) };
 }

@@ -1,0 +1,42 @@
+{
+ "id": "BUG-054",
+ "title": "Steering links, push rods and wishbones of set models hold at one end only",
+ "severity": "High",
+ "status": "open",
+ "area": "snapping",
+ "cases": [
+  "TEC-18"
+ ],
+ "description": "101 of the 175 steering links in the set models held onto one ball and stood 0.4 to 1.4 mm beside the other, because the files are drawn by hand. The wishbone 2738 of 8880 had no socket at all: its record names another file that holds it, and that was not followed. So the four wheels of 8880 were held by nothing, the car stood on parts that ride along, and the engineering report said that the most loaded joint carries 0 % and that the suspension does not move.",
+ "steps": [
+  "Open 8880 or 42000",
+  "Check, Engineering report",
+  "World"
+ ],
+ "expected": "The wheels hang on their wishbones, the report shows real loads.",
+ "actual": "0 % load, a suspension that does not move.",
+ "evidence": [],
+ "suspect": [
+  "scripts/build-joints.ts",
+  "src/core/connect/square.ts",
+  "src/core/connect/connect.ts"
+ ],
+ "recommendation": "Follow the reference in the record; turn a link to its second ball when it has the length.",
+ "found": {
+  "time": "2026-12-24T19:51:19.274Z",
+  "version": "1.3.0",
+  "hash": "414975904fa1a911",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-24T19:51:19.440Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.3.0",
+   "hash": "414975904fa1a911",
+   "note": "Found while the set models of 1.3.0 were tried in the world. Written down after the repair."
+  }
+ ]
+}

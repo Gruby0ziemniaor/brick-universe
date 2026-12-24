@@ -6,7 +6,7 @@
  */
 import type { Connection, Placed } from '../connect/connect.ts';
 import { aabb, add, mulS, norm, sub, xf, type V3 } from '../math.ts';
-import { assemble, partOf, type Mechanism } from '../sim/assemble.ts';
+import { assemble, partOf, shockParts, type Mechanism } from '../sim/assemble.ts';
 import { buildTrains } from '../sim/drivetrain.ts';
 
 export type System =
@@ -247,7 +247,7 @@ export function breakdown(ps: Placed[], cs: Connection[], groups: Map<number, st
   for (const s of m.struts) if (!s.rod) claim(isl(s.island), 'drive', { system: 'drive', name: 'Drive shaft and gears', dir: [0, 1, 0] });
   if (drives) {
     for (const s of m.springs) {
-      claim([s.part], ...suspension(at(by.get(s.part)!)[2]));
+      claim(shockParts(s), ...suspension(at(by.get(s.part)!)[2]));
       for (const i of [s.a, s.b]) if (i !== main.id && m.islands[i].parts.length < 60) claim(isl(i), ...suspension(m.islands[i].com[2]));
     }
     for (const i of knuckles) claim(isl(i), ...suspension(m.islands[i].com[2]));

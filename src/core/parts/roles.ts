@@ -21,6 +21,7 @@ export interface PartRole {
   differential?: true;
   /** a joint that hands on rotation between two shafts at an angle; its centre is the part's origin, its axis z */
   cardan?: true;
+  /** a rod with a ring for a ball at each end */ link?: true;
   motor?: MotorSpec;
   wheel?: 'tyre' | 'rim' | 'complete';
   axle?: number;
@@ -202,6 +203,7 @@ export function roleOf(id: string, name: string): PartRole {
   } else if (HOUSING[id]) r.gear = { teeth: HOUSING[id][0], kind: HOUSING[id][1], cone: CONES[id] };
   if (HOUSING[id]) r.differential = true;
   if (/^Technic Universal Joint .*\(Complete/.test(n)) r.cardan = true;
+  if (/^Technic Steering Link/.test(n)) r.link = true;
   if (/^Tyre/.test(n)) r.wheel = 'tyre';
   else if (/^Wheel (Rim )?\d/.test(n) || /^Wheel.*(Solid Rubber|Technic)/.test(n))
     r.wheel = / with .*Tyre/.test(n) ? 'complete' : /Solid Rubber|Integral/.test(n) ? 'complete' : 'rim';

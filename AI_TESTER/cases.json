@@ -3309,6 +3309,27 @@
    ]
   },
   {
+   "id": "TEC-18",
+   "area": "technic",
+   "priority": "high",
+   "kind": "normal",
+   "title": "The suspension of a set model works",
+   "steps": [
+    "Open 8880 or 42115",
+    "World",
+    "Watch the wheels, then the Check panel"
+   ],
+   "expected": "The shock absorbers push the wheels down until they carry the car. The springs are those of the parts list. Wheel hubs turn in their bearings and are driven by their shafts.",
+   "auto": [
+    "unit:shock absorbers that a file has in pieces >",
+    "unit:wheel hubs turn in their bearings",
+    "unit:a tile or a small rim on its pin stays there",
+    "unit:steering links and push rods hold at both ends",
+    "unit:a link that points a little past its ball",
+    "unit:the engineering report tries the suspension of a set model"
+   ]
+  },
+  {
    "id": "LNG-01",
    "area": "language",
    "priority": "critical",

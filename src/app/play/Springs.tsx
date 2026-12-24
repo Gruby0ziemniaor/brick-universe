@@ -26,7 +26,14 @@ const NAMES: Record<string, string> = {
 /** one gauge for every corner; several shock absorbers at one wheel share their load */
 export function gauges(l: SpringState[], parts: Placed[], front: 1 | -1): Gauge[] {
   if (!l.length) return [];
-  const b = modelBounds(parts);
+  // the corners are those of the machine on the springs; a file can hold a second one beside it
+  const m0 = modelBounds(parts);
+  const mid = (i: 0 | 2) => (Math.min(...l.map(s => s.at[i])) + Math.max(...l.map(s => s.at[i]))) / 2;
+  const wide = (i: 0 | 2) => Math.max(...l.map(s => s.at[i])) - Math.min(...l.map(s => s.at[i]));
+  const b = [...m0];
+  for (const i of [0, 2] as const)
+    // one shock absorber alone, or all on one line: there the middle of the model decides
+    if (wide(i) > 60) [b[i], b[i + 3]] = [mid(i) - (m0[i + 3] - m0[i]) / 2, mid(i) + (m0[i + 3] - m0[i]) / 2];
   const m = new Map<string, Gauge & { n: number }>();
   for (const s of l) {
     const c = cornerOf(s.at, b, front),

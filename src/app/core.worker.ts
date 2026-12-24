@@ -37,10 +37,18 @@ export interface Ops {
   insight: { args: { bricks: Tinted[]; groups: Group[] }; out: Insight };
   improve: { args: { bricks: Tinted[] }; out: Improvements };
   remake: {
-    args: { bricks: Tinted[]; technic: boolean; servos: [number, number][]; changes: Change[]; plan: BuildPlan | null; words: string[] };
+    args: {
+      bricks: Tinted[];
+      technic: boolean;
+      servos: [number, number][];
+      changes: Change[];
+      plan: BuildPlan | null;
+      words: string[];
+      file: boolean;
+    };
     out: Contrast & { items: Tinted[]; steps: Step[]; built: { groups: Group[]; controls: ControlBinding[] } | null };
   };
-  engineer: { args: { bricks: Lite[]; technic: boolean; servos: [number, number][] }; out: Engineering };
+  engineer: { args: { bricks: Lite[]; technic: boolean; servos: [number, number][]; file: boolean }; out: Engineering };
   twins: { args: { part: string }; out: { id: string; name: string; same: boolean }[] };
 }
 let lib: PartsLibrary;
@@ -120,7 +128,7 @@ const run: { [K in keyof Ops]: (a: Ops[K]['args'], send: (e: object) => void) =>
   remake: async (a, send) => {
     const physics = await import('../core/sim/simulation.ts');
     await physics.initPhysics();
-    const was = { technic: a.technic, servos: new Map(a.servos), physics };
+    const was = { technic: a.technic, servos: new Map(a.servos), physics, file: a.file };
     let bricks = a.bricks,
       now = was,
       built = null as Ops['remake']['out']['built'];
@@ -131,7 +139,12 @@ const run: { [K in keyof Ops]: (a: Ops[K]['args'], send: (e: object) => void) =>
       bricks = r.items.map((b, i) => ({ ...b, id: i + 1 }));
       const controls = r.controls.map(({ index, ...c }) => ({ ...c, brick: index + 1 }));
       built = { groups: r.groups, controls };
-      now = { ...was, technic: !!a.plan.technic, servos: new Map(controls.filter(c => c.mode === 'servo').map(c => [c.brick, c.speed])) };
+      now = {
+        ...was,
+        file: false,
+        technic: !!a.plan.technic,
+        servos: new Map(controls.filter(c => c.mode === 'servo').map(c => [c.brick, c.speed])),
+      };
       for (const w of a.words) steps.push({ title: w, done: true, text: '' });
       for (const n of r.notes) steps.push({ title: 'Note', done: false, text: n });
     }
@@ -156,6 +169,7 @@ const run: { [K in keyof Ops]: (a: Ops[K]['args'], send: (e: object) => void) =>
     return engineer(a.bricks, lib, {
       technic: a.technic,
       servos: new Map(a.servos),
+      file: a.file,
       physics,
       progress: (progress, note) => send({ progress, note }),
     });

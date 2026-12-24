@@ -140,5 +140,47 @@ export function innerPieces(
       out.set(part, { kind, at: xf(back, [0, 0, 0]), axis: z, range: move, of: [id] });
     }
   }
+  for (const [part, x] of out) {
+    const l = x.of.flatMap(id => role(id)?.spring ?? []).sort((a, b) => a.k - b.k);
+    if (!l.length) continue;
+    x.spring = l[(l.length - 1) >> 1];
+    if (/Spring/.test(name(part)) && !/Piston/.test(name(part))) x.coil = true;
+  }
+  // a spring that the library has pressed together as well goes to the same place
+  for (const [part, x] of [...out]) {
+    const short = part.replace(/-f1$/, '-f2');
+    if (x.coil && short !== part && !out.has(short) && /Compressed/.test(name(short))) out.set(short, x);
+  }
   return out;
+}
+/** a shock absorber whose pieces lie one by one */
+export interface OpenShock {
+  tube: Placed;
+  rod: Placed;
+  coils: Placed[];
+  spring: NonNullable<InnerPiece['spring']>;
+  /** how far the file draws it pressed in, LDU */ pressed: number;
+}
+/** the shock absorbers in pieces that are still together */
+export function openShocks(parts: Placed[], conns: Connection[]): OpenShock[] {
+  const own = new Map(parts.filter(p => p.def.inner?.spring).map(p => [p.id, p]));
+  if (!own.size) return [];
+  const found = new Map<number, { rod?: Placed; coils: Placed[] }>();
+  for (const c of conns) {
+    if (c.ca !== -1 || c.cb !== -1 || c.kind !== 'other') continue;
+    const r = own.get(c.a),
+      t = own.get(c.b);
+    if (!r || !t || t.def.inner!.kind !== 'tube' || r.def.inner!.kind !== 'rod') continue;
+    const x = found.get(t.id) ?? found.set(t.id, { coils: [] }).get(t.id)!;
+    if (r.def.inner!.coil) x.coils.push(r);
+    else x.rod ??= r;
+  }
+  return [...found].flatMap(([id, { rod, coils }]) => {
+    if (!rod) return [];
+    const tube = own.get(id)!;
+    const at = (p: Placed) => xf(p.m, p.def.inner!.at);
+    const spring = (coils[0] ?? tube).def.inner!.spring!;
+    const pressed = -dot(sub(at(rod), at(tube)), unit(xd(tube.m, tube.def.inner!.axis)));
+    return [{ tube, rod, coils, spring, pressed: Math.min(Math.max(pressed, 0), spring.travel) }];
+  });
 }

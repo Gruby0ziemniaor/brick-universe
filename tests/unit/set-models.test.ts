@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { beforeAll, describe, expect, test } from 'vitest';
+import { engineer } from '../../src/core/analysis/engineer.ts';
 import { analyse } from '../../src/core/analysis/report.ts';
 import { findClashes, pairCounts } from '../../src/core/analysis/collide.ts';
 import { findConnections, type Placed } from '../../src/core/connect/connect.ts';
@@ -9,6 +10,8 @@ import type { PartsLibrary } from '../../src/core/parts/library.ts';
 import { Kin, SetList, supply } from '../../src/core/sets/sets.ts';
 import { ModelList, packModel, unpackModel, type SetModel } from '../../src/core/sets/models.ts';
 import { carry } from '../../src/core/connect/carry.ts';
+import { aimLinks } from '../../src/core/connect/square.ts';
+import * as physics from '../../src/core/sim/simulation.ts';
 import { aabb } from '../../src/core/math.ts';
 import { assemble } from '../../src/core/sim/assemble.ts';
 import { initPhysics, ROUGH_FROM, Simulation, SURFACES } from '../../src/core/sim/simulation.ts';
@@ -254,3 +257,150 @@ describe('a digital model in the world', () => {
     expect(big.x + 14 < hall.x0 || big.x - 14 > hall.x1 || big.z - 72 * 1.84 > hall.z1).toBe(true);
   });
 });
+describe('shock absorbers that a file has in pieces', () => {
+  const stand = async (num: string, seconds: number) => {
+    await initPhysics();
+    const { ps } = await placed(num);
+    const cs = findConnections(ps);
+    const s = new Simulation();
+    s.addFloor(SURFACES.asphalt);
+    const low = Math.max(...ps.map(p => aabb(p.m, p.def.bd)[4])) * 0.04;
+    const c = s.addConstruct(ps, [...cs, ...carry(ps, cs).conns], [0, low + 0.05, 0], { breakable: true });
+    const built = s.springs(c);
+    for (let i = 0; i < seconds * 240; i++) s.step();
+    return { ps, s, c, built };
+  };
+  test('those of 8880 are drawn pressed in; they push the wheels down until they carry the car', async () => {
+    const { ps, s, c, built } = await stand('8880-1', 1);
+    expect(built).toHaveLength(8);
+    for (const q of built) expect(q).toBeCloseTo(0.88, 1);
+    for (const q of s.springs(c)) {
+      expect(q).toBeGreaterThan(0.25);
+      expect(q).toBeLessThan(0.7);
+    }
+    // the springs carry the car, and not its floor: 1.44 kg on levers that halve the way
+    expect(s.springStates(c).reduce((n, q) => n + q.force, 0)).toBeGreaterThan(14);
+    expect(c.broken).toHaveLength(0);
+    // piston and spring are still drawn, between the two ends
+    const x = c.mech.springs[0];
+    expect(x.more).toHaveLength(2);
+    for (const { id } of x.more!)
+      expect(
+        s.pose(
+          c,
+          ps.find(p => p.id === id)!,
+        ),
+      ).toBeTruthy();
+  }, 90_000);
+  test('the parts list says which spring it was: hard ones in 42115, which weighs 2.7 kg, soft ones in 8880', async () => {
+    const { ps, s, c } = await stand('42115-1', 1);
+    expect(
+      uses(
+        ps.map(p => ({ part: p.def.id })),
+        '22977',
+      ),
+    ).toBe(8);
+    const at = s.springs(c);
+    expect(at).toHaveLength(8);
+    for (const q of at) {
+      expect(q).toBeGreaterThan(0.3);
+      expect(q).toBeLessThan(0.8);
+    }
+    // together they push as hard as the car is heavy, and more, because they stand at a slant
+    expect(s.springStates(c).reduce((n, q) => n + q.force, 0)).toBeGreaterThan(20);
+    const { ps: old } = await placed('8880-1');
+    expect(
+      uses(
+        old.map(p => ({ part: p.def.id })),
+        'u9409-f2',
+      ),
+    ).toBe(8);
+  }, 120_000);
+  test('one that has lost its hold at one end is a stiff rod again, and no part of it is lost', async () => {
+    const { ps } = await placed('8880-1');
+    const cs = findConnections(ps);
+    const whole = assemble(ps, cs);
+    const x = whole.springs[0];
+    const rod = x.more![0].id;
+    const cut = assemble(
+      ps,
+      cs.filter(c => !((c.a === rod || c.b === rod) && c.ca !== -1)),
+    );
+    expect(cut.springs).toHaveLength(whole.springs.length - 1);
+    for (const id of [x.part, ...x.more!.map(q => q.id)]) expect(cut.islandOf.has(id)).toBe(true);
+  });
+});
+
+test('wheel hubs turn in their bearings and take the drive shaft: 42083, 42115, 42110', async () => {
+  for (const num of ['42083-1', '42115-1', '42110-1']) {
+    const { ps } = await placed(num);
+    const cs = findConnections(ps);
+    const by = new Map(ps.map(p => [p.id, p.def.id]));
+    const hubs = ps.filter(p => ['92909', '35189'].includes(p.def.id));
+    expect(hubs.length).toBeGreaterThan(1);
+    const joined = (h: Placed, to: string[]) =>
+      cs.filter(c => (c.a === h.id && to.includes(by.get(c.b)!)) || (c.b === h.id && to.includes(by.get(c.a)!)));
+    let turning = 0,
+      driven = 0;
+    for (const h of hubs) {
+      if (joined(h, ['11949', '11950', '23801']).some(c => c.dof === 'hinge')) turning++;
+      if (joined(h, ['32494']).some(c => c.kind === 'cv')) driven++;
+    }
+    expect(turning / hubs.length, num).toBeGreaterThan(0.6);
+    expect(driven, num).toBeGreaterThan(0);
+  }
+});
+
+test('a tile or a small rim on its pin stays there; a wheel on the ground is free', async () => {
+  const { ps } = await placed('42029-1');
+  const m = assemble(ps, findConnections(ps));
+  const alone = m.islands.filter(i => i.parts.length === 1 && i.mass < 0.5 && ['42610', '98138'].includes(i.parts[0].def.id));
+  expect(alone).toHaveLength(0);
+  const tyres = new Set(ps.filter(p => p.def.role.wheel === 'tyre').map(p => m.islandOf.get(p.id)));
+  expect(tyres.size).toBeGreaterThan(3);
+});
+
+test('steering links and push rods hold at both ends, also where the file draws them a little beside the ball', async () => {
+  let both = 0,
+    all = 0;
+  for (const num of ['8880-1', '42000-1', '42021-1', '42029-1', '42039-1', '42043-1', '42066-1', '42115-1']) {
+    const { ps } = await placed(num);
+    const cs = findConnections(ps);
+    for (const p of ps.filter(p => p.def.role.link)) {
+      all++;
+      if (new Set(cs.filter(c => (c.a === p.id || c.b === p.id) && c.kind === 'ball').map(c => (c.a === p.id ? c.ca : c.cb))).size === 2)
+        both++;
+    }
+  }
+  expect(all).toBeGreaterThan(20);
+  expect(both / all).toBeGreaterThan(0.8);
+});
+test('a link that points a little past its ball is turned to it, one that is too short stays', async () => {
+  await L.ensure(['32005', '2736']);
+  const ball = L.must('2736'),
+    link = L.must('32005');
+  const k = ball.con.findIndex(c => c.k === 's');
+  const at = (id: number, p: [number, number, number]): Placed => {
+    const q = ball.con[k].p;
+    return { id, def: ball, m: [p[0] - q[0], p[1] - q[1], p[2] - q[2], 1, 0, 0, 0, 1, 0, 0, 0, 1] };
+  };
+  const rod: Placed = { id: 3, def: link, m: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1] };
+  const near = [at(1, [0, 0, 0]), at(2, [6, 0, 99.8]), rod];
+  expect(findConnections(near)).toHaveLength(1);
+  const m = aimLinks(near).get(3)!;
+  expect(findConnections([near[0], near[1], { ...rod, m }]).filter(c => c.kind === 'ball')).toHaveLength(2);
+  expect(aimLinks([at(1, [0, 0, 0]), at(2, [0, 0, 106]), rod]).size).toBe(0);
+});
+test('the engineering report tries the suspension of a set model as the world does', async () => {
+  await initPhysics();
+  const { ps } = await placed('8880-1');
+  const r = engineer(
+    ps.map(p => ({ id: p.id, part: p.def.id, m: p.m })),
+    L,
+    { file: true, physics },
+  );
+  const by = new Map(r.checks.map(c => [c.id, c]));
+  expect(by.get('travel')?.title).toBe('The suspension works');
+  // with wheels that were joined to nothing this was 0 %
+  expect(by.get('strength')?.text).toMatch(/uses [1-5]\d% of its strength/);
+}, 60_000);

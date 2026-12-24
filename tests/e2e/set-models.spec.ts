@@ -60,6 +60,8 @@ test('going from one set to the next leaves nothing of the first on the screen',
   const first = await names.allTextContents();
   await saved(p);
   await p.getByRole('button', { name: 'Find sets, vehicles and constructions' }).click();
+  // inside a project the window begins with the constructions
+  await p.getByRole('radio', { name: 'Official sets' }).click();
   await open(p, '42082');
   await expect.poll(() => count(p)).toBeGreaterThan(3500);
   await p.getByRole('tab', { name: 'Details' }).click();

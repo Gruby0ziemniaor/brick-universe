@@ -5,7 +5,7 @@
 import type { Connection, Placed } from '../connect/connect.ts';
 import { pairKey } from './collide.ts';
 import { aabb, xf, type Mat, type V3 } from '../math.ts';
-import { assemble, type Mechanism } from '../sim/assemble.ts';
+import { assemble, shockParts, type Mechanism } from '../sim/assemble.ts';
 import { buildTrains, evenRates } from '../sim/drivetrain.ts';
 import { Stops } from '../sim/stops.ts';
 import { breakdown, type System } from './assemblies.ts';
@@ -134,7 +134,7 @@ function missing(ps: Placed[], m: Mechanism, steers: boolean): Insight['missing'
   if (bare.length && tyres.length) out.push({ what: 'tyre', ids: bare.map(p => p.id) });
   const empty = tyres.filter(t => !near(t, [...rims, ...ps.filter(p => p.def.role.wheel === 'rim' && wide(p) < 40)], 30));
   if (empty.length) out.push({ what: 'rim', ids: empty.map(p => p.id) });
-  const held = new Set(m.springs.map(s => s.part));
+  const held = new Set(m.springs.flatMap(shockParts));
   const loose = ps.filter(p => p.def.role.spring && !held.has(p.id));
   if (loose.length) out.push({ what: 'shock', ids: loose.map(p => p.id) });
   const driven = ps.some(p => p.def.role.motor && !p.def.role.motor.servo);

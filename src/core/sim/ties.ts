@@ -5,7 +5,7 @@
 import { clashThreshold, overlapVolume } from '../analysis/collide.ts';
 import type { Placed } from '../connect/connect.ts';
 import { add, cross, dot, mul, mulS, norm, rotAbout, sub, unit, xf, type Mat, type V3 } from '../math.ts';
-import type { Mechanism } from './assemble.ts';
+import { shockParts, type Mechanism } from './assemble.ts';
 import { beltShape, isRodPiece, partOf, pieceId, pistonShape, type Belt, SHIFT, type Piston, type Shift } from './drives.ts';
 
 export interface TiePart {
@@ -56,7 +56,13 @@ export function tiesOf(mech: Mechanism, parts: Placed[]): Tie[] {
       b: s.b,
       pa: s.pa,
       pb: s.pb,
-      parts: lay(s.pa, s.pb, [by.get(s.part)!]),
+      // where a file has the pieces one by one, it is known which end each belongs to
+      parts: s.more
+        ? lay(s.pa, s.pb, [by.get(s.part)!, ...s.more.map(x => by.get(x.id)!)]).map(p => ({
+            ...p,
+            end: s.more!.find(x => x.id === p.id)?.end ?? ((1 - s.more![0].end) as 0 | 1),
+          }))
+        : lay(s.pa, s.pb, [by.get(s.part)!]),
       spring: i,
       terms: [],
     })),
@@ -119,7 +125,7 @@ export function tiesOf(mech: Mechanism, parts: Placed[]): Tie[] {
 /** every part that is in no island because it follows others, and those whose islands hold only a stand-in */
 export function apart(mech: Mechanism): Set<number> {
   return new Set([
-    ...mech.springs.map(s => s.part),
+    ...mech.springs.flatMap(shockParts),
     ...mech.rams.map(r => r.part),
     ...mech.belts.flatMap(b => b.links.flat().map(p => p.id)),
     ...mech.pistons.flatMap(k => [k.rod.id, k.piston.id]),

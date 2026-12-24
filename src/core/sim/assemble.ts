@@ -3,6 +3,7 @@
  * ball joints and springs, plus the gear meshes that couple the hinges.
  */
 import type { Connection, Placed } from '../connect/connect.ts';
+import { openShocks, type OpenShock } from '../connect/pieces.ts';
 import type { PartDef } from '../parts/library.ts';
 import {
   findBelts,
@@ -57,7 +58,13 @@ export interface Spring {
   rest: number;
   /** length at which the piston is pressed in as far as it goes */
   least: number;
+  /** length when nothing presses on it; longer than built where a file draws it pressed in */
+  most: number;
+  /** the other pieces, where a file has them one by one, and the end each keeps to: 0, 1, or 2 for the coil between them */
+  more?: { id: number; end: 0 | 1 | 2 }[];
 }
+/** all parts of a shock absorber */
+export const shockParts = (s: Spring): number[] => [s.part, ...(s.more ?? []).map(x => x.id)];
 /** A drive shaft that hangs between two universal or CV joints, or a link between two balls, and nowhere else: it follows the two points it joins. */
 export interface Strut {
   island: number;
@@ -372,12 +379,29 @@ export function assemble(all: Placed[], given: Connection[], whole = new Set<num
   const led = new Set([...loops.flat(2), ...picked.flatMap(k => [k.rod, k.piston])].map(p => p.id));
   const free0 = led.size ? given.filter(c => !led.has(c.a) && !led.has(c.b)) : given;
   const rams = openRams(led.size ? all.filter(p => !led.has(p.id)) : all, free0, whole);
-  const { ps, conns, joints } = openJoints(rams.ps, rams.conns);
+  const jointed = openJoints(rams.ps, rams.conns),
+    joints = jointed.joints;
+  let { ps, conns } = jointed;
+  // a shock absorber in pieces is one part here, as long as each of its two ends holds something else
+  const shocks = new Map<number, { s: OpenShock; /** the end that holds the rod */ rod: 0 | 1 }>(),
+    held = new Map<number, NonNullable<ReturnType<typeof eyes>>>();
+  for (const s of openShocks(ps, conns)) {
+    const id = s.tube.id;
+    const own = new Set([s.tube, s.rod, ...s.coils].map(p => p.id));
+    const outside = conns.filter(c => own.has(c.a) !== own.has(c.b));
+    const at = (p: Placed) => outside.filter(c => c.a === p.id || c.b === p.id).map(c => c.p);
+    const as = (c: Connection) => ({ ...c, a: own.has(c.a) ? id : c.a, b: own.has(c.b) ? id : c.b });
+    const e = at(s.tube).length && at(s.rod).length ? eyes(s.tube, outside.map(as)) : null;
+    if (!e || at(s.rod).includes(e.f.c.p) === at(s.rod).includes(e.g.c.p)) continue;
+    shocks.set(id, { s, rod: at(s.rod).includes(e.f.c.p) ? 0 : 1 });
+    held.set(id, e);
+    ps = ps.filter(p => p === s.tube || !own.has(p.id));
+    conns = conns.flatMap(c => (own.has(c.a) && own.has(c.b) ? [] : own.has(c.a) || own.has(c.b) ? [as(c)] : [c]));
+  }
   const ix = new Map(ps.map((p, i) => [p.id, i]));
   const U = new Union(ps.length);
   const link = conns.filter(c => ix.has(c.a) && ix.has(c.b));
   // a shock absorber that has come loose at one end is a part like any other
-  const held = new Map<number, NonNullable<ReturnType<typeof eyes>>>();
   for (const p of ps)
     if (p.def.role.spring) {
       const e = eyes(
@@ -491,6 +515,25 @@ export function assemble(all: Placed[], given: Connection[], whole = new Set<num
         groups.set(U.find(r), m);
       }
     }
+    // A tile or a small rim that weighs less than half a gram sits on its pin with thousands of times the grip that its weight could
+    // overcome, so it stays where it was put. Wheels that can touch the ground are left free.
+    const low = Math.max(...ps.map(p => aabb(p.m, p.def.bb)[4]));
+    const idle = (g: number[]) =>
+      mass(g) < 0.5 &&
+      g.every(i => {
+        const { gear, motor, tread, sprocket, ring, cardan, wheel } = ps[i].def.role;
+        return !gear && !motor && !tread && !sprocket && !ring && !cardan && !(wheel && low - aabb(ps[i].m, ps[i].def.bb)[4] < 20);
+      });
+    for (const [r, g] of groups) {
+      const cs = by.get(r);
+      if (!cs || U.find(r) !== r || !idle(g)) continue;
+      const to = new Set(cs.map(c => U.find(ix.get(U.find(ix.get(c.a)!) === r ? c.b : c.a)!)));
+      // without friction only what is round about its pin: nobody sees it turn, and nothing makes it
+      const round = (c: Connection) =>
+        g.every(i => !ps[i].def.role.wheel && norm(cross(sub(xf(ps[i].m, ps[i].def.com), c.p), unit(c.axis))) < 2);
+      if (to.size === 1 && !to.has(r) && cs.every(c => c.dof === 'hinge' && c.kind !== 'motor' && (c.friction || round(c))))
+        U.join([...to][0], r);
+    }
   }
   const roots = new Map<number, number>();
   const islands: Island[] = [];
@@ -570,12 +613,27 @@ export function assemble(all: Placed[], given: Connection[], whole = new Set<num
   }
   const spr: Spring[] = [];
   for (const [id, { f, g }] of held) {
-    const sp = ps[ix.get(id)!].def.role.spring!;
+    const open = shocks.get(id),
+      s = open?.s;
+    const sp = s?.spring ?? ps[ix.get(id)!].def.role.spring!;
     const a = islandOf.get(f.o),
       b = islandOf.get(g.o);
     if (a === undefined || b === undefined) continue; // one shock absorber hung on another
-    const built = norm(sub(g.c.p, f.c.p));
-    spr.push({ part: id, a, b, pa: f.c.p, pb: g.c.p, k: sp.k, c: sp.c, rest: built + sp.preload, least: built - sp.travel });
+    const most = norm(sub(g.c.p, f.c.p)) + (s?.pressed ?? 0);
+    const more = open && [{ id: open.s.rod.id, end: open.rod }, ...open.s.coils.map(p => ({ id: p.id, end: 2 as const }))];
+    spr.push({
+      part: id,
+      a,
+      b,
+      pa: f.c.p,
+      pb: g.c.p,
+      k: sp.k,
+      c: sp.c,
+      rest: most + sp.preload,
+      least: most - sp.travel,
+      most,
+      ...(more ? { more } : {}),
+    });
   }
   const mainHinges = hinges.length;
   const at = new Map<number, Hinge[]>();

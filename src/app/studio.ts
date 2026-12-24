@@ -270,7 +270,12 @@ export async function open(id: string, screen: Screen = 'build') {
     say(`Could not open the project. ${(e as Error).message}`, 'error');
   }
 }
-export async function create(name = 'New project', folder = '', bricks?: Partial<Project['model']>, more?: Partial<Pick<Project, 'set'>>) {
+export async function create(
+  name = 'New project',
+  folder = '',
+  bricks?: Partial<Project['model']>,
+  more?: Partial<Pick<Project, 'set' | 'file'>>,
+) {
   await flush();
   const p = createProject(tr(name), folder);
   if (bricks) p.model = { ...p.model, ...bricks };

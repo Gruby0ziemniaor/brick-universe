@@ -1,0 +1,40 @@
+{
+ "id": "BUG-052",
+ "title": "Wheels of 42083 and 42115 are joined to nothing, and driven hubs get no power",
+ "severity": "High",
+ "status": "open",
+ "area": "snapping",
+ "cases": [
+  "TEC-18"
+ ],
+ "description": "The connection points of wheel hub 35189 do not match the bearings it is made for, and neither it nor 92909 knew the ball of the drive shaft (32494) in its middle. In 42115 the wheels were held by the mudguards.",
+ "steps": [
+  "Open 42115",
+  "Check",
+  "World"
+ ],
+ "expected": "Each wheel turns on its hub and is driven by its shaft.",
+ "actual": "Four wheels are separate pieces.",
+ "evidence": [],
+ "suspect": [
+  "scripts/build-joints.ts"
+ ],
+ "recommendation": "Give the hub the same steps as the older one, and both the socket where 60 models have it.",
+ "found": {
+  "time": "2026-12-24T19:27:04.501Z",
+  "version": "1.3.0",
+  "hash": "6416f2fc7f25f74a",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-24T19:27:04.647Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.3.0",
+   "hash": "6416f2fc7f25f74a",
+   "note": "Found while the set models of 1.3.0 were tried in the world. Written down after the repair."
+  }
+ ]
+}

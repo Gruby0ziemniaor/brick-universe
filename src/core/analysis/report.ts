@@ -3,7 +3,7 @@ import type { Placed, Connection } from '../connect/connect.ts';
 import { findConnections } from '../connect/connect.ts';
 import { findClashes, pairCounts, type Clash } from './collide.ts';
 import { selfWeight, standing } from './structure.ts';
-import { assemble, type Mechanism } from '../sim/assemble.ts';
+import { assemble, shockParts, type Mechanism } from '../sim/assemble.ts';
 import { buildTrains, evenRates } from '../sim/drivetrain.ts';
 import { aabb, axisAngle, cross, mul, unit, xf, type V3 } from '../math.ts';
 
@@ -143,7 +143,7 @@ export function analyse(
   const pieces = m.components
     .map(l => [
       ...l.flatMap(i => m.islands[i].parts.flatMap(p => (p.id < 0 ? [] : [p.id]))),
-      ...m.springs.filter(s => l.includes(s.a)).map(s => s.part),
+      ...m.springs.filter(s => l.includes(s.a)).flatMap(shockParts),
     ])
     .sort((a, b) => b.length - a.length)
     .map(ids => ({ parts: ids.length, ids }));

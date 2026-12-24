@@ -88,7 +88,7 @@ export async function openModel(r: ImportResult, file: string, s?: SetInfo) {
     about ? `${short(about)} ${about.name}` : r.name && r.name !== 'Imported model' ? r.name : file.replace(/\.\w+$/, ''),
     '',
     { bricks: settle(r.bricks).map((b, i) => ({ ...b, id: i + 1 })), groups: r.groups },
-    about ? { set: refOf(about, 'file', file) } : undefined,
+    { file: true, ...(about ? { set: refOf(about, 'file', file) } : {}) },
   );
   if (!about) return null;
   patchSettings({ left: true });

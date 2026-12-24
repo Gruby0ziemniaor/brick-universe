@@ -510,10 +510,12 @@ export interface Supply {
  * How much of a parts list is in a model: colours first, then the same shape in another colour, then another mould or print of the
  * part, and last parts that the model has in pieces.
  */
-export function supply(model: Piece[], lots: Lot[], lib: Pick<PartsLibrary, 'resolve'>, kin?: Kin): Supply {
+export function supply(model: Piece[], lots: Lot[], lib: Pick<PartsLibrary, 'resolve' | 'byId'>, kin?: Kin): Supply {
   const id = (p: string) => lib.resolve(p) ?? p;
   const left = new Map<string, number>();
   for (const b of model) {
+    // the spring of a shock absorber in pieces is no part of its own in a list
+    if (/^~?Spring for .*Shock|^Technic Shock Absorber \S+( Damped)? Spring/.test(lib.byId.get(id(b.part))?.name ?? '')) continue;
     const k = `${id(b.part)}|${b.color}`;
     left.set(k, (left.get(k) ?? 0) + 1);
   }

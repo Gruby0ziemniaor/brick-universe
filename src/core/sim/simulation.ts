@@ -9,7 +9,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { Connection, Placed } from '../connect/connect.ts';
 import type { PartDef } from '../parts/library.ts';
-import { assemble, coaxial, gearAxis, type Hinge, partOf, type Mechanism } from './assemble.ts';
+import { assemble, coaxial, gearAxis, type Hinge, partOf, type Mechanism, shockParts } from './assemble.ts';
 import { foldStops, tieAngle, tieShape, tiesOf, type Block, type Tie } from './ties.ts';
 import { moveRing, ramAt, tuneRam, type Shift } from './drives.ts';
 import type { MotorSpec } from '../parts/roles.ts';
@@ -555,7 +555,7 @@ export class Simulation {
       (extra.get(carrierOf(i)) ?? extra.set(carrierOf(i), []).get(carrierOf(i))!).push({ m: mass, p });
     const byId = new Map(c.parts.map(p => [p.id, p]));
     for (const x of m.springs) {
-      const q = byId.get(x.part)!.def.mass / 2;
+      const q = shockParts(x).reduce((n, i) => n + byId.get(i)!.def.mass, 0) / 2;
       load(x.a, q, x.pa);
       load(x.b, q, x.pb);
     }
@@ -844,7 +844,7 @@ export class Simulation {
         pb = vo(sub(flip(s.pb), b.com));
       return [
         RAPIER.JointData.spring(s.rest * LDU, s.k * NEWTON, s.c * NEWTON, pa, pb),
-        RAPIER.JointData.rope(norm(sub(s.pb, s.pa)) * LDU, pa, pb), // the piston cannot be pulled out further than it was built in
+        RAPIER.JointData.rope(s.most * LDU, pa, pb), // the piston cannot be pulled out further than it goes
       ].map(d => {
         const j = this.world.createImpulseJoint(d, a.rb, b.rb, true);
         j.setContactsEnabled(false);
@@ -1869,8 +1869,8 @@ export class Simulation {
   springs(c: Construct): number[] {
     return c.links.flatMap(l => {
       if (l.t.spring === undefined || l.a === l.b) return [];
-      const built = norm(sub(l.t.pb, l.t.pa));
-      return [(built - norm(sub(this.farEnd(l), l.t.pa))) / (built - c.mech.springs[l.t.spring].least)];
+      const s = c.mech.springs[l.t.spring];
+      return [(s.most - norm(sub(this.farEnd(l), l.t.pa))) / (s.most - s.least)];
     });
   }
   /** every shock absorber that still holds at both ends: how far it is pressed in and how hard it pushes */
@@ -1878,15 +1878,14 @@ export class Simulation {
     return c.links.flatMap(l => {
       if (l.t.spring === undefined || l.a === l.b) return [];
       const s = c.mech.springs[l.t.spring];
-      const built = norm(sub(l.t.pb, l.t.pa)),
-        now = norm(sub(this.farEnd(l), l.t.pa));
+      const now = norm(sub(this.farEnd(l), l.t.pa));
       return [
         {
           part: s.part,
           at: l.t.pa.map((v, i) => (v + l.t.pb[i]) / 2) as V3,
-          use: (built - now) / (built - s.least),
-          mm: (built - now) * LDU * 10,
-          stroke: (built - s.least) * LDU * 10,
+          use: (s.most - now) / (s.most - s.least),
+          mm: (s.most - now) * LDU * 10,
+          stroke: (s.most - s.least) * LDU * 10,
           force: Math.max(0, s.k * (s.rest - now) * LDU),
         },
       ];

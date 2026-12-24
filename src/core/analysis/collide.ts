@@ -2,7 +2,7 @@
 import { voxelize, type Solid } from '../parts/solid.ts';
 import type { PartDef } from '../parts/library.ts';
 import type { Placed } from '../connect/connect.ts';
-import { aabb, xf, xfi } from '../math.ts';
+import { aabb, cross, dot, norm, sub, xd, xf, xfi } from '../math.ts';
 
 const cache = new WeakMap<PartDef, Solid>();
 export function triangles(d: PartDef, mesh = d.mesh): Float32Array {
@@ -159,6 +159,7 @@ export function findClashes(ps: Placed[], connected: Set<string> | Map<string, n
   const joints = (k: string) => (connected instanceof Map ? (connected.get(k) ?? 0) : connected.has(k));
   const out: Clash[] = [];
   for (const [a, b] of overlappingPairs(ps)) {
+    if (within(a, b)) continue;
     const lim = clashThreshold(a.def, b.def, joints(pairKey(a.id, b.id)));
     const v = overlapVolume(a, b, lim * 4);
     if (v > lim) {
@@ -168,4 +169,13 @@ export function findClashes(ps: Placed[], connected: Set<string> | Map<string, n
   }
   return out;
 }
+/** the spring of a shock absorber and the piston rod or tube it is wound about; a file draws the spring as long as it is without a load */
+const within = (a: Placed, b: Placed) => {
+  const x = a.def.inner,
+    y = b.def.inner;
+  if (!x?.coil === !y?.coil || !x || !y) return false;
+  const u = xd(a.m, x.axis),
+    w = sub(xf(b.m, y.at), xf(a.m, x.at));
+  return Math.abs(dot(u, xd(b.m, y.axis))) > 0.999 && norm(cross(w, u)) < 2 && norm(w) < 80;
+};
 export const pairKey = (a: number, b: number) => (a < b ? a + ':' + b : b + ':' + a);

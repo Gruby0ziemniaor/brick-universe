@@ -72,6 +72,9 @@ export interface InnerPiece {
   axis: V3;
   /** how far it can move along the axis from where the whole part is drawn */ range: [number, number];
   /** the whole parts that have it */ of: string[];
+  /** in a shock absorber: how it springs. The tube alone does not tell which spring was in it; it gets the middle one of its size */
+  spring?: PartDef['role']['spring'];
+  /** it is the spring itself */ coil?: true;
 }
 /** balls, sockets and the pieces of moving parts (joints.json); see scripts/build-joints.ts */
 interface Joints {

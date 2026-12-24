@@ -4,6 +4,7 @@
  * standing still and pressed down with three times the weight.
  */
 import type { Connection, Placed } from '../connect/connect.ts';
+import { carry } from '../connect/carry.ts';
 import { findConnections } from '../connect/connect.ts';
 import { aabb, dot, sub, type Mat, type V3 } from '../math.ts';
 import type { PartsLibrary } from '../parts/library.ts';
@@ -204,6 +205,7 @@ export function engineer(
   o: {
     technic?: boolean;
     /** how far each servo is allowed to turn, as a share of 90° */ servos?: Map<number, number>;
+    /** taken from a file: what its author joined to nothing rides along in the trials, as it does in the world */ file?: boolean;
     physics?: Physics;
     progress?: (f: number, note: string) => void;
     limit?: number;
@@ -275,9 +277,11 @@ export function engineer(
     put(
       'overlaps',
       'structure',
-      'bad',
+      o.file ? 'warn' : 'bad',
       'Parts overlap',
-      `${count(r.clashes.length, 'pair')} of parts take up the same space, so it cannot be built like this.`,
+      o.file
+        ? `${count(r.clashes.length, 'pair')} of parts take up the same space. In a model that somebody drew by hand, parts often stand a little beside their place; look at each before you build it.`
+        : `${count(r.clashes.length, 'pair')} of parts take up the same space, so it cannot be built like this.`,
       {
         ids: [...new Set(r.clashes.slice(0, 200).flatMap(c => [c.a, c.b]))],
       },
@@ -551,7 +555,10 @@ export function engineer(
     if (out.untested) put('trial', 'suspension', 'info', 'Springs and steering were not tried out', out.untested);
     else {
       o.progress?.(0.6, 'Pressing the suspension down');
-      const t = tryOut(ps, cs, m, o.physics!, o.servos ?? new Map());
+      const more = o.file ? carry(ps, cs).conns : [];
+      const t = more.length
+        ? tryOut(ps, [...cs, ...more], assemble(ps, [...cs, ...more]), o.physics!, o.servos ?? new Map())
+        : tryOut(ps, cs, m, o.physics!, o.servos ?? new Map());
       const mean = (l: { use: number }[]) => l.reduce((s, x) => s + x.use, 0) / (l.length || 1);
       if (t.rest.length) {
         const a = mean(t.rest),

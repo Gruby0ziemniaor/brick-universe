@@ -30,7 +30,10 @@ const hasBall = (name: string, depth = 0): boolean => {
   const hit = memo.get(name);
   if (hit !== undefined) return hit;
   memo.set(name, false);
-  let r = /SNAP_(SPH|GEN[^\n]*bounding=sph)/.test(sh(name) ?? '');
+  const own = sh(name) ?? '';
+  let r = /SNAP_(SPH|GEN[^\n]*bounding=sph)/.test(own);
+  // an entry may only name the file that holds the joints
+  if (!r && depth < 8) for (const m of own.matchAll(/SNAP_INCL[^\n]*\[ref=([^\]]+)\]/g)) r ||= hasBall(LDrawFlattener.norm(m[1]), depth + 1);
   if (!r && depth < 8)
     for (const m of (src(name) ?? '').matchAll(/^\s*1\s+(?:\S+\s+){13}(.+)$/gm))
       if (hasBall(LDrawFlattener.norm(m[1]), depth + 1)) {
@@ -56,7 +59,10 @@ const LINKS: Record<string, [number, number, number][]> = {
   ],
 };
 /** constant velocity joints: a ball with cross pins inside a slotted cup; both centres are the origin of the LDraw file */
-const CV: Record<string, 'M' | 'F'> = { '52730': 'F', '52731': 'M', '32494': 'M', '32496': 'F', '77590': 'M', '4192': 'F', '92906': 'F' };
+const CV: Record<string, 'M' | 'F'> = { '52730': 'F', '52731': 'M', '32494': 'M', '32496': 'F', '77590': 'M', '4192': 'F', '92906': 'F', '2907': 'M' };
+
+/** hubs that hold the ball of such a joint in their middle: how far from the origin, measured in models of official sets */
+const CV_HUB: Record<string, [number, number, number]> = { '92909': [0, 0, 30], '35189': [0, 0, 30], '2999': [0, -14, 0] };
 
 /** parts whose record misses a connector: here the end that the LDraw file draws with a pin the shadow library does not describe */
 const FIXED: Record<string, Connector[]> = {
@@ -72,6 +78,43 @@ const FIXED: Record<string, Connector[]> = {
     { k: 'c', g: 'F', p: [0, 0, -10], a: [0, 0, -1], x: [0, 1, 0], len: 20, slide: 1, s: [['A', 6, 20]], caps: 'none' },
     { k: 'c', g: 'F', p: [0, 0, 10], a: [0, 0, 1], x: [1, 0, 0], len: 20, slide: 1, s: [['A', 6, 20]], caps: 'none' },
     { k: 'c', g: 'M', p: [0, 0, 30], a: [0, 0, -1], x: [0.7071, -0.7071, 0], len: 60, grp: 'drivingRing2', slide: 1, s: [['A', 10, 60]], caps: 'none' },
+  ],
+  // wheel hub with a brake disc: it turns in the same bearings as the older one (92909), so its stub has the same steps
+  '35189': [
+    ...[
+      [0, -20],
+      [17.32, 10],
+      [-17.32, 10],
+    ].map(([x, y]): Connector => ({
+      k: 'c',
+      g: 'F',
+      p: [x, y, -2],
+      a: [0, 0, -1],
+      x: [-x / 20, -y / 20, 0],
+      len: 18,
+      id: 'connhol3',
+      slide: 1,
+      s: [
+        ['R', 6, 16],
+        ['R', 8, 2],
+      ],
+      caps: 'none',
+    })),
+    {
+      k: 'c',
+      g: 'M',
+      p: [0, 0, 0],
+      a: [0, 0, 1],
+      x: [1, 0, 0],
+      len: 36,
+      s: [
+        ['R', 13.25, 8],
+        ['R', 10, 18],
+        ['R', 9, 6],
+        ['L', 10, 4],
+      ],
+      caps: 'one',
+    },
   ],
   // the axle at the back of a steering joint
   '4192': [{ k: 'c', g: 'M', p: [0, 0, -9], a: [0, 0, -1], x: [1, 0, 0], len: 40, s: [['A', 6, 40]], caps: 'one' }],
@@ -107,6 +150,7 @@ for (const [id, name] of names) {
       if (c.k === 's' && !c.grp?.startsWith('nudge')) l.push([c.g, ...c.p.map(r2), r2(c.r!), ...(c.grp ? [c.grp] : [])]);
   for (const p of LINKS[id] ?? []) l.push(['F', ...p, 8]);
   if (CV[id]) l.push([CV[id], 0, 0, 0, 9, 'cv']);
+  if (CV_HUB[id]) l.push(['F', ...CV_HUB[id], 9, 'cv']);
   // some links are described twice, once by themselves and once by a part they are made of
   const seen = new Set<string>();
   const own = l.filter(c => !seen.has(JSON.stringify(c)) && seen.add(JSON.stringify(c)));
@@ -130,7 +174,11 @@ for (const [id, name] of names) {
 }
 if (earlier) {
   const e = JSON.parse(readFileSync(earlier, 'utf8'));
-  Object.assign(con, e.con);
+  for (const [id, l] of Object.entries(e.con as Record<string, unknown[]>)) {
+    // the cups and balls of drive shafts are measured here, so they are added to an earlier entry
+    const more = (con[id] ?? []).filter(c => (c as unknown[])[5] === 'cv' && !l.some(x => (x as unknown[])[5] === 'cv'));
+    con[id] = [...l, ...more];
+  }
   Object.assign(split, e.split);
 }
 writeFileSync(

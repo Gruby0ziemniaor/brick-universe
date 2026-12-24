@@ -37,6 +37,8 @@ export interface WorldConnector {
   x: V3;
 }
 
+/** how far the ring at the end of a steering link may stand from its ball, LDU (0.7 mm) */
+export const LINK_GIVE = 1.75;
 const TOL = 0.6,
   ANG = Math.cos((1.2 * Math.PI) / 180);
 
@@ -94,7 +96,8 @@ export function match(A: WorldConnector, B: WorldConnector, defA: PartDef, defB:
     f = B.c;
   if ((m.grp || f.grp) && m.grp !== f.grp) return null;
   if (m.k === 's' && f.k === 's') {
-    if (Math.abs(m.r! - f.r!) > 0.8 || norm(sub(A.p, B.p)) > 0.8) return null;
+    // the ring of a steering link gives a little: in files that are drawn by hand its length seldom fits to the last tenth
+    if (Math.abs(m.r! - f.r!) > 0.8 || norm(sub(A.p, B.p)) > (defB.role.link ? LINK_GIVE : 0.8)) return null;
     // the ball of a drive shaft hands on rotation, and it may slide a little in its cup
     const cv = m.grp === 'cv';
     return {

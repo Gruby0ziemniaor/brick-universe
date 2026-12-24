@@ -2,7 +2,7 @@
 import { modifyPlan, type BuildPlan } from '../core/ai/plan.ts';
 import { nextBody } from '../core/ai/technicplan.ts';
 import { fingerprint, type Item } from '../core/analysis/improve.ts';
-import type { Origin } from '../core/project/project.ts';
+import { fromFile, type Origin } from '../core/project/project.ts';
 import { readChanges, type Change } from '../core/rebuild/changes.ts';
 import { adviser, Stopped } from './core.ts';
 import { tr } from './i18n/i18n.ts';
@@ -97,6 +97,7 @@ export async function remake(text: string): Promise<Origin | null> {
         changes: r.changes,
         plan: r.plan,
         words: r.words,
+        file: fromFile(project),
       },
       e => me === n && remaking.set({ progress: e.progress, note: e.note }),
     );
@@ -125,6 +126,8 @@ export async function remake(text: string): Promise<Origin | null> {
       ...(technic || r.plan?.technic ? { technic: true } : {}),
     });
     p.origin = origin;
+    // a design from a plan has no loose pieces of somebody else's file
+    if (!r.plan && fromFile(project)) p.file = true;
     if (r.plan && !r.changes.length)
       p.job = {
         prompt: job!.prompt,

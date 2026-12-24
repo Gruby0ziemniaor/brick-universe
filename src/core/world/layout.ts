@@ -300,9 +300,21 @@ export function startAt(
     const h = height(x, z);
     if (Math.abs(h - h0) > 2 || taken(near, x, h + size * 0.62, z, size * 0.6, 0) || taken(things, x, h + size * 0.62, z, size * 0.5, 0))
       return false;
-    // the camera looks from 1.84 lengths behind and 0.59 above
+    // the camera looks from 1.84 lengths behind and 0.59 above, and not from under a roof
+    const [cx, cz] = [x - fx * span * 1.84, z - fz * span * 1.84];
+    if (near.some(s => s.p[1] > h + 10 && Math.abs(cx - s.p[0]) < s.s[0] / 2 && Math.abs(cz - s.p[2]) < s.s[2] / 2)) return false;
     for (let t = 0.3; t <= 1.9; t += 0.05)
-      if (taken(near, x - fx * span * t, h + span * (0.05 + 0.32 * t), z - fz * span * t, 1 + size * 0.45 * (1 - t / 1.9), 1)) return false;
+      if (
+        taken(
+          near,
+          x - fx * span * t,
+          h + span * (0.1 + 0.32 * t),
+          z - fz * span * t,
+          1 + size * 0.45 * (1 - t / 1.9),
+          1 + span * 0.15 * (1 - t / 1.9),
+        )
+      )
+        return false;
     return true;
   };
   if (free(q.x, q.z)) return q;

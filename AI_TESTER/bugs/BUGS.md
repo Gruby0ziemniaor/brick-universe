@@ -2,7 +2,7 @@
 
 > Written by `npm run qa`. The source is one JSON file per bug in this folder. How to register one: [BUG_REPORT_TEMPLATE.md](../BUG_REPORT_TEMPLATE.md).
 
-50 bugs, 5 open.
+55 bugs, 10 open.
 
 ## BUG-001
 
@@ -1781,7 +1781,7 @@ Recommended repair: One counter for all models.
 
 History:
 
-- 2026-12-24 18:55 **open** by tester, version 1.3.0, source `434c1b4961711fc7`: Found and reproduced.
+- 2026-12-24 18:55 **open** by tester, version 1.3.0, source `434c1b4961711fc7`: Found while the set models of 1.3.0 were tried; version 1.2.0 (383dc7b) has it too. Written down after the repair.
 
 ## BUG-047
 
@@ -1816,7 +1816,7 @@ Recommended repair: Fewer, rougher shapes for large models; loose parts of a fil
 
 History:
 
-- 2026-12-24 18:55 **open** by tester, version 1.3.0, source `434c1b4961711fc7`: Found and reproduced.
+- 2026-12-24 18:55 **open** by tester, version 1.3.0, source `434c1b4961711fc7`: Found in the development version of 1.3.0 and written down after the repair.
 
 ## BUG-048
 
@@ -1850,7 +1850,7 @@ Recommended repair: Start at the nearest spot where the model and the line to th
 
 History:
 
-- 2026-12-24 18:55 **open** by tester, version 1.3.0, source `434c1b4961711fc7`: Found and reproduced.
+- 2026-12-24 18:55 **open** by tester, version 1.3.0, source `434c1b4961711fc7`: Found in the development version of 1.3.0 and written down after the repair.
 
 ## BUG-049
 
@@ -1884,7 +1884,7 @@ Recommended repair: Count pins and axles only.
 
 History:
 
-- 2026-12-24 18:55 **open** by tester, version 1.3.0, source `434c1b4961711fc7`: Found and reproduced.
+- 2026-12-24 18:55 **open** by tester, version 1.3.0, source `434c1b4961711fc7`: Found by SNP-04 in the development version of 1.3.0; 1.2.0 does not have it. Written down after the repair.
 
 ## BUG-050
 
@@ -1918,5 +1918,179 @@ Recommended repair: Measure what a fit takes on the models themselves; add the m
 
 History:
 
-- 2026-12-24 18:55 **open** by tester, version 1.3.0, source `434c1b4961711fc7`: Found and reproduced.
+- 2026-12-24 18:55 **open** by tester, version 1.3.0, source `434c1b4961711fc7`: Found while the set models of 1.3.0 were checked; 1.2.0 counts the same way. Written down after the repair.
+
+## BUG-051
+
+**Shock absorbers of set models do not spring, and the AI says there are none**
+
+- Severity: **High**
+- Status: **open**
+- Area: technic; cases TEC-18
+- Found: 2026-12-24 in version 1.3.0 (source `6416f2fc7f25f74a`), Linux 6.18.44-fc-v5705
+
+46 of the 278 set models have their shock absorbers in single pieces, drawn half pressed in. The simulation held piston and cylinder together as one rod, and a wish for harder springs in 8880 was answered with 'The model has no shock absorbers', although it has eight. The springs themselves were missing on the screen.
+
+Steps:
+
+1. Open 8880
+2. AI build, Changed copy: harder suspension
+3. World
+
+Expected: The car stands on its springs. The program says that it cannot exchange single pieces.
+
+Actual:
+
+```text
+A car without any suspension, and a wrong answer.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/connect/pieces.ts`, `src/core/sim/assemble.ts`, `src/core/rebuild/rebuild.ts`
+
+Recommended repair: Treat the pieces as one shock absorber while both ends hold; take the spring from the parts list.
+
+History:
+
+- 2026-12-24 19:27 **open** by tester, version 1.3.0, source `6416f2fc7f25f74a`: Found while the set models of 1.3.0 were tried in the world. Written down after the repair.
+
+## BUG-052
+
+**Wheels of 42083 and 42115 are joined to nothing, and driven hubs get no power**
+
+- Severity: **High**
+- Status: **open**
+- Area: snapping; cases TEC-18
+- Found: 2026-12-24 in version 1.3.0 (source `6416f2fc7f25f74a`), Linux 6.18.44-fc-v5705
+
+The connection points of wheel hub 35189 do not match the bearings it is made for, and neither it nor 92909 knew the ball of the drive shaft (32494) in its middle. In 42115 the wheels were held by the mudguards.
+
+Steps:
+
+1. Open 42115
+2. Check
+3. World
+
+Expected: Each wheel turns on its hub and is driven by its shaft.
+
+Actual:
+
+```text
+Four wheels are separate pieces.
+```
+
+Evidence: the output above
+
+Suspected place: `scripts/build-joints.ts`
+
+Recommended repair: Give the hub the same steps as the older one, and both the socket where 60 models have it.
+
+History:
+
+- 2026-12-24 19:27 **open** by tester, version 1.3.0, source `6416f2fc7f25f74a`: Found while the set models of 1.3.0 were tried in the world. Written down after the repair.
+
+## BUG-053
+
+**Tiny parts on a pin shake at several metres a second**
+
+- Severity: **Medium**
+- Status: **open**
+- Area: physics; cases TEC-18
+- Found: 2026-12-24 in version 1.3.0 (source `6416f2fc7f25f74a`), Linux 6.18.44-fc-v5705
+
+Round tiles of 0.1 g and rims of 0.3 g on a friction pin: the grip is thousands of times stronger than their weight, and the solver kicked them about, up to 7.5 m/s in the trailer of 42043. Two joints broke by it.
+
+Steps:
+
+1. Open 42043, Flatbed Trailer
+2. World
+
+Expected: They sit still.
+
+Actual:
+
+```text
+They shake, and parts break off.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/sim/assemble.ts`
+
+Recommended repair: They belong to the part that grips them.
+
+History:
+
+- 2026-12-24 19:27 **open** by tester, version 1.3.0, source `6416f2fc7f25f74a`: Found while the set models of 1.3.0 were tried in the world. Written down after the repair.
+
+## BUG-054
+
+**Steering links, push rods and wishbones of set models hold at one end only**
+
+- Severity: **High**
+- Status: **open**
+- Area: snapping; cases TEC-18
+- Found: 2026-12-24 in version 1.3.0 (source `414975904fa1a911`), Linux 6.18.44-fc-v5705
+
+101 of the 175 steering links in the set models held onto one ball and stood 0.4 to 1.4 mm beside the other, because the files are drawn by hand. The wishbone 2738 of 8880 had no socket at all: its record names another file that holds it, and that was not followed. So the four wheels of 8880 were held by nothing, the car stood on parts that ride along, and the engineering report said that the most loaded joint carries 0 % and that the suspension does not move.
+
+Steps:
+
+1. Open 8880 or 42000
+2. Check, Engineering report
+3. World
+
+Expected: The wheels hang on their wishbones, the report shows real loads.
+
+Actual:
+
+```text
+0 % load, a suspension that does not move.
+```
+
+Evidence: the output above
+
+Suspected place: `scripts/build-joints.ts`, `src/core/connect/square.ts`, `src/core/connect/connect.ts`
+
+Recommended repair: Follow the reference in the record; turn a link to its second ball when it has the length.
+
+History:
+
+- 2026-12-24 19:51 **open** by tester, version 1.3.0, source `414975904fa1a911`: Found and reproduced.
+
+## BUG-055
+
+**A changed copy of a set model loses its loose parts in the world, and the report tries out another car than the world**
+
+- Severity: **High**
+- Status: **open**
+- Area: ai; cases TEC-18
+- Found: 2026-12-24 in version 1.3.0 (source `414975904fa1a911`), Linux 6.18.44-fc-v5705
+
+Pieces that the author of a file joined to nothing ride along in the world. The copy that the AI makes did not remember that it came from a file, so there they fell out and threw the car up. The trial in the engineering report did the same with the original.
+
+Steps:
+
+1. Open 8880
+2. AI build, Changed copy: longer wheelbase
+3. World
+
+Expected: The copy behaves like the original.
+
+Actual:
+
+```text
+Parts fall out.
+```
+
+Evidence: the output above
+
+Suspected place: `src/app/remake.ts`, `src/core/analysis/engineer.ts`, `src/app/play/session.ts`
+
+Recommended repair: Keep the origin with the project and use it in all three places.
+
+History:
+
+- 2026-12-24 19:51 **open** by tester, version 1.3.0, source `414975904fa1a911`: Found and reproduced.
 
