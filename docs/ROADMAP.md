@@ -14,7 +14,7 @@ Version 1.1 added: the Polish interface; mechanical wishes, questions and requir
 | Suspension | Built and simulated: double wishbones on two or four wheels, and a swinging solid rear axle for trucks. Not built: MacPherson struts, multi-link axles, ride height that can be changed while driving, and solid axles on cars. The program says so when you ask for them |
 | Drive | Front, rear or all four wheels, with a differential in each driven axle. There is no differential between the axles and no gearbox that shifts while driving |
 | Joints | Universal joints turn evenly, real ones do not quite. Links that form a closed chain, such as steering rods, are not checked for touching the frame while they move |
-| Official sets | Parts lists only, up to September 2022. No 3D files of finished sets, because none could be verified |
+| Official sets | Parts lists only, state of 23 December 2026. Parts that came out after June 2022 are not in the part library, so a set of 2026 lacks about 9 % of its pieces; the program names them. No 3D files of finished sets, because none could be verified |
 | Improvements | Joints, loose and double parts, gears for speed, softer or harder springs. It does not redesign a whole model |
 | Materials | Bricks do not bend. A joint holds or lets go |
 | Joint strength | Engineering estimates, not manufacturer data or tests of every part |

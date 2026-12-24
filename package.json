@@ -1,7 +1,7 @@
 {
   "name": "brick-universe",
   "productName": "Brick Universe",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "3D brick construction, simulation and AI design studio",
   "author": "Brick Universe",
   "private": true,

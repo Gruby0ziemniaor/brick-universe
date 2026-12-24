@@ -242,7 +242,8 @@ export class SetList {
           );
           const best = Math.min(...at);
           if (best === 99 && ++miss > spare) break;
-          s += best === 99 ? 30 : best;
+          // another year than the one typed is further off than a missing colour
+          s += best < 99 ? best : /^(19|20)\d\d$/.test(alt[0]) ? 60 : 30;
         }
         if (miss > spare) continue;
         s += Math.max(0, r.words.length - terms.length) * 2;

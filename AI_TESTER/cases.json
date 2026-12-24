@@ -2835,7 +2835,8 @@
    "auto": [
     "[SFC-02]",
     "unit:a parts list > of 42115",
-    "unit:a parts list > every part named"
+    "unit:a parts list > every part named",
+    "unit:a parts list > of 42173"
    ]
   },
   {
@@ -2845,7 +2846,7 @@
    "kind": "error",
    "title": "A set that is not in the list is not made up",
    "steps": [
-    "Search 42173 and nonsense"
+    "Search 42998, which does not exist, and nonsense"
    ],
    "expected": "The program says it is not in the list and how old the list is; it shows no invented parts.",
    "auto": [

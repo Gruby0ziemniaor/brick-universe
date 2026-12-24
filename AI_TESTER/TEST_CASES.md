@@ -2381,13 +2381,13 @@ Priority **critical**, random.
 
 Expected: They agree within 2% for at least 95 sets, and no part is named that is not in the database.
 
-Automatic: `[SFC-02]`, `unit:a parts list > of 42115`, `unit:a parts list > every part named`
+Automatic: `[SFC-02]`, `unit:a parts list > of 42115`, `unit:a parts list > every part named`, `unit:a parts list > of 42173`
 
 ### SFC-03 A set that is not in the list is not made up
 
 Priority **critical**, error.
 
-1. Search 42173 and nonsense
+1. Search 42998, which does not exist, and nonsense
 
 Expected: The program says it is not in the list and how old the list is; it shows no invented parts.
 

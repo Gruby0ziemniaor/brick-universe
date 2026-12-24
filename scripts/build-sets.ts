@@ -41,6 +41,12 @@ function* rows(name: string): Generator<string[]> {
   if (s || row.length) yield [...row, s];
 }
 
+/** the files said t and f until 2022 and say True and False now; anything else must not pass as "no" */
+function yes(v: string): boolean {
+  if (!/^(t|f|true|false)$/i.test(v)) throw new Error(`Not a yes or no: "${v}"`);
+  return /^t/i.test(v);
+}
+
 const lib = new PartsLibrary(async f => new Uint8Array(await readFile(new URL('../public/parts/' + f, import.meta.url))));
 await lib.init();
 
@@ -56,7 +62,7 @@ const palette = (colors as Colour[]).filter(c => c.code !== 16 && c.code !== 24 
 const colour: [id: number, code: number, exact: 0 | 1, name: string][] = [...rows('colors')].map(([id, name, hex, trans]) => {
   const n = palette.find(c => simple(c.name) === simple(name)) ?? palette.find(c => c.code === +id && apart(c.hex, hex) < 40);
   if (n) return [+id, n.code, 1, name];
-  const clear = trans.startsWith('t');
+  const clear = yes(trans);
   const near = palette.filter(c => c.lego && !!c.alpha === clear && !c.finish).sort((a, b) => apart(a.hex, hex) - apart(b.hex, hex))[0];
   return [+id, near.code, 0, name];
 });
@@ -115,7 +121,7 @@ for (const [inv, part, colour, qty, spare] of rows('inventory_parts')) {
   if (!num) continue;
   let l = own.get(num);
   if (!l) own.set(num, (l = []));
-  l.push([part, +colour, +qty, spare.startsWith('t')]);
+  l.push([part, +colour, +qty, yes(spare)]);
 }
 const inside = new Map<string, [string, number][]>();
 for (const f of ['inventory_minifigs', 'inventory_sets'])

@@ -4,7 +4,7 @@ Brick Universe to niezależny program do budowania z prawdziwych części. LEGO�
 
 ## Instalacja w Windows
 
-1. Uruchom `Brick-Universe-Setup-1.1.0.exe`.
+1. Uruchom `Brick-Universe-Setup-1.1.1.exe`.
 2. Instalator nie jest podpisany, więc Windows może pokazać okno „System Windows ochronił ten komputer”. Wybierz **Więcej informacji**, potem **Uruchom mimo to**.
 3. Wybierz folder. Skróty pojawią się na pulpicie i w menu Start.
 
@@ -30,11 +30,11 @@ Otwórz model i naciśnij **ROZŁÓŻ KONSTRUKCJĘ** pod widokiem. Zespoły rozs
 
 Przycisk z lupą na pudełku, u góry po prawej:
 
-- **Oficjalne zestawy:** 19 798 zestawów z listami części, na przykład 42115. Części można rozłożyć na podłodze albo porównać z własnym modelem.
+- **Oficjalne zestawy:** 29 001 zestawów, w tym 21 435 z listą części, na przykład 42115 albo 42173. Części można rozłożyć na podłodze albo porównać z własnym modelem.
 - **Prawdziwe pojazdy:** 35 samochodów z wymiarami i podanym źródłem. Program zaprojektuje model o tych proporcjach.
 - **Konstrukcje:** gotowe podwozia, zawieszenia i przekładnie, oraz Twoje własne.
 
-Program zna **części** oficjalnego zestawu, ale nie wie, **jak są połączone**. Nie ma sprawdzonych plików 3D gotowych zestawów, więc ich nie pokazuje. Lista kończy się na wrześniu 2022, dlatego na przykład zestawu 42173 na niej nie ma.
+Program zna **części** oficjalnego zestawu, ale nie wie, **jak są połączone**. Nie ma sprawdzonych plików 3D gotowych zestawów, więc ich nie pokazuje. Lista zestawów jest z 23 grudnia 2026. Baza klocków jest starsza (czerwiec 2022), dlatego w nowych zestawach niektórych części brakuje: około 4% w zestawach z 2023 roku i około 9% w zestawach z 2026. Program podaje, których, i nie wstawia zamiast nich innych.
 
 ## Buduj wygodniej
 

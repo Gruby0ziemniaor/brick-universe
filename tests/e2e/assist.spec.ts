@@ -143,7 +143,8 @@ test('the manager finds sets and constructions and tells what fits', async ({ pa
     return l.last();
   };
   await expect(await ask('zestaw 42115')).toContainText('Lamborghini');
-  await expect(await ask('zestaw 42173')).toContainText('No official set in the list matches');
+  await expect(await ask('zestaw 42173')).toContainText('Koenigsegg');
+  await expect(await ask('zestaw 42998')).toContainText('No official set in the list matches');
   await select(p, []);
   await expect(await ask('co tu pasuje?')).toContainText('Select one part');
   await select(p, [beam]);

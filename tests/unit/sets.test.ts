@@ -18,7 +18,7 @@ describe('the list of sets', () => {
   test('is dated, credited and large', () => {
     expect(S.source).toBe('Rebrickable');
     expect(S.date).toMatch(/^\d{4}-\d\d-\d\d$/);
-    expect(S.rows.length).toBeGreaterThan(19_000);
+    expect(S.rows.length).toBeGreaterThan(29_000);
     expect(new Set(S.rows.map(r => r.num)).size).toBe(S.rows.length);
   });
   test.each([
@@ -30,6 +30,8 @@ describe('the list of sets', () => {
     ['Bugatti Chiron', '42083-1'],
     ['lego zestaw 42055', '42055-1'],
     ['żółta koparka 2021', '42121-1'],
+    ['42173', '42173-1'],
+    ['zestaw 42172', '42172-1'],
     ['Mobile Crane 2020', '42108-1'],
     ['K7896', 'K7896-1'],
     ['zestaw k7896-1', 'K7896-1'],
@@ -47,10 +49,10 @@ describe('the list of sets', () => {
     expect(l.slice(0, 5).filter(s => name.test(s.name + s.path)).length).toBeGreaterThanOrEqual(4);
   });
   test('says so when a set is not in it, and never makes one up', async () => {
-    expect(nums('42173')).toEqual([]); // newer than the list
+    expect(nums('42998')).toEqual([]);
     expect(nums('abrakadabra 77')).toEqual([]);
     expect(nums('')).toEqual([]);
-    expect(await S.inventory('42173')).toEqual([]);
+    expect(await S.inventory('42998')).toEqual([]);
     expect(await S.element(1)).toBeUndefined();
   });
 });
@@ -65,6 +67,19 @@ describe('a parts list', () => {
     for (const l of lots) {
       if (l.how === 3) expect(l.part).toBe('');
       else expect(L.byId.has(l.part), l.part).toBe(true);
+    }
+  });
+  test('of 42173, newer than the part library: what is missing is counted and named, spare pieces are not counted', async () => {
+    const lots = await S.inventory('42173');
+    const c = coverage(lots);
+    expect(S.get('42173')).toMatchObject({ year: 2024, parts: 801 });
+    expect(c.total).toBe(801);
+    expect(lots.filter(l => l.spare).length).toBeGreaterThan(5);
+    expect(c.missing).toBeGreaterThan(20);
+    expect(c.missing / c.total).toBeLessThan(0.15);
+    for (const l of lots.filter(l => l.how === 3)) {
+      expect(l.part, l.num).toBe('');
+      expect(l.name.length, l.num).toBeGreaterThan(3);
     }
   });
   test('every part named in any list exists in the parts database', async () => {

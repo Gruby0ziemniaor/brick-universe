@@ -42,7 +42,7 @@ test('a number typed among the constructions leads to the set', async ({ page })
 test('says when a set is not in the list', async ({ page }) => {
   await home(page);
   await page.getByRole('button', { name: 'Official sets' }).click();
-  await page.getByLabel('Search', { exact: true }).fill('42173');
+  await page.getByLabel('Search', { exact: true }).fill('42998');
   await expect(page.getByRole('dialog')).toContainText('No set in the list matches.');
   await expect(page.getByTestId('set')).toHaveCount(0);
 });

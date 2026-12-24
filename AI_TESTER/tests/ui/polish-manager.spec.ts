@@ -26,6 +26,7 @@ const QUESTIONS = [
   'znajdź silnik',
   'zestaw 42115',
   'zestaw 42173',
+  'zestaw 42998',
   'jakie są zestawy z koparką?',
   'pokaż szablony zawieszenia',
   'moje konstrukcje',

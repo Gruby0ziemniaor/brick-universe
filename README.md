@@ -8,7 +8,7 @@ Brick Universe is an independent program. LEGO® is a trademark of the LEGO Grou
 
 ## Install on Windows
 
-1. Run `Brick-Universe-Setup-1.1.0.exe`.
+1. Run `Brick-Universe-Setup-1.1.1.exe`.
 2. The installer is not signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
 3. Choose the folder. Shortcuts appear on the desktop and in the Start menu, and `.brick` files open with the program.
 
@@ -28,7 +28,7 @@ The same program also runs as a private page in Claude, with nothing to install.
 | **Build** | Search 14,073 parts, place them with snapping at real studs, holes, axles and pins, rotate, paint, copy, mirror, line up, measure, undo. The panel shows what fits on a part and what could replace it. Groups work as layers |
 | **ROZŁÓŻ KONSTRUKCJĘ** | One button in Build takes a model apart into bodywork, chassis, suspension, steering, engine, drive and wheels, each with its name, and puts it back together |
 | **AI build** | Describe a model in Polish or English, with its drive, suspension, size and colours. It asks when the main choice is open, plans, builds and checks in the background, says what it cannot do, and can be cancelled |
-| **Find** | 19,798 official sets with their parts lists, 35 real vehicles with sourced dimensions, and constructions to use again: chassis, suspensions, gears and your own |
+| **Find** | 29,001 official sets, 21,435 of them with a parts list, 35 real vehicles with sourced dimensions, and constructions to use again: chassis, suspensions, gears and your own |
 | **World** | Drive, dig, lift and float in one open world with nine places. Watch the shock absorbers and motors while driving. Keys, mouse, on-screen levers and gamepads |
 | **Test lab** | A test hall and an outdoor track with sixteen tests: a wall at the end of a run-up of 5 to 50 m, a flood that fills the whole hall, wind, earthquake, suspension track and more. Seven cameras, a replay, a report and a comparison of two tests |
 | **Check** | Overlaps, loose parts, strength, weight on each wheel, symmetry, requirements you set, and improvements shown beside the original, which change nothing until you accept them |
@@ -39,7 +39,7 @@ The same program also runs as a private page in Claude, with nothing to install.
 
 - Every part comes from the LDraw parts library. A part that is not in it is never shown as one that is.
 - For an official set the program knows **which parts** it has, not **how they are joined**. There is no verified 3D file of the finished sets in it, so it does not show one. A model "of that vehicle" is the program's own design, and it says so.
-- The list of sets ends in September 2022. A newer set, such as 42173, is not in it. The Windows program can look newer sets up with your own Rebrickable key.
+- The list of sets is that of 23 December 2026. The part library is older (LDraw, June 2022), so newer sets contain parts that the program does not have: about 4 % of the pieces in sets of 2023 and 9 % in those of 2026. It counts and names them, and never puts another part in their place. The Windows program can look up sets that came later with your own Rebrickable key.
 
 ## Optional services
 

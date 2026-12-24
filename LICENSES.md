@@ -12,7 +12,7 @@ LDCad Shadow Library, © Roland Melkert and contributors, https://github.com/Rol
 
 ## Official sets
 
-The list of sets, their parts lists and the element numbers in `sets/` come from the catalogue files of Rebrickable, https://rebrickable.com/downloads, which may be used "for any purpose". The state is that of 6 September 2022, taken from the TidyTuesday collection (https://github.com/rfordatascience/tidytuesday, CC0 1.0). Part and colour numbers were matched with this program's own parts; where a part differs or is missing, the program says so.
+The list of sets, their parts lists and the element numbers in `sets/` come from the catalogue files of Rebrickable, https://rebrickable.com/downloads, which may be used "for any purpose". The state is that of 23 December 2026. Part and colour numbers were matched with this program's own parts; where a part differs or is missing, the program says so.
 
 ## Real vehicles
 
