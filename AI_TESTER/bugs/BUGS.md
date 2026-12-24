@@ -2,7 +2,7 @@
 
 > Written by `npm run qa`. The source is one JSON file per bug in this folder. How to register one: [BUG_REPORT_TEMPLATE.md](../BUG_REPORT_TEMPLATE.md).
 
-34 bugs, 0 open.
+37 bugs, 0 open.
 
 ## BUG-001
 
@@ -1312,4 +1312,121 @@ History:
 - 2026-12-23 22:51 **open** by tester, version 1.0.3, source `26f26bdcac4e8ebb`: Found and reproduced.
 - 2026-12-23 22:51 **fixed** by developer, version 1.0.3, source `26f26bdcac4e8ebb`: A line with the number of results on the other tabs, one click away.
 - 2026-12-23 22:56 **verified** by tester, version 1.1.0, source `f65da6c199882cf4`: Executed again: SFC-07 passed.
+
+## BUG-035
+
+**English words are left in Polish laboratory reports, part categories and colours**
+
+- Severity: **Low**
+- Status: **verified**
+- Area: language; cases LNG-04, LNG-05
+- Found: 2026-12-23 in version 1.1.0 (source `f65da6c199882cf4`), Linux 6.18.44-fc-v5705
+
+Seen on a picture of the report after a crash: "Zatrzymano 4 cm od celu: wall". Only whole texts were compared before, so a single forgotten word inside a sentence was not noticed. Also left: "height" (wrecking ball), "turns" (endurance), some 25 categories of parts, 25 rare colours and the names of 21 parts that the built-in models use. A crash into loose blocks also gives the distance to a wall that is not there.
+
+Steps:
+
+1. Set the language to Polish
+2. Run the crash test, the wrecking ball and the endurance test
+3. Open the list of categories and the rare colours
+
+Expected: No English word is left, apart from brand names.
+
+Actual:
+
+```text
+Zatrzymano: 4 cm od celu: wall
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/lab/lab.ts:793`, `src/app/i18n/pl-core.ts:273`, `src/app/i18n/pl-parts.ts:1`
+
+Recommended repair: Translate the sentences as a whole and compare every word of a Polish text with the words of the English ones.
+
+History:
+
+- 2026-12-23 23:54 **open** by tester, version 1.1.0, source `f65da6c199882cf4`: Found and reproduced.
+- 2026-12-24 00:25 **fixed** by developer, version 1.1.0, source `7159373b19d1313a`: Sentences are translated as a whole; kinds of parts, rare colours and the parts of the built-in models have Polish names; a crash into blocks names the blocks.
+- 2026-12-24 00:29 **reopened** by tester, version 1.1.0, source `7159373b19d1313a`: Executed again: still failing in LNG-05.
+- 2026-12-24 00:31 **fixed** by developer, version 1.1.0, source `bce5f478a0a534f5`: The last leftover, the infrared lens colour, has a Polish name too.
+- 2026-12-24 00:35 **verified** by tester, version 1.1.0, source `bce5f478a0a534f5`: Executed again: LNG-04, LNG-05 passed.
+
+## BUG-036
+
+**The manager answers partly in English and does not understand three Polish questions**
+
+- Severity: **Low**
+- Status: **verified**
+- Area: language; cases LNG-06
+- Found: 2026-12-24 in version 1.1.0 (source `bba1bbe724ba22ed`), Linux 6.18.44-fc-v5705
+
+The answer about the cost begins "szacunkowo at", and the lists of parts in the answers have English names and colours, although the program has Polish ones. "Jaką ma siłę ciągu?" and "podsumuj projekt" are not understood, and "pokaż słabe punkty" looks for a part of that name.
+
+Steps:
+
+1. Set the language to Polish and open the off-road vehicle
+2. Ask: ile to kosztuje? jakie części są w modelu? jaką ma siłę ciągu? pokaż słabe punkty
+
+Expected: Whole answers in Polish.
+
+Actual:
+
+```text
+szacunkowo at €222,07 za 1 957 części ... 203× Plate 1 x 1, Dark Green (3024)
+```
+
+Evidence: the output above
+
+Suspected place: `src/app/i18n/pl-core.ts:80`, `src/core/manager/intent.ts:270`
+
+Recommended repair: Translate the sentence as a whole; let the lines of a list use the names of parts and colours.
+
+History:
+
+- 2026-12-24 00:24 **open** by tester, version 1.1.0, source `bba1bbe724ba22ed`: Found and reproduced.
+- 2026-12-24 00:25 **fixed** by developer, version 1.1.0, source `7159373b19d1313a`: The cost sentence has its own translation, lines of lists use the Polish names of parts and colours, and the three questions are understood.
+- 2026-12-24 00:29 **verified** by tester, version 1.1.0, source `7159373b19d1313a`: Executed again: LNG-06 passed.
+- 2026-12-24 01:02 **reopened** by tester, version 1.1.0, source `bce5f478a0a534f5`: Executed again: still failing in LNG-06.
+- 2026-12-24 01:13 **fixed** by developer, version 1.1.0, source `a100b69ccaba6130`: The answers were right; the test waited only 150 s for a crash that took 150.4 s beside two other tests. It now waits longer.
+- 2026-12-24 01:43 **verified** by tester, version 1.1.0, source `a100b69ccaba6130`: Executed again: LNG-06 passed.
+
+## BUG-037
+
+**A crash report shows an impossible force of millions of newtons**
+
+- Severity: **Medium**
+- Status: **verified**
+- Area: lab; cases LAB-21
+- Found: 2026-12-24 in version 1.1.0 (source `a100b69ccaba6130`), Linux 6.18.44-fc-v5705
+
+After the off-road vehicle has broken at the wall, pieces are wedged between each other, the wall and the floor. The contact solver then reports forces it has not applied (up to 12 million N), and the report shows them as the highest force. The same forces made the pieces freeze for some tenths of a second, because a loss of energy was worked out from them.
+
+Steps:
+
+1. Open the off-road vehicle
+2. Test lab, Crash, distance 5 m, speed 4 m/s, start
+3. Read "Highest force" in the report
+
+Expected: About 1,400 to 2,400 N: 2 kg stopped from 4 m/s within one step of 1/240 s need 1,900 N.
+
+Actual:
+
+```text
+2,838,934.7 N
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/sim/simulation.ts:1287`
+
+Recommended repair: Limit each reported contact force to what the momentum, the weight and driven plates can give in one step.
+
+History:
+
+- 2026-12-24 01:13 **open** by tester, version 1.1.0, source `a100b69ccaba6130`: Found and reproduced.
+- 2026-12-24 01:13 **fixed** by developer, version 1.1.0, source `a100b69ccaba6130`: Contact forces are cut down to what momentum, weight and driven plates can give in one step; the reports of tests without wedged pieces are unchanged.
+- 2026-12-24 01:44 **reopened** by tester, version 1.1.0, source `da484011908430c9`: Executed again: still failing in LAB-21.
+- 2026-12-24 01:44 **fixed** by developer, version 1.1.0, source `a100b69ccaba6130`: Contact forces are cut down to what momentum, weight and driven plates can give in one step; the reports of tests without wedged pieces are unchanged.
+- 2026-12-24 01:45 **verified** by tester, version 1.1.0, source `a100b69ccaba6130`: Executed again: LAB-21 passed.
 

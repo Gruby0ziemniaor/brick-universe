@@ -1284,6 +1284,41 @@ export class Simulation {
     return a;
   }
 
+  /**
+   * Pieces wedged between each other, a wall and the floor right after a break make the contact solver report
+   * forces up to millions of newtons on a model that hardly moves. In one step no contact can take more momentum
+   * than everything had and could have the other way round, on top of weight and what a driven plate presses with.
+   * The factors leave room for levers.
+   */
+  private trim(seen: [number, number, V3][]) {
+    if (!seen.some(s => norm(s[2]) > 20 * NEWTON)) return;
+    let mass = 0,
+      energy = 0,
+      most = 5 * NEWTON;
+    for (const c of this.constructs)
+      for (const b of c.bodies) {
+        mass += b.rb.mass();
+        if (b.was) energy += this.kinetic(b, b.was.v, b.was.w) * 1e7;
+      }
+    this.world.forEachActiveRigidBody(rb => {
+      if (!rb.isDynamic() || this.bodyOf.has(rb.handle)) return;
+      const v = norm(this.prior.get(rb.handle)?.v ?? [0, 0, 0]);
+      mass += rb.mass();
+      energy += (rb.mass() * v * v) / 2;
+    });
+    most += 3 * mass * G + (3 * Math.sqrt(2 * mass * energy)) / this.dt;
+    for (const [h1, h2, f] of seen) if ([h1, h2].some(h => this.world.getCollider(h)?.parent()?.isKinematic())) most += 3 * norm(f);
+    for (const s of seen) {
+      const F = norm(s[2]);
+      if (F > most) {
+        s[2] = mulS(s[2], most / F);
+        this.trimmed++;
+      }
+    }
+  }
+  /** contact forces cut down to what is physically possible */
+  trimmed = 0;
+
   private collectImpacts() {
     let n = 0;
     const seen: [number, number, V3][] = [];
@@ -1293,6 +1328,7 @@ export class Simulation {
       seen.push([e.collider1(), e.collider2(), [f.x, f.y, f.z]]);
     });
     this.contactCount = n;
+    this.trim(seen);
     for (const [h1, h2, f] of seen)
       for (const [h, o, s] of [
         [h1, h2, -1],

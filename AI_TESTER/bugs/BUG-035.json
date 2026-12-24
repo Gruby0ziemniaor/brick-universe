@@ -1,0 +1,75 @@
+{
+ "id": "BUG-035",
+ "title": "English words are left in Polish laboratory reports, part categories and colours",
+ "severity": "Low",
+ "status": "verified",
+ "area": "language",
+ "cases": [
+  "LNG-04",
+  "LNG-05"
+ ],
+ "description": "Seen on a picture of the report after a crash: \"Zatrzymano 4 cm od celu: wall\". Only whole texts were compared before, so a single forgotten word inside a sentence was not noticed. Also left: \"height\" (wrecking ball), \"turns\" (endurance), some 25 categories of parts, 25 rare colours and the names of 21 parts that the built-in models use. A crash into loose blocks also gives the distance to a wall that is not there.",
+ "steps": [
+  "Set the language to Polish",
+  "Run the crash test, the wrecking ball and the endurance test",
+  "Open the list of categories and the rare colours"
+ ],
+ "expected": "No English word is left, apart from brand names.",
+ "actual": "Zatrzymano: 4 cm od celu: wall",
+ "evidence": [],
+ "suspect": [
+  "src/core/lab/lab.ts:793",
+  "src/app/i18n/pl-core.ts:273",
+  "src/app/i18n/pl-parts.ts:1"
+ ],
+ "recommendation": "Translate the sentences as a whole and compare every word of a Polish text with the words of the English ones.",
+ "found": {
+  "time": "2026-12-23T23:54:35.241Z",
+  "version": "1.1.0",
+  "hash": "f65da6c199882cf4",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-23T23:54:35.330Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.1.0",
+   "hash": "f65da6c199882cf4",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-24T00:25:05.846Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.1.0",
+   "hash": "7159373b19d1313a",
+   "note": "Sentences are translated as a whole; kinds of parts, rare colours and the parts of the built-in models have Polish names; a crash into blocks names the blocks."
+  },
+  {
+   "time": "2026-12-24T00:29:30.774Z",
+   "status": "reopened",
+   "by": "tester",
+   "version": "1.1.0",
+   "hash": "7159373b19d1313a",
+   "note": "Executed again: still failing in LNG-05."
+  },
+  {
+   "time": "2026-12-24T00:31:10.827Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.1.0",
+   "hash": "bce5f478a0a534f5",
+   "note": "The last leftover, the infrared lens colour, has a Polish name too."
+  },
+  {
+   "time": "2026-12-24T00:35:38.404Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.1.0",
+   "hash": "bce5f478a0a534f5",
+   "note": "Executed again: LNG-04, LNG-05 passed."
+  }
+ ]
+}

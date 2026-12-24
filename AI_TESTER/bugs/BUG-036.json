@@ -1,0 +1,80 @@
+{
+ "id": "BUG-036",
+ "title": "The manager answers partly in English and does not understand three Polish questions",
+ "severity": "Low",
+ "status": "verified",
+ "area": "language",
+ "cases": [
+  "LNG-06"
+ ],
+ "description": "The answer about the cost begins \"szacunkowo at\", and the lists of parts in the answers have English names and colours, although the program has Polish ones. \"Jaką ma siłę ciągu?\" and \"podsumuj projekt\" are not understood, and \"pokaż słabe punkty\" looks for a part of that name.",
+ "steps": [
+  "Set the language to Polish and open the off-road vehicle",
+  "Ask: ile to kosztuje? jakie części są w modelu? jaką ma siłę ciągu? pokaż słabe punkty"
+ ],
+ "expected": "Whole answers in Polish.",
+ "actual": "szacunkowo at €222,07 za 1 957 części ... 203× Plate 1 x 1, Dark Green (3024)",
+ "evidence": [],
+ "suspect": [
+  "src/app/i18n/pl-core.ts:80",
+  "src/core/manager/intent.ts:270"
+ ],
+ "recommendation": "Translate the sentence as a whole; let the lines of a list use the names of parts and colours.",
+ "found": {
+  "time": "2026-12-24T00:24:26.538Z",
+  "version": "1.1.0",
+  "hash": "bba1bbe724ba22ed",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-24T00:24:26.627Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.1.0",
+   "hash": "bba1bbe724ba22ed",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-24T00:25:06.110Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.1.0",
+   "hash": "7159373b19d1313a",
+   "note": "The cost sentence has its own translation, lines of lists use the Polish names of parts and colours, and the three questions are understood."
+  },
+  {
+   "time": "2026-12-24T00:29:30.775Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.1.0",
+   "hash": "7159373b19d1313a",
+   "note": "Executed again: LNG-06 passed."
+  },
+  {
+   "time": "2026-12-24T01:02:16.481Z",
+   "status": "reopened",
+   "by": "tester",
+   "version": "1.1.0",
+   "hash": "bce5f478a0a534f5",
+   "note": "Executed again: still failing in LNG-06."
+  },
+  {
+   "time": "2026-12-24T01:13:45.655Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.1.0",
+   "hash": "a100b69ccaba6130",
+   "note": "The answers were right; the test waited only 150 s for a crash that took 150.4 s beside two other tests. It now waits longer."
+  },
+  {
+   "time": "2026-12-24T01:43:28.183Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.1.0",
+   "hash": "a100b69ccaba6130",
+   "note": "Executed again: LNG-06 passed."
+  }
+ ]
+}

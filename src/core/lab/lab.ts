@@ -701,6 +701,7 @@ export class LabRun {
       const q = qaxis([0, 1, 0], turn);
       const share = [1, 0.5, 0.25][P.overlap];
       const name = ['concrete wall', 'steel wall', 'steel post', 'loose blocks'][P.obstacle];
+      const thing = ['wall', 'wall', 'post', 'blocks'][P.obstacle];
       if (P.obstacle < 2) {
         const w = Math.max(120, W * 4) * k,
           h = Math.max(50, H * 1.7) * k,
@@ -751,7 +752,7 @@ export class LabRun {
           now = rail.speed();
         if (rail.on) {
           rail.pull(t, dt);
-          this.note = `${num(Math.max(0, left) / 100, 1)} m to the ${P.obstacle === 2 ? 'post' : P.obstacle === 3 ? 'blocks' : 'wall'}`;
+          this.note = `${num(Math.max(0, left) / 100, 1)} m to the ${thing}`;
           this.progress = Math.min(0.9, (rail.gone() / way) * 0.9);
           this.eta = left / Math.max(20, now);
           if (left < gap) {
@@ -790,7 +791,7 @@ export class LabRun {
         if (vi)
           this.rows.push(
             ['Bounced back at', `${num(back / 100, 2)} m/s`],
-            ['Stopped', `${num(Math.max(0, way - rail.gone()), 0)} cm from the ${P.obstacle === 2 ? 'post' : 'wall'}`],
+            ['Stopped', `${num(Math.max(0, way - rail.gone()), 0)} cm from the ${thing}`],
           );
       };
     } else if (id === 'collision') {

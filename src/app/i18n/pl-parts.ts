@@ -1,4 +1,5 @@
 /** Polish names for parts and colours. The library names some 14 000 parts in English; the usual words are put into Polish here. */
+import { digits } from './i18n.ts';
 const PARTS: [string, string][] = [
   ['Technic Axle Pin Long', 'Długa oś z pinem Technic'],
   ['Technic Axle Pin', 'Oś z pinem Technic'],
@@ -131,6 +132,8 @@ const PARTS: [string, string][] = [
   ['Electric Motor', 'Silnik elektryczny'],
   ['Electric Power Functions', 'Power Functions:'],
   ['Electric Powered Up', 'Powered Up:'],
+  ['Power Functions', 'Power Functions:'],
+  ['Powered Up', 'Powered Up:'],
   ['Electric', 'Elektryka:'],
   ['Hose Flexible', 'Wąż elastyczny'],
   ['Hose', 'Wąż'],
@@ -502,6 +505,10 @@ const rest = long(REST).map(([a, b]) => [new RegExp(`(?<=[ (])${a.replace('#', '
 const NOT = /^(Brick Universe|Brick Link|Car[a-z]|Plant )/;
 /** a part's name in Polish, or null when it does not begin like one */
 export function partPl(s: string): string | null {
+  // “Winch (6)”: a kind and how many parts it has
+  const [, name, many = ''] = /^(.*?)( \(\d+\))?$/.exec(s) ?? ['', s];
+  const known = WHOLE[s] ?? KINDS[name];
+  if (known) return known + (WHOLE[s] ? '' : many);
   if (s.length > 160 || NOT.test(s)) return null;
   // only names look like this: a kind of part and then a size, a number or a description with capitals
   const m = start.find(x => x[0].test(s));
@@ -513,6 +520,15 @@ export function partPl(s: string): string | null {
   const t = rest.reduce((x, [a, b]) => x.replace(a, (_, k) => `\u0001${done.push(b.replace('#', k)) - 1}\u0002`), tail);
   if (/[A-Za-z]{3,}|\b(on|at|to|in|of|by|or)\b/.test(t)) return null;
   return m[1] + t.replace(/\u0001(\d+)\u0002/g, (_, k) => done[+k]).replace(/ {2,}/g, ' ');
+}
+/** a line of a list of parts: “3× Plate 1 x 2, Dark Green (3023)”, “1× Wheel: £0.40”, “Technic Bush (3713)” */
+export function linePl(s: string): string | null {
+  const m = /^(?:([\d,]+)× )?(.+?)(?:, ([A-Z][A-Za-z ]+))?( \([\w-]+\)|: \S+)?$/.exec(s);
+  if (!m || (!m[1] && !m[4]) || /×|^- /.test(m[2])) return null;
+  const name = partPl(m[2]),
+    colour = m[3] ? colourPl(m[3]) : null;
+  if (!name && !colour) return null;
+  return `${m[1] ? digits(m[1]) + '× ' : ''}${name ?? m[2]}${m[3] ? ', ' + (colour ?? m[3]) : ''}${m[4]?.startsWith(':') ? digits(m[4]) : (m[4] ?? '')}`;
 }
 
 const COLOURS: Record<string, string> = {
@@ -553,6 +569,31 @@ const COLOURS: Record<string, string> = {
   'Yellowish Green': 'żółtozielony',
   'Milky White': 'mlecznobiały',
   'Flat Silver': 'matowosrebrny',
+  'Flamingo Pink': 'flamingowy różowy',
+  'Maersk Blue': 'niebieski Maersk',
+  'Earth Orange': 'ziemisty pomarańczowy',
+  'Light Orange Brown': 'jasny pomarańczowobrązowy',
+  'Fabuland Brown': 'brązowy Fabuland',
+  'Fabuland Red': 'czerwony Fabuland',
+  'Fabuland Orange': 'pomarańczowy Fabuland',
+  'Fabuland Lime': 'limonkowy Fabuland',
+  'Fire Yellow': 'ognisty żółty',
+  'Antique Brass': 'stary mosiądz',
+  'Reddish Gold': 'czerwonozłoty',
+  'Lemon Metallic': 'cytrynowy metaliczny',
+  'Glow In Dark Opaque': 'świecący w ciemności, kryjący',
+  'Glow In Dark Trans': 'świecący w ciemności, przezroczysty',
+  'Glow In Dark White': 'świecący w ciemności, biały',
+  'Speckle Black Copper': 'czarny nakrapiany miedzią',
+  'Speckle Black Silver': 'czarny nakrapiany srebrem',
+  'Speckle Black Gold': 'czarny nakrapiany złotem',
+  'Speckle Dark Bluish Grey Silver': 'ciemny niebieskoszary nakrapiany srebrem',
+  'Main Colour': 'kolor główny',
+  'Edge Colour': 'kolor krawędzi',
+  'Trans Black IR Lens': 'przezroczysty czarny (soczewka podczerwieni)',
+  'Electric Contact Alloy': 'styk elektryczny, stop metalu',
+  'Electric Contact Copper': 'styk elektryczny, miedź',
+  'Trans Sticker': 'przezroczysta naklejka',
 };
 const SHADES: Record<string, string> = {
   'Very Light': 'bardzo jasny',
@@ -571,6 +612,60 @@ const SHADES: Record<string, string> = {
   Metallic: 'metaliczny',
   'Glitter Trans': 'brokatowy przezroczysty',
   'Opal Trans': 'opalizujący przezroczysty',
+};
+/** kinds of parts in the list of the library, where the start of a name says too little */
+const KINDS: Record<string, string> = {
+  'Minifig Accessory': 'Figurka: akcesoria',
+  'Minifig Headwear': 'Figurka: nakrycia głowy',
+  'Minifig Neckwear': 'Figurka: na szyję',
+  'Minifig Hipwear': 'Figurka: na biodra',
+  'Minifig Footwear': 'Figurka: obuwie',
+  Figure: 'Postać',
+  'Figure Accessory': 'Postać: akcesoria',
+  'Constraction Accessory': 'Constraction: akcesoria',
+  Vehicle: 'Pojazd',
+  Roadsign: 'Znak drogowy',
+  'Sheet Fabric': 'Tkanina',
+  'Sheet Plastic': 'Folia',
+  'Sheet Cardboard': 'Karton',
+  Monorail: 'Kolej jednoszynowa',
+  Plane: 'Samolot',
+  Screw: 'Śruba',
+  Winch: 'Wciągarka',
+  Sphere: 'Kula',
+  Arm: 'Ramię',
+  Conveyor: 'Przenośnik',
+  Cockpit: 'Kokpit',
+  Tipper: 'Wywrotka',
+  Rack: 'Listwa zębata',
+  Tractor: 'Traktor',
+  Exhaust: 'Wydech',
+  Platform: 'Platforma',
+  Trailer: 'Przyczepa',
+  Helper: 'Pomocnicze',
+};
+/** whole names of parts that the built-in models use and that follow no pattern */
+const WHOLE: Record<string, string> = {
+  'Wheel Rim 20 x 30 with 6 Spokes and External Ribs': 'Felga 20 x 30 z 6 szprychami i żebrami na zewnątrz',
+  'Wheel Rim 26 x 43 with 6 Spokes and 6 Pegholes': 'Felga 26 x 43 z 6 szprychami i 6 otworami na piny',
+  'Wheel Rim 26 x 43 with 6 Spokes and 3 Pegholes': 'Felga 26 x 43 z 6 szprychami i 3 otworami na piny',
+  'Tyre 38/ 50 x 43 Off Road': 'Opona terenowa 38/50 x 43',
+  'Tyre 28/ 23 x 43 ZR Street': 'Opona szosowa 28/23 x 43 ZR',
+  'Technic Gear 24 Tooth with Single Axle Hole': 'Zębatka Technic 24 zęby z jednym otworem na oś',
+  'Technic Grabber Arm Claw / Hook with 3L Liftarm Thick': 'Chwytak / hak Technic z grubą belką 3L',
+  'Technic Excavator Bucket 4 x 5': 'Łyżka koparki Technic 4 x 5',
+  'Technic Beam 3 x 3 T-shaped': 'Belka Technic 3 x 3 w kształcie T',
+  'Technic Beam 5 x 0.5 Liftarm with Axle Holes at Both Ends': 'Cienka belka Technic 5 x 0,5 z otworami na oś na obu końcach',
+  'Technic Shock Absorber 6.5L Stiff (Complete)': 'Amortyzator Technic 6,5L twardy (kompletny)',
+  'Technic Wheel Spindle': 'Zwrotnica koła Technic',
+  'Technic Wheel Spindle Steering Arm': 'Ramię zwrotnicy Technic',
+  'Technic Wheel Spindle Axle Driver': 'Zabierak osi w zwrotnicy Technic',
+  'Technic Differential with One Gear 28 Tooth Bevel': 'Dyferencjał Technic z jedną zębatką stożkową 28 zębów',
+  'Electric Power Functions Rechargeable Battery Box (Complete)': 'Power Functions: akumulator (kompletny)',
+  'Electric Power Functions Servo Motor': 'Power Functions: serwomotor',
+  'Power Functions Servo Motor': 'Power Functions: serwomotor',
+  'Door 1 x 4 x 6 Smooth with Square Handle Plinth': 'Drzwi 1 x 4 x 6 gładkie z kwadratową podstawą klamki',
+  'Window 1 x 4 x 3 without Shutter Tabs': 'Okno 1 x 4 x 3 bez zaczepów na okiennice',
 };
 export function colourPl(s: string): string | null {
   const c = COLOURS[s];

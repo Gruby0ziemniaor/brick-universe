@@ -2,7 +2,7 @@
 
 > Written by `npm run qa -- report` from executed tests only. Do not edit by hand.
 
-Program version **1.1.0**, source `f65da6c199882cf4`, 2026-12-23 23:34 UTC, Linux 6.18.44-fc-v5705, Node v22.24.0, 4 processor cores.
+Program version **1.1.0**, source `a100b69ccaba6130`, 2026-12-24 01:45 UTC, Linux 6.18.44-fc-v5705, Node v22.24.0, 4 processor cores.
 
 ## Verdict
 
@@ -12,20 +12,20 @@ Program version **1.1.0**, source `f65da6c199882cf4`, 2026-12-23 23:34 UTC, Linu
 
 | | Cases | Critical |
 |---|---|---|
-| Total | 226 | 57 |
-| Passed | 219 | 56 |
+| Total | 229 | 57 |
+| Passed | 222 | 56 |
 | Failed | 0 | 0 |
 | Blocked | 1 | 0 |
 | Untested | 6 | 1 |
 
-Behind these cases are 733 automated tests that ran with this source: 732 passed, 0 failed, 1 blocked.
+Behind these cases are 766 automated tests that ran with this source: 765 passed, 0 failed, 1 blocked.
 
 ### How the score is calculated
 
-1. Every case has a weight: critical 8, high 4, medium 2, low 1. Cases that ran: 1017 points passed, 0 points failed. 1017 / (1017 + 0) = **100.0 %**.
+1. Every case has a weight: critical 8, high 4, medium 2, low 1. Cases that ran: 1025 points passed, 0 points failed. 1025 / (1025 + 0) = **100.0 %**.
 2. Every open bug costs extra: Critical 15, High 5, Medium 2, Low 0.5. No open bug: **-0**.
 3. Limits: never more than the coverage while that is below 80 %, at most 89 while a critical case is untested or blocked, at most 59 while one fails or a critical bug is open. Here the score is limited to 89 because 1 critical case(s) are not tested: DSK-04.
-4. Cases that did not run are **not** counted as passed. They lower the coverage: 1017 of 1040 points were tested.
+4. Cases that did not run are **not** counted as passed. They lower the coverage: 1025 of 1048 points were tested.
 
 **Production-ready** needs all of this: every critical case passed, no open bug of severity Critical or High, coverage and score of at least 90.
 
@@ -44,7 +44,7 @@ Behind these cases are 733 automated tests that ran with this source: 732 passed
 | Mechanical systems: gears, joints, suspension | 17 |  |  |  | 100 % |
 | Vehicles and controls | 7 |  |  | 1 | 100 % |
 | Virtual world | 7 |  |  | 1 | 100 % |
-| Destruction laboratory | 20 |  |  |  | 100 % |
+| Destruction laboratory | 21 |  |  |  | 100 % |
 | Import and export | 8 |  |  |  | 100 % |
 | Building instructions | 5 |  |  |  | 100 % |
 | Parts counting and cost | 4 |  |  | 1 | 100 % |
@@ -57,13 +57,13 @@ Behind these cases are 733 automated tests that ran with this source: 732 passed
 | Web edition | 3 |  |  |  | 100 % |
 | Source code | 1 |  |  |  | 100 % |
 | Official sets, real vehicles and ready constructions | 7 |  |  |  | 100 % |
-| Polish and English | 4 |  |  |  | 100 % |
+| Polish and English | 6 |  |  |  | 100 % |
 
 ## Open bugs
 
 None.
 
-Repaired and verified by running the tests again: BUG-001 (High), BUG-002 (Medium), BUG-003 (High), BUG-004 (Medium), BUG-005 (High), BUG-006 (High), BUG-007 (Medium), BUG-008 (Medium), BUG-009 (Low), BUG-010 (Low), BUG-011 (Low), BUG-012 (Low), BUG-013 (High), BUG-014 (Medium), BUG-015 (Low), BUG-016 (Low), BUG-017 (Low), BUG-018 (Low), BUG-019 (Medium), BUG-020 (High), BUG-021 (Medium), BUG-022 (High), BUG-023 (High), BUG-024 (Medium), BUG-025 (Medium), BUG-026 (Critical), BUG-027 (High), BUG-028 (High), BUG-029 (High), BUG-030 (Medium), BUG-031 (Medium), BUG-032 (Medium), BUG-033 (Low), BUG-034 (Low).
+Repaired and verified by running the tests again: BUG-001 (High), BUG-002 (Medium), BUG-003 (High), BUG-004 (Medium), BUG-005 (High), BUG-006 (High), BUG-007 (Medium), BUG-008 (Medium), BUG-009 (Low), BUG-010 (Low), BUG-011 (Low), BUG-012 (Low), BUG-013 (High), BUG-014 (Medium), BUG-015 (Low), BUG-016 (Low), BUG-017 (Low), BUG-018 (Low), BUG-019 (Medium), BUG-020 (High), BUG-021 (Medium), BUG-022 (High), BUG-023 (High), BUG-024 (Medium), BUG-025 (Medium), BUG-026 (Critical), BUG-027 (High), BUG-028 (High), BUG-029 (High), BUG-030 (Medium), BUG-031 (Medium), BUG-032 (Medium), BUG-033 (Low), BUG-034 (Low), BUG-035 (Low), BUG-036 (Low), BUG-037 (Medium).
 
 ## Failed cases
 
@@ -85,27 +85,27 @@ Machine: Intel(R) Xeon(R) Processor @ 2.30GHz x4, ANGLE (Google, Vulkan 1.3.0 (S
 
 | Project | Parts | Open | Save | Paint all | Undo | Memory (JS / all processes) | Draw calls | Triangles | FPS | p50 / p95 / p99 / worst ms | Spikes | CPU: page / graphics |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| small | 150 | 245 ms | 123 ms | 10 ms | 10 ms | 24.4 / 647 MB | 79 | 149798 | 10.3 | 83.4 / 166.7 / 183.3 / 183.3 | 0 of 47 | 6 % / 107 % |
-| medium | 982 | 317 ms | 334 ms | 32 ms | 36 ms | 28.2 / 647 MB | 165 | 552084 | 4.2 | 233.3 / 316.7 / 416.7 / 416.7 | 0 of 47 | 5 % / 103 % |
-| large | 10802 | 651 ms | 2026 ms | 602 ms | 639 ms | 76.9 / 829 MB | 88 | 4108484 | 2.5 | 383.3 / 566.6 / 566.6 / 566.6 | 0 of 27 | 4 % / 101 % |
-| world, driving | - | 5052 ms | - | - | - | - / 1025 MB | 208 | 723805 | 4.9 | 183.4 / 283.4 / 300 / 300 | 0 of 37 | 33 % / 81 % |
+| small | 150 | 246 ms | 125 ms | 13 ms | 8 ms | 24 / 651 MB | 79 | 149798 | 10.7 | 83.3 / 183.3 / 200 / 200 | 0 of 47 | 7 % / 107 % |
+| medium | 982 | 373 ms | 360 ms | 40 ms | 34 ms | 28.4 / 643 MB | 165 | 552084 | 5.3 | 183.3 / 283.3 / 333.3 / 333.3 | 0 of 47 | 5 % / 103 % |
+| large | 10802 | 633 ms | 1733 ms | 325 ms | 286 ms | 77 / 835 MB | 88 | 4108484 | 2.5 | 366.5 / 650 / 733.2 / 733.2 | 0 of 27 | 3 % / 101 % |
+| world, driving | - | 5158 ms | - | - | - | - / 1017 MB | 208 | 717325 | 4.9 | 183.4 / 250.1 / 266.7 / 266.7 | 0 of 37 | 34 % / 81 % |
 
 | Physics alone | Parts | Moving bodies | Speed against real time | Mean step | 99th percentile | Worst step |
 |---|---|---|---|---|---|---|
-| red_supercar | 1563 | 9 | 4.6x | 0.91 ms | 1.6 ms | 2 ms | 0 per second, 0 ms |
-| tank | 1393 | 8 | 2.0x | 2.11 ms | 14.9 ms | 25 ms | 0 per second, 0 ms |
-| excavator | 913 | 10 | 1.7x | 2.41 ms | 11.0 ms | 12 ms | 0 per second, 0 ms |
-| crane | 901 | 11 | 2.0x | 2.08 ms | 9.4 ms | 15 ms | 0 per second, 0 ms |
-| robot | 1641 | 8 | 3.9x | 1.06 ms | 3.9 ms | 4 ms | 0 per second, 0 ms |
-| house | 982 | 15 | 25.7x | 0.16 ms | 0.9 ms | 1 ms | 0 per second, 0 ms |
-| offroad | 1957 | 20 | 1.6x | 2.52 ms | 3.0 ms | 3 ms | 0 per second, 0 ms |
+| red_supercar | 1563 | 9 | 5.3x | 0.78 ms | 1.5 ms | 6 ms | 0 per second, 0 ms |
+| tank | 1393 | 8 | 1.4x | 3.07 ms | 18.6 ms | 23 ms | 0 per second, 0 ms |
+| excavator | 913 | 10 | 1.3x | 3.12 ms | 13.5 ms | 15 ms | 0 per second, 0 ms |
+| crane | 901 | 11 | 1.4x | 3.04 ms | 13.8 ms | 29 ms | 0 per second, 0 ms |
+| robot | 1641 | 8 | 3.1x | 1.36 ms | 5.0 ms | 8 ms | 0 per second, 0 ms |
+| house | 982 | 15 | 23.1x | 0.18 ms | 1.1 ms | 2 ms | 0 per second, 0 ms |
+| offroad | 1957 | 20 | 1.5x | 2.83 ms | 4.4 ms | 6 ms | 0 per second, 0 ms |
 
-Memory over six rounds through all screens: 40.2, 41.2, 40.9, 41.7, 42.2, 42.8 MB; shapes 205, 205, 205, 205, 205, 205.
+Memory over six rounds through all screens: 40.3, 41.2, 41, 41.8, 42.5, 42.9 MB; shapes 205, 205, 205, 205, 205, 205.
 
 What would help:
 
 - large: 4.1 million triangles per frame. Use the simpler shapes earlier for far bricks (budget in src/render/engine.ts).
-- Physics: the heaviest example is offroad with 1.7x real time and 20 moving bodies (2.53 ms per step at 240 steps a second). On a slow computer it cannot keep up; fewer bodies or solver rounds would help (src/core/sim/simulation.ts).
+- Physics: the heaviest example is excavator with 1.3x real time and 10 moving bodies (3.12 ms per step at 240 steps a second). On a slow computer it cannot keep up; fewer bodies or solver rounds would help (src/core/sim/simulation.ts).
 - Frame rates were measured without a graphics card and say nothing about a normal computer.
 
 ## Visual and security results
@@ -195,7 +195,7 @@ What would help:
 | MAN-01 | high | passed | The same order in English and Polish | 1 |
 | MAN-02 | high | passed | Strange messages never start something destructive | 1 |
 | MAN-03 | high | passed | Tags in a message stay text | 1 |
-| MAN-04 | high | passed | Answers come from the real model and orders change it | 102 |
+| MAN-04 | high | passed | Answers come from the real model and orders change it | 107 |
 | MAN-05 | medium | passed | Calculated speed, pull and gear ratios | 2 |
 | MAN-06 | high | passed | The manager understands Polish | 2 |
 | MAN-07 | medium | passed | The manager finds sets and constructions and tells what fits | 1 |
@@ -263,6 +263,7 @@ What would help:
 | LAB-18 | high | passed | Water against the exact solution | 1 |
 | LAB-19 | critical | passed | Crash test on the screen: preview, replay, cameras, comparison | 1 |
 | LAB-20 | high | passed | Load on a pitched roof | 1 |
+| LAB-21 | high | passed | No reported force is higher than physics allows | 2 |
 | IOX-01 | critical | passed | Every example model survives LDraw export and import | 1 |
 | IOX-02 | medium | passed | Parts with a wrong colour in a file are not lost | 1 |
 | IOX-03 | high | passed | Unknown parts are counted and named | 1 |
@@ -297,6 +298,8 @@ What would help:
 | LNG-02 | medium | passed | Numbers, plurals, parts and colours are written the Polish way | 3 |
 | LNG-03 | high | passed | The language follows the computer and can be changed at any time | 2 |
 | LNG-04 | high | passed | Every screen in Polish fits a small window | 1 |
+| LNG-05 | medium | passed | Every laboratory test speaks Polish from start to finish | 25 |
+| LNG-06 | medium | passed | The manager understands and answers every kind of question in Polish | 1 |
 | VIS-01 | high | passed | Screen "start": nothing covered, cut off or without a name | 1 |
 | VIS-02 | high | passed | Screen "projects": nothing covered, cut off or without a name | 1 |
 | VIS-03 | high | passed | Screen "build": nothing covered, cut off or without a name | 1 |
@@ -355,6 +358,12 @@ What would help:
 
 | Time (UTC) | Run | Version | Source | Suites | Passed | Failed | Blocked | Minutes | Source untouched |
 |---|---|---|---|---|---|---|---|---|---|
+| 2026-12-24 01:45 | retest (selected tests) | 1.1.0 | `a100b69ccaba6130` | core | 2 | 0 | 0 | 0.7 | yes |
+| 2026-12-24 01:44 | retest (selected tests) | 1.1.0 | `da484011908430c9` | core | 1 | 1 | 0 | 0.6 | yes |
+| 2026-12-24 01:43 | full | 1.1.0 | `a100b69ccaba6130` | types, security, unit, core, ui, e2e, web, desktop, perf | 765 | 0 | 1 | 27.6 | yes |
+| 2026-12-24 01:02 | full | 1.1.0 | `bce5f478a0a534f5` | types, security, unit, core, ui, e2e, web, desktop, perf | 762 | 1 | 1 | 26.5 | yes |
+| 2026-12-24 00:35 | retest (selected tests) | 1.1.0 | `bce5f478a0a534f5` | unit, core, ui | 26 | 0 | 0 | 4.4 | yes |
+| 2026-12-24 00:29 | retest (selected tests) | 1.1.0 | `7159373b19d1313a` | core, ui | 25 | 1 | 0 | 4.4 | yes |
 | 2026-12-23 23:34 | cases (selected tests) | 1.1.0 | `f65da6c199882cf4` | ui | 1 | 0 | 0 | 0.2 | yes |
 | 2026-12-23 23:34 | cases (selected tests) | 1.1.0 | `f65da6c199882cf4` | ui | 1 | 0 | 0 | 0.1 | yes |
 | 2026-12-23 23:34 | cases (selected tests) | 1.1.0 | `f65da6c199882cf4` | ui | 1 | 0 | 0 | 0.2 | yes |
@@ -385,7 +394,11 @@ What would help:
 
 | Version | Source | Score | Coverage | Passed | Failed | Not tested | Open bugs | Verdict |
 |---|---|---|---|---|---|---|---|---|
-| 1.1.0 | `f65da6c199882cf4` | 89 | 98 % | 219 | 0 | 7 | 0 | NOT PROVEN |
+| 1.1.0 | `a100b69ccaba6130` | 89 | 98 % | 222 | 0 | 7 | 0 | NOT PROVEN |
+| 1.1.0 | `da484011908430c9` | 0 | 0 % | 0 | 1 | 228 | 1 | NOT TESTED ENOUGH |
+| 1.1.0 | `bce5f478a0a534f5` | 89 | 98 % | 220 | 1 | 7 | 1 | NOT PROVEN |
+| 1.1.0 | `7159373b19d1313a` | 1 | 1 % | 2 | 1 | 225 | 1 | NOT TESTED ENOUGH |
+| 1.1.0 | `f65da6c199882cf4` | 89 | 98 % | 219 | 0 | 8 | 1 | NOT PROVEN |
 | 1.0.3 | `b00a712917e3e638` | 2 | 2 % | 4 | 0 | 169 | 0 | NOT TESTED ENOUGH |
 | 1.0.2 | `2e3777202ee52f10` | 89 | 95 % | 162 | 0 | 11 | 2 | NOT READY FOR USERS, READY FOR FURTHER TESTING |
 | 1.0.2 | `95dffecede72105d` | 89 | 97 % | 160 | 2 | 7 | 2 | NOT PROVEN |

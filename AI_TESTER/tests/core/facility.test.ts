@@ -227,6 +227,22 @@ describe('testing facility', () => {
     expect(top - low, 'way down before the roof carries it, cm').toBeLessThan(6);
     expect(value(r, 'Carries at least')).toBeGreaterThan(0.5);
   }, 60_000);
+  it.each([
+    ['offroad', 'crash', 4, { speed: 4 }],
+    ['tank', 'drop', Math.sqrt(2 * 9.81 * 1), { height: 100 }],
+  ] as const)(
+    '[LAB-21] %s, %s: no force is higher than the momentum of the model allows',
+    async (model, id, v, params) => {
+      const ps = await put(L, saved(model).items);
+      const r = await go(ps, id, params);
+      const kg = ps.reduce((q, p) => q + p.def.mass, 0) / 1000;
+      expect(r.broken, 'something breaks').toBeGreaterThan(50);
+      // stopped and thrown back at full speed within one step of 1/240 s: harder is not possible
+      expect(r.peakForce).toBeLessThan(kg * 2 * v * 240 + kg * 9.81);
+      expect(r.peakForce).toBeGreaterThan(kg * 9.81);
+    },
+    170_000,
+  );
   it('[LAB-17] the numbers in the report are the numbers of the simulation', async () => {
     const ps = await block();
     let v = 0;

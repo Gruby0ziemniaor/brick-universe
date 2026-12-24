@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { load } from '../../../tests/e2e/lib.ts';
 import { PL } from '../../../src/app/i18n/pl.ts';
+import { leftovers } from '../english.ts';
 import { inspect } from './look.ts';
 
 test.use({ locale: 'pl-PL' });
@@ -44,7 +45,7 @@ test('[LNG-04] every screen is in Polish, and nothing is cut off or covered in a
       await p.waitForTimeout(700);
       const l = await texts(p);
       seen += l.length;
-      for (const t of l) if (ENGLISH.has(t)) left.add(`${screen}: ${t}`);
+      for (const t of l) if (ENGLISH.has(t) || leftovers(t).length) left.add(`${screen}: ${t}`);
       for (const f of (await inspect(p)).layout) if (!f.startsWith('wrong plural')) bad.add(`${screen} ${w}: ${f}`);
       await p.screenshot({ path: `${OUT}/pl-${screen}-${w}.png`, animations: 'disabled', timeout: 60_000 });
     }
@@ -99,6 +100,11 @@ test('[LNG-04] every screen is in Polish, and nothing is cut off or covered in a
   await nav(p, 'Laboratorium');
   await p.waitForTimeout(6000);
   await look('lab');
+  await p.getByRole('button', { name: 'Uruchom próbę' }).click();
+  await expect(p.getByTestId('report')).toBeVisible({ timeout: 180_000 });
+  await p.getByTestId('report').locator('summary').click();
+  await p.waitForTimeout(1000);
+  await look('lab-report');
   await nav(p, 'Instrukcja');
   await p.waitForTimeout(8000);
   await look('manual');

@@ -229,6 +229,7 @@ const KNOWN = new Set(
 /** texts whose pieces are translated one by one or in every form; tests/unit/polish.test.ts shows each of them */
 const COMPOSED = new Set([
   '{0} in {1}. Most used: {2}',
+  '{0} {1} for {2}. {3} Postage is not included. Most expensive: {4}',
   'Found in the library: {0}',
   '{0} part type{1} not in the database and cannot be shown: {2}',
   '{0} part{1} no mirrored version and {2} left out',

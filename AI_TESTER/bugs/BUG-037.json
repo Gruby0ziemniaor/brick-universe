@@ -1,0 +1,72 @@
+{
+ "id": "BUG-037",
+ "title": "A crash report shows an impossible force of millions of newtons",
+ "severity": "Medium",
+ "status": "verified",
+ "area": "lab",
+ "cases": [
+  "LAB-21"
+ ],
+ "description": "After the off-road vehicle has broken at the wall, pieces are wedged between each other, the wall and the floor. The contact solver then reports forces it has not applied (up to 12 million N), and the report shows them as the highest force. The same forces made the pieces freeze for some tenths of a second, because a loss of energy was worked out from them.",
+ "steps": [
+  "Open the off-road vehicle",
+  "Test lab, Crash, distance 5 m, speed 4 m/s, start",
+  "Read \"Highest force\" in the report"
+ ],
+ "expected": "About 1,400 to 2,400 N: 2 kg stopped from 4 m/s within one step of 1/240 s need 1,900 N.",
+ "actual": "2,838,934.7 N",
+ "evidence": [],
+ "suspect": [
+  "src/core/sim/simulation.ts:1287"
+ ],
+ "recommendation": "Limit each reported contact force to what the momentum, the weight and driven plates can give in one step.",
+ "found": {
+  "time": "2026-12-24T01:13:44.956Z",
+  "version": "1.1.0",
+  "hash": "a100b69ccaba6130",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-24T01:13:45.068Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.1.0",
+   "hash": "a100b69ccaba6130",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-24T01:13:45.378Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.1.0",
+   "hash": "a100b69ccaba6130",
+   "note": "Contact forces are cut down to what momentum, weight and driven plates can give in one step; the reports of tests without wedged pieces are unchanged."
+  },
+  {
+   "time": "2026-12-24T01:44:23.482Z",
+   "status": "reopened",
+   "by": "tester",
+   "version": "1.1.0",
+   "hash": "da484011908430c9",
+   "note": "Executed again: still failing in LAB-21."
+  },
+  {
+   "time": "2026-12-24T01:44:23.867Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.1.0",
+   "hash": "a100b69ccaba6130",
+   "note": "Contact forces are cut down to what momentum, weight and driven plates can give in one step; the reports of tests without wedged pieces are unchanged."
+  },
+  {
+   "time": "2026-12-24T01:45:06.753Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.1.0",
+   "hash": "a100b69ccaba6130",
+   "note": "Executed again: LAB-21 passed."
+  }
+ ]
+}

@@ -2462,6 +2462,21 @@
    ]
   },
   {
+   "id": "LAB-21",
+   "area": "lab",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "No reported force is higher than physics allows",
+   "steps": [
+    "Drive the off-road vehicle into the wall at 4 m/s, drop the tank from 1 m",
+    "Compare the highest force with the momentum of the model"
+   ],
+   "expected": "The force stays below twice the momentum taken away within one step of the simulation, plus the weight, also while broken pieces are wedged between wall and floor.",
+   "auto": [
+    "[LAB-21]"
+   ]
+  },
+  {
    "id": "IOX-01",
    "area": "files",
    "priority": "critical",
@@ -2960,11 +2975,46 @@
    "kind": "limit",
    "title": "Every screen in Polish fits a small window",
    "steps": [
-    "Open all screens, panels and windows in Polish at 1024 and 1366 pixels"
+    "Open all screens, panels and windows in Polish at 1024 and 1366 pixels",
+    "Run a crash test and open its report"
    ],
    "expected": "No English text is left; nothing is covered, cut off or sticks out of its panel.",
    "auto": [
     "[LNG-04]"
+   ]
+  },
+  {
+   "id": "LNG-05",
+   "area": "language",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "Every laboratory test speaks Polish from start to finish",
+   "steps": [
+    "Run all tests with a small wall and, where wheels matter, with an off-road vehicle",
+    "Collect every live message, label, setting and line of the report",
+    "Compare each word with the words of the English texts",
+    "Read the kinds of parts, all colours and the parts of the built-in models"
+   ],
+   "expected": "No English word is left.",
+   "auto": [
+    "[LNG-05]",
+    "unit:Polish > names the parts and colours in the lines of a list"
+   ]
+  },
+  {
+   "id": "LNG-06",
+   "area": "language",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "The manager understands and answers every kind of question in Polish",
+   "steps": [
+    "Open an off-road vehicle",
+    "Ask the manager some 40 questions in Polish, one for each thing it can do",
+    "Compare each word of the answers with the words of the English texts"
+   ],
+   "expected": "Every question is understood and no English word is left, apart from names of sets and rare parts.",
+   "auto": [
+    "[LNG-06]"
    ]
   },
   {

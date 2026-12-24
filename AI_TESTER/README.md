@@ -28,7 +28,7 @@ npm run qa -- full
 npm run qa -- check
 ```
 
-`doctor` says what this computer can and cannot test. `full` runs everything (about 25 minutes on 4 processor cores without a graphics card) and writes [TEST_RESULTS.md](TEST_RESULTS.md). `check` proves that documents, cases, tests and source still fit together.
+`doctor` says what this computer can and cannot test. `full` runs everything (about 35 minutes on 4 processor cores without a graphics card) and writes [TEST_RESULTS.md](TEST_RESULTS.md). `check` proves that documents, cases, tests and source still fit together.
 
 ## What is in here
 

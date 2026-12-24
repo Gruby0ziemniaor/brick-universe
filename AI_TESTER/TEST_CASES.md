@@ -2,7 +2,7 @@
 
 > Written from `cases.json` by `npm run qa -- check`. Change the cases there.
 
-226 cases: 57 critical, 125 high, 40 medium, 4 low. 220 run automatically, 6 are done by hand.
+229 cases: 57 critical, 126 high, 42 medium, 4 low. 223 run automatically, 6 are done by hand.
 
 One case: `npm run qa -- run PHY-03`. One area: `npm run qa -- run physics`. The present result of each case is in [TEST_RESULTS.md](TEST_RESULTS.md).
 
@@ -1525,6 +1525,17 @@ Expected: The plate is guided and stays on the roof while the weight grows.
 
 Automatic: `[LAB-20]`
 
+### LAB-21 No reported force is higher than physics allows
+
+Priority **high**, unusual.
+
+1. Drive the off-road vehicle into the wall at 4 m/s, drop the tank from 1 m
+2. Compare the highest force with the momentum of the model
+
+Expected: The force stays below twice the momentum taken away within one step of the simulation, plus the weight, also while broken pieces are wedged between wall and floor.
+
+Automatic: `[LAB-21]`
+
 ## Import and export (`files`)
 
 ### IOX-01 Every example model survives LDraw export and import
@@ -2465,7 +2476,33 @@ Automatic: `unit:Polish > follows the setting`, `e2e:the language can be changed
 Priority **high**, limit.
 
 1. Open all screens, panels and windows in Polish at 1024 and 1366 pixels
+2. Run a crash test and open its report
 
 Expected: No English text is left; nothing is covered, cut off or sticks out of its panel.
 
 Automatic: `[LNG-04]`
+
+### LNG-05 Every laboratory test speaks Polish from start to finish
+
+Priority **medium**, normal.
+
+1. Run all tests with a small wall and, where wheels matter, with an off-road vehicle
+2. Collect every live message, label, setting and line of the report
+3. Compare each word with the words of the English texts
+4. Read the kinds of parts, all colours and the parts of the built-in models
+
+Expected: No English word is left.
+
+Automatic: `[LNG-05]`, `unit:Polish > names the parts and colours in the lines of a list`
+
+### LNG-06 The manager understands and answers every kind of question in Polish
+
+Priority **medium**, normal.
+
+1. Open an off-road vehicle
+2. Ask the manager some 40 questions in Polish, one for each thing it can do
+3. Compare each word of the answers with the words of the English texts
+
+Expected: Every question is understood and no English word is left, apart from names of sets and rare parts.
+
+Automatic: `[LNG-06]`

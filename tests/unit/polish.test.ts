@@ -57,6 +57,27 @@ describe('Polish', () => {
     );
     t('Undo Rotate', 'Cofnij: Obrót');
     t('Found in the library:', 'Znalezione w bibliotece:');
+    t(
+      'Estimated at €222.07 for 1,957 parts. This is an estimate from weight, kind and colour, not a shop offer. Postage is not included.',
+      'Szacunkowo €222,07 za 1 957 części. To szacunek według wagi, rodzaju i koloru, a nie oferta sklepu. Bez kosztów wysyłki.',
+    );
+    t(
+      'About €9.50 for 3 parts. 2 lots use your own prices or offers that were read; the rest are estimates. Postage is not included.',
+      'Około €9,50 za 3 części. 2 pozycje mają Twoje ceny albo odczytane oferty, reszta to szacunek. Bez kosztów wysyłki.',
+    );
+    t('4 cm from the wall', '4 cm od ściany');
+    t('1.5 m to the blocks', '1,5 m do bloków');
+  });
+  it('names the parts and colours in the lines of a list', () => {
+    const t = (en: string, pl: string) => expect(nb(tr(en))).toBe(pl);
+    t('- 1,203× Plate 1 x 1, Dark Green (3024)', '- 1 203× Płytka 1 x 1, ciemny zielony (3024)');
+    t('2× Technic Bush: €0.10', '2× Tulejka Technic: €0,10');
+    t(
+      '1× Electric Power Functions Rechargeable Battery Box (Complete), Dark Bluish Grey: €29.40',
+      '1× Power Functions: akumulator (kompletny), ciemny niebieskawoszary: €29,40',
+    );
+    t('Winch (6)', 'Wciągarka (6)');
+    t('drive (W / S)', 'napęd (W / S)');
   });
   it('leaves what it does not know as it is', () => {
     expect(tr('Zdzisław 3')).toBe('Zdzisław 3');

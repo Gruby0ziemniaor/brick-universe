@@ -248,7 +248,7 @@ export function understand(text: string, c: Context): Call[] {
   if (/\b(fly|flying|hover|lift off|take off)\b|lata\w*|poleci\w*|wzbi\w*/.test(t)) return one('mechanics', { question: 'fly' });
   if (/how fast|top speed|max\w* speed|jak szybk\w*|predkos\w*/.test(t)) return one('mechanics', { question: 'speed' });
   if (/\b(climb|slope|incline|uphill)\b|podjazd\w*|pod gore|wzniesieni\w*/.test(t)) return one('mechanics', { question: 'slope' });
-  if (/\b(pull|tow)\b|pociagn\w*|uciagn\w*|holow\w*/.test(t)) return one('mechanics', { question: 'pull' });
+  if (/\b(pull|tow)\b|pociagn\w*|uciagn\w*|holow\w*|\bsil\w* (po)?ciag\w*/.test(t)) return one('mechanics', { question: 'pull' });
   if (
     /(which|what|my|show|list|the).*\b(gears|ratios|shafts)\b.*(model|have|this|turn)?$/.test(t) &&
     c.parts &&
@@ -268,13 +268,13 @@ export function understand(text: string, c: Context): Call[] {
         t,
       );
     if (m && !/^(problems?|errors?|status|progress|world|manual|bled\w*|postep\w*)/.test(m[1])) {
-      if (/weak/.test(m[1])) return one('check_model', { show: true });
+      if (/weak|slab\w* (punkt|miejsc|polacz|ogniw)/.test(m[1])) return one('show_weak');
       return one('show_parts', { query: m[1].replace(/ (in|on) (the|my) model$/, '') });
     }
   }
   {
     const m =
-      /(?:find|search(?: for)?|look up|is there an?|do you have an?|part number (?:of|for)|znajdz|wyszukaj|czy (?:jest|masz))\s+(?:an? |the |czesc )?(.+?)(?: in the library)?[?.!]*$/.exec(
+      /(?:find|search(?: for)?|look up|is there an?|do you have an?|part number (?:of|for)|znajdz|wyszukaj|czy (?:jest|masz))\s+(?:an? |the |czesc[ :]+)?(.+?)(?: in the library)?[?.!]*$/.exec(
         t,
       );
     if (m && !/problem|bug|error|mistake|bled|weak/.test(m[1])) return one('find_library_parts', { query: m[1] });
@@ -286,7 +286,7 @@ export function understand(text: string, c: Context): Call[] {
   if (/\b(drive|test drive|play with) it\b|pojezdz\w*|przejaz\w*/.test(t)) return one('open_screen', { screen: 'world' });
   if (/\b(control|controls|keys?|gamepad|joystick|steer with)\b|sterowa\w*|klawisz\w*/.test(t)) return one('controls');
   if (
-    /\b(status|progress|summary|what next|what now|what should i do|next step|how far|overview)\b|co dalej|co teraz|postep\w*|how is (the|my|this|it)\b.*(project|model|going)|jak (idzie|stoi)|podsumow\w*|stan projektu|how many (parts|bricks)|ile (czesci|klock\w*)|how (heavy|big|tall)|weigh/.test(
+    /\b(status|progress|summary|what next|what now|what should i do|next step|how far|overview)\b|co dalej|co teraz|postep\w*|how is (the|my|this|it)\b.*(project|model|going)|jak (idzie|stoi)|podsum\w*|stan projektu|how many (parts|bricks)|ile (czesci|klock\w*)|how (heavy|big|tall)|weigh/.test(
       t,
     )
   )

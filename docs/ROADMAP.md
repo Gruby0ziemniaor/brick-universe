@@ -21,7 +21,7 @@ Version 1.1 added: the Polish interface; mechanical wishes, questions and requir
 | AI builder | Offline it knows sixteen kinds of model: vehicles, machines, buildings, aircraft, ships, robots, armour and gearboxes. For anything else it says that it did not recognise the subject and builds an abstract sculpture. Free subjects need Claude. Interiors are simple |
 | Mech suit | Rolls on hidden wheels. It does not walk on two legs |
 | Digging | The bucket moves loose gravel. The ground itself does not change shape |
-| Language | Polish and English. Names of LDraw parts that follow no pattern stay English in the Polish interface |
+| Language | Polish and English. In the Polish interface about 1,500 of the 12,700 names in the part library are Polish: the usual bricks, plates, tiles, slopes, beams, axles, gears, motors and everything the built-in models use. The others, mostly printed and rare parts and stickers, stay English. The search understands Polish words |
 | Updates | By running a newer installer. Automatic updates need a place to publish them |
 
 ## Written but not tested

@@ -20,6 +20,7 @@ const jointLoad = (r: LabReport) =>
     : r.broken
       ? 'more than it can hold'
       : `${(Math.min(9.99, r.peakUse) * 100).toFixed(0)}%, too short to open it`;
+const newtons = (f: number) => f.toLocaleString('en', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 export function reportText(r: LabReport, name: string, s: Pick<Brick, 'id' | 'part'>[] = []): string {
   const t = testDef(r.test);
   const l = [
@@ -35,7 +36,7 @@ export function reportText(r: LabReport, name: string, s: Pick<Brick, 'id' | 'pa
     ...r.rows.map(x => x.join(': ')),
     `Connections opened: ${r.broken}`,
     `Parts that came off: ${r.off} of ${r.parts}`,
-    `Highest force: ${r.peakForce.toFixed(1)} N`,
+    `Highest force: ${newtons(r.peakForce)} N`,
     `Highest joint load: ${jointLoad(r)}`,
   ];
   if (r.weak.length && s.length)
@@ -83,9 +84,9 @@ function Compare({ a, b }: { a: LabReport; b: LabReport }) {
   const lines: [string, string, string][] = [
     ...changed.map(([k, v]) => [k, v, sb.get(k)!] as [string, string, string]),
     ...a.rows.filter(([k]) => rows.has(k)).map(([k, v]) => [k, v, rows.get(k)!] as [string, string, string]),
-    ['Connections opened', String(a.broken), String(b.broken)],
-    ['Parts that came off', String(a.off), String(b.off)],
-    ['Highest force', `${a.peakForce.toFixed(1)} N`, `${b.peakForce.toFixed(1)} N`],
+    ['Connections opened', a.broken.toLocaleString('en'), b.broken.toLocaleString('en')],
+    ['Parts that came off', a.off.toLocaleString('en'), b.off.toLocaleString('en')],
+    ['Highest force', `${newtons(a.peakForce)} N`, `${newtons(b.peakForce)} N`],
   ];
   return (
     <table className="cmp small">
@@ -153,12 +154,12 @@ export function Report({
           )}
           <span>Parts that came off</span>
           <span>
-            {r.off} of {r.parts}
+            {r.off.toLocaleString('en')} of {r.parts.toLocaleString('en')}
           </span>
           {r.peakForce > 0.5 && (
             <>
               <span>Highest force</span>
-              <span>{r.peakForce.toFixed(1)} N</span>
+              <span>{newtons(r.peakForce)} N</span>
             </>
           )}
           <span>Highest joint load</span>

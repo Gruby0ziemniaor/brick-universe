@@ -1,17 +1,17 @@
 # Quality report, version 1.1.0
 
-Measured on 23 December 2026 on the code that is inside the installer. The measurements come from the independent test package in [AI_TESTER](../AI_TESTER/README.md). Its full report is [AI_TESTER/TEST_RESULTS.md](../AI_TESTER/TEST_RESULTS.md).
+Measured on 24 December 2026 on the code that is inside the installer. The measurements come from the independent test package in [AI_TESTER](../AI_TESTER/README.md). Its full report is [AI_TESTER/TEST_RESULTS.md](../AI_TESTER/TEST_RESULTS.md).
 
 ## Result
 
-**89 of 100, "not proven".** Of 226 test cases 219 passed, none failed, 1 could not be judged here and 6 were not run. The score cannot go above 89 before somebody has installed the program on a real Windows computer, because that is a critical case.
+**89 of 100, "not proven".** Of 229 test cases 222 passed, none failed, 1 could not be judged here and 6 were not run. The score cannot go above 89 before somebody has installed the program on a real Windows computer, because that is a critical case.
 
 | Set | Tests | Passed |
 |---|---|---|
-| Parts, connections, mechanics, AI builder, sets, physics, lab, manual, manager, files | 432 | 432 |
-| The tester's own checks of the same areas, without a screen | 160 | 160 |
+| Parts, connections, mechanics, AI builder, sets, physics, lab, manual, manager, files | 438 | 438 |
+| The tester's own checks of the same areas, without a screen | 186 | 186 |
 | Every screen in a browser, used like a person would | 67 | 67 |
-| The tester's own checks on the screen, with pictures of all screens and random clicking | 44 | 44 |
+| The tester's own checks on the screen, with pictures of all screens and random clicking | 45 | 45 |
 | The web edition, with a stand-in for what Claude gives a page | 8 | 8 |
 | The desktop program | 5 | 5 |
 | Security and source code | 8 | 8 |
@@ -19,17 +19,17 @@ Measured on 23 December 2026 on the code that is inside the installer. The measu
 
 `npm run qa -- full` repeats all of it.
 
-In the full run three of the tester's checks failed at first. All three were out of date, not faults of the program:
+This is the third full run of 1.1.0. What the first two and a look at the pictures showed:
 
-- AIC-05 did not expect the questions that the program now asks before it builds.
-- IOX-06 pressed a button by a name that several buttons now share.
-- SEC-14 did not know the web pages from which the sizes of real vehicles were taken. They are links a person can open; the program does not load them by itself.
+- First run: three checks failed because they were out of date, not because of the program. AIC-05 did not expect the questions that the program now asks before it builds, IOX-06 pressed a button by a name that several buttons now share, and SEC-14 did not know the web pages from which the sizes of real vehicles were taken (links a person can open; the program does not load them by itself).
+- A look at a release picture showed an English word in a Polish report (BUG-035). New checks now compare every word of the Polish texts with the English ones, in all lab reports and in the answers to 42 questions to the manager. They found more (BUG-036).
+- A picture from the second run showed a crash with 2.8 million newtons (BUG-037). The physics engine had reported forces between wedged pieces that it had not applied.
 
-The checks were corrected and passed. The program itself was not changed after the full run.
+After these repairs everything was run again. The program was not changed after the last full run.
 
 ## Repaired since 1.0.2
 
-Fifteen faults, BUG-020 to BUG-034. Most of them came in with the new functions and were found before the release. Each was tested again after its repair.
+Eighteen faults, BUG-020 to BUG-037. Most of them came in with the new functions and were found before the release. Each was tested again after its repair.
 
 | | Fault |
 |---|---|
@@ -43,6 +43,8 @@ Fifteen faults, BUG-020 to BUG-034. Most of them came in with the new functions 
 | Medium | The upper part of robot, mech and tank hit the lower part when it turned |
 | Medium | In the load test the plate slid off a pitched roof; loose parts dipped through the floor; left and right were swapped in reports |
 | Medium | A button was covered in a small window; 238 of 2,829 older sets with letters or points in their number were not found |
+| Medium | A crash report could show an impossible force of millions of newtons, and pieces froze for a moment after breaking |
+| Low | English words in Polish lab reports, part categories, colours and the manager's answers |
 | Low | Polish texts did not fit in a small window; a set number typed among the constructions led nowhere |
 
 The details, with steps to repeat them, are in `AI_TESTER/bugs/`.
@@ -54,14 +56,14 @@ The test computer has **no graphics card**. The processor draws every picture, s
 | Measurement | Result |
 |---|---|
 | Start until the first page can be used, in a browser | 0.6 s |
-| Physics alone, against real time | from 1.6 times faster (off-road vehicle with independent suspension, 20 moving bodies) to 26 times faster (house) |
+| Physics alone, against real time | from 1.3 times faster (excavator) to 23 times faster (house); 1.5 times for the off-road vehicle with 20 moving bodies. Repeated runs on this shared computer differ by up to half |
 | Frame rate with a graphics card | **not measured** |
 
 | Project | Paint all | Save | Open | Memory of the page |
 |---|---|---|---|---|
-| 150 parts | 10 ms | 0.1 s | 0.2 s | 24 MB |
-| 982 parts | 32 ms | 0.3 s | 0.3 s | 28 MB |
-| 10,802 parts, 4.1 million triangles | 0.6 s | 2 s | 0.7 s | 77 MB |
+| 150 parts | 13 ms | 0.1 s | 0.2 s | 24 MB |
+| 982 parts | 40 ms | 0.4 s | 0.4 s | 28 MB |
+| 10,802 parts, 4.1 million triangles | 0.3 s | 1.7 s | 0.6 s | 77 MB |
 
 Six rounds through all screens left the number of shapes in graphics memory unchanged.
 
@@ -86,6 +88,8 @@ The installer of 1.1.0 was unpacked and compared: the program code inside it is,
 - Joint strengths, tyre grip, water and wind are estimates. The lab compares designs well, but its numbers are not guarantees for real bricks.
 - Universal joints run evenly in the simulation; real ones speed up and slow down a little within each turn.
 - The list of official sets ends on 6 September 2022.
+- In the Polish interface most names of printed and rare parts are still English (about 11,000 of 12,700).
+- A crash that breaks a model of 2,000 parts into hundreds of pieces is worked out slowly: on the test computer 4 seconds took up to two and a half minutes. The replay runs at normal speed.
 - Two build tools, `minimatch` and `tar`, have published security warnings. They are used only to make the installer and are not inside the program.
 
 What is not built yet is in [ROADMAP.md](ROADMAP.md).

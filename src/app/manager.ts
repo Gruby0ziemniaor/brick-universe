@@ -835,7 +835,11 @@ export const TOOLS: Tool[] = [
     run: async () => {
       const l = app.state.project?.lab?.[0];
       const ids = (l?.report.weak ?? []).flatMap(w => [w.a, w.b]).filter(x => model.bricks.has(x));
-      if (!ids.length) return { text: 'There is no test with weak points for this model.' };
+      if (!ids.length)
+        return {
+          text: 'There is no test with weak points for this model.',
+          actions: [act('Load it until it breaks', 'run_test', { test: 'load' }), act('Check it', 'check_model')],
+        };
       await mark(ids);
       return {
         text: `Marked the parts at the weakest joints of the last ${testDef(l!.report.test).name.toLowerCase()} test. Add parts that overlap those joints.`,
