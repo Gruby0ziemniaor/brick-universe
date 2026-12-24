@@ -38,7 +38,7 @@ export function trackedBase(k: Tech, c: Paint, speed = 0.55) {
   );
   for (const s of [-1, 1]) {
     const x = s * TRACK.x,
-      name = s > 0 ? 'Right track' : 'Left track';
+      name = s > 0 ? 'Left track' : 'Right track'; // the front is at -z in the file, so the left hand is at +x
     const drive = s > 0 ? HALF : -HALF;
     k.body('base', () =>
       k.group(name, () =>
@@ -46,7 +46,7 @@ export function trackedBase(k: Tech, c: Paint, speed = 0.55) {
           name,
           mode: 'speed',
           speed,
-          pos: s > 0 ? 'drive-turn' : 'drive+turn',
+          pos: s > 0 ? 'drive+turn' : 'drive-turn',
           invert: s > 0,
         }),
       ),

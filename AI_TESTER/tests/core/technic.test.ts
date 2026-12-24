@@ -4,6 +4,10 @@ import type { PartsLibrary } from '../../../src/core/parts/library.ts';
 import { analyse } from '../../../src/core/analysis/report.ts';
 import { findings } from '../../../src/core/analysis/findings.ts';
 import { aabb, at } from '../../../src/core/math.ts';
+import { build } from '../../../src/core/ai/build.ts';
+import { planOffline } from '../../../src/core/ai/plan.ts';
+import { initPhysics } from '../../../src/core/sim/simulation.ts';
+import { drive } from '../../../tests/drive.ts';
 import { library, put } from './help.ts';
 
 let L: PartsLibrary;
@@ -38,4 +42,35 @@ describe('suspension', () => {
     expect(r.stability!.lean, 'atan(12 / 400)').toBeCloseTo(1.72, 1);
     expect(findings(r).some(f => f.title === 'Falls over')).toBe(false);
   });
+});
+describe('machines of LEGO Technic', () => {
+  it.each(['koparka gąsienicowa LEGO Technic', 'spychacz LEGO Technic', 'samochód terenowy LEGO Technic', 'traktor LEGO Technic'])(
+    '[MEC-11] %s turns to the side that was pressed',
+    async text => {
+      await initPhysics();
+      const r = await build(L, planOffline(text, 1));
+      await L.ensure(r.items.map(i => i.part));
+      for (const side of [1, -1]) {
+        const { go, at, set } = drive(L, r);
+        go(0.4);
+        const from = at();
+        set({ drive: 1, turn: 0.6 * side });
+        go(2);
+        const to = at();
+        expect(to[2] - from[2], 'forwards').toBeGreaterThan(8);
+        // the front points to +z with up at +y, so the right hand is at -x
+        expect((from[0] - to[0]) * side, side > 0 ? 'to the right' : 'to the left').toBeGreaterThan(0.5);
+      }
+      // what is called left lies on the left: +x in the frame of the parts as well
+      const names = new Map(r.groups.map(g => [g.id, g.name]));
+      for (const [word, sign] of [
+        ['Left', 1],
+        ['Right', -1],
+      ] as const) {
+        const l = r.items.filter(i => i.g !== undefined && names.get(i.g)?.startsWith(word + ' track'));
+        if (l.length) expect(Math.sign(l.reduce((s, i) => s + i.m[0], 0) / l.length), word).toBe(sign);
+      }
+    },
+    60_000,
+  );
 });

@@ -7,7 +7,8 @@ import type { Editor } from './editor.ts';
 import { BrickLayer, LDU } from '../../render/bricks.ts';
 import { GHOST } from '../../render/colors.ts';
 import { breakdown, offsets, type Assembly, type System } from '../../core/analysis/assemblies.ts';
-import { findConnections, type Placed } from '../../core/connect/connect.ts';
+import { removals, strip, type Removal } from '../../core/analysis/dismantle.ts';
+import { findConnections, type Connection, type Placed } from '../../core/connect/connect.ts';
 import { placed } from '../../core/model/model.ts';
 import { aabb, sub, xf, type Mat, type V3 } from '../../core/math.ts';
 import { Store } from '../store.ts';
@@ -22,6 +23,12 @@ export interface ExplodeState {
   hidden: ReadonlySet<string>;
   /** the others are only shown faintly */ focus: ReadonlySet<string>;
   labels: boolean;
+  /** taking apart one step at a time: the assemblies in the order in which they come off, and how many are off */
+  steps: Removal[];
+  step: number | null;
+  /** one assembly on the bench: its parts in the order in which they come off, and how many lots are off */
+  bench: { key: string; lots: number[][]; n: number } | null;
+  /** goes on by itself: 1 takes apart, -1 puts together */ playing: -1 | 0 | 1;
 }
 const NONE: ReadonlySet<string> = new Set();
 const CLOSED: ExplodeState = {
@@ -34,13 +41,20 @@ const CLOSED: ExplodeState = {
   hidden: NONE,
   focus: NONE,
   labels: true,
+  steps: [],
+  step: null,
+  bench: null,
+  playing: 0,
 };
 /** seconds for the whole way */
 const TIME = 2.6;
+/** and for one assembly, or one lot of parts, that goes on its own */
+const ONE = 0.7;
 export const SYSTEMS: [string, System[]][] = [
-  ['Drive', ['engine', 'drive', 'differential', 'wheels']],
+  ['Drive', ['engine', 'pistons', 'gearbox', 'drive', 'differential', 'wheels']],
   ['Steering', ['steering', 'suspension', 'wheels']],
   ['Suspension', ['suspension', 'wheels']],
+  ['Gearbox', ['gearbox', 'pistons']],
   ['Electrics', ['electrics', 'engine']],
   ['Frame', ['chassis']],
 ];
@@ -57,6 +71,9 @@ export class Exploded {
   private lodAt = 0;
   private ground = 0;
   private boxes = new Map<string, number[]>();
+  private cs: Connection[] = [];
+  /** how firmly an assembly is in its place now, 0…1; it glides there */ private held = new Map<string, number>();
+  /** how far a part on the bench has gone, 0…1 */ private off = new Map<number, number>();
   constructor(ed: Editor) {
     this.ed = ed;
     this.layer.root.visible = false;
@@ -78,7 +95,8 @@ export class Exploded {
     const names = new Map(m.groups.map(g => [g.id, g.name]));
     const groups = new Map<number, string>();
     for (const b of bricks) if (b.g !== undefined && names.has(b.g)) groups.set(b.id, names.get(b.g)!);
-    const b = breakdown(ps, findConnections(ps), groups);
+    this.cs = findConnections(ps);
+    const b = breakdown(ps, this.cs, groups);
     if (b.assemblies.length < 2) return false;
     this.of.clear();
     for (const a of b.assemblies) for (const i of a.parts) this.of.set(i, a);
@@ -89,7 +107,9 @@ export class Exploded {
     this.closing = false;
     this.ground = this.ed.ground;
     this.layer.setEdges(this.ed.st.state.edges);
-    this.st.set({ ...CLOSED, open: true, list: b.assemblies, labels: this.st.state.labels });
+    this.held.clear();
+    this.off.clear();
+    this.st.set({ ...CLOSED, open: true, list: b.assemblies, labels: this.st.state.labels, steps: removals(b.assemblies, ps, this.cs) });
     this.layer.root.visible = true;
     this.ed.hideModel(true);
     this.draw();
@@ -104,13 +124,17 @@ export class Exploded {
       return;
     }
     this.closing = true;
-    this.st.set({ hidden: NONE, focus: NONE, spread: 0 });
+    this.off.clear();
+    this.st.set({ hidden: NONE, focus: NONE, spread: 0, bench: null, step: null, playing: 0 });
     this.dirty = true;
     this.go(0);
     if (this.st.state.t === 0) this.end();
   }
   private end() {
     this.closing = false;
+    this.cs = [];
+    this.held.clear();
+    this.off.clear();
     this.st.set({ ...CLOSED, labels: this.st.state.labels });
     this.layer.clear();
     this.layer.root.visible = false;
@@ -155,6 +179,112 @@ export class Exploded {
     this.flip('fixed', [key]);
     if (this.st.state.t === 0) this.go(1);
   }
+  /** all at once, or one assembly at a time */
+  stepwise(on: boolean) {
+    if (!on) {
+      this.st.set({ step: null, focus: NONE, playing: 0 });
+      this.all();
+      return;
+    }
+    this.st.set({ hidden: NONE, focus: NONE, spread: 0, bench: null, playing: 0 });
+    this.off.clear();
+    this.st.set({ t: 1, goal: 1 });
+    this.toStep(0);
+  }
+  /** so many assemblies are off; the one that moved last is the one to look at */
+  toStep(n: number) {
+    const s = this.st.state;
+    const step = Math.max(0, Math.min(s.steps.length, n));
+    const gone = new Set(s.steps.slice(0, step).flatMap(x => [x.key, ...x.with]));
+    this.st.set({ step, fixed: new Set(s.list.map(a => a.key).filter(k => !gone.has(k))) });
+    this.dirty = true;
+    if (!this.ed.fx.on) this.settle();
+    this.frame(1);
+    this.ed.engine.invalidate();
+  }
+  /** goes on by itself, to the end or back to the whole model */
+  play(way: -1 | 0 | 1) {
+    this.st.set({ playing: way });
+    this.ed.engine.invalidate();
+  }
+  /** puts one assembly on the bench, to be taken apart part by part; null puts it back into the model */
+  bench(key: string | null) {
+    this.off.clear();
+    const a = key && this.st.state.list.find(x => x.key === key);
+    this.st.set({
+      bench: a
+        ? {
+            key: a.key,
+            lots: strip(
+              a.parts,
+              this.parts.map(x => x.p),
+              this.cs,
+            ),
+            n: 0,
+          }
+        : null,
+      focus: NONE,
+      hidden: NONE,
+      spread: 0,
+      playing: 0,
+    });
+    this.dirty = true;
+    this.frame(1);
+    this.ed.engine.invalidate();
+  }
+  toLot(n: number) {
+    const b = this.st.state.bench;
+    if (!b) return;
+    this.st.set({ bench: { ...b, n: Math.max(0, Math.min(b.lots.length, n)) } });
+    if (!this.ed.fx.on) this.settle();
+    this.dirty = true;
+    this.ed.engine.invalidate();
+  }
+  /** colours and numbers of these parts, the same ones together */
+  lot(ids: number[]) {
+    const mine = new Set(ids),
+      out = new Map<string, { part: string; name: string; color: number; n: number }>();
+    for (const x of this.parts)
+      if (mine.has(x.id)) {
+        const k = x.p.def.id + '/' + x.color;
+        const e = out.get(k);
+        if (e) e.n++;
+        else out.set(k, { part: x.p.def.id, name: x.p.def.name, color: x.color, n: 1 });
+      }
+    return [...out.values()].sort((a, b) => b.n - a.n);
+  }
+  /** where everything is meant to be, at once */
+  private settle() {
+    const s = this.st.state;
+    for (const a of s.list) this.held.set(a.key, s.fixed.has(a.key) ? 1 : 0);
+    this.off.clear();
+    if (s.bench) for (const i of s.bench.lots.slice(0, s.bench.n).flat()) this.off.set(i, 1);
+  }
+  /** glides towards it; true while something still moves */
+  private glide(dt: number): boolean {
+    const s = this.st.state,
+      d = dt / ONE;
+    let busy = false;
+    const to = (v: number, goal: number) => (v < goal ? Math.min(goal, v + d) : Math.max(goal, v - d));
+    for (const a of s.list) {
+      const goal = s.fixed.has(a.key) ? 1 : 0,
+        v = this.held.get(a.key) ?? 0;
+      if (v === goal) continue;
+      this.held.set(a.key, to(v, goal));
+      busy = true;
+    }
+    if (s.bench)
+      s.bench.lots.forEach((l, i) => {
+        const goal = i < s.bench!.n ? 1 : 0;
+        for (const id of l) {
+          const v = this.off.get(id) ?? 0;
+          if (v === goal) continue;
+          this.off.set(id, to(v, goal));
+          busy = true;
+        }
+      });
+    return busy;
+  }
   /** only these leave their place; the rest stays together */
   only(keys: string[]) {
     this.st.set(s => ({ fixed: new Set(s.list.map(a => a.key).filter(k => !keys.includes(k))) }));
@@ -184,31 +314,53 @@ export class Exploded {
   /** what is under the pointer */
   pick(o: V3, d: V3): string | null {
     const s = this.st.state;
+    if (s.bench) return null;
     const h = this.layer.pick(o, d, i => s.focus.size > 0 && !s.focus.has(this.of.get(i)!.key));
     return h ? this.of.get(h.id)!.key : null;
   }
   private place(t: number) {
     const s = this.st.state;
-    return offsets(s.list, t, s.fixed, 1 + s.spread * 0.8);
+    const soft = new Map([...this.held].map(([k, v]) => [k, v * v * (3 - 2 * v)]));
+    return offsets(s.list, t, soft, 1 + s.spread * 0.8);
+  }
+  /** a part that is off the assembly on the bench lies around it, on the side it was on */
+  private aside(x: Exploded['parts'][0], v: number): V3 {
+    const e = v * v * (3 - 2 * v),
+      n = Math.hypot(x.r[0], x.r[2]) || 1;
+    const far = this.reach + 60;
+    return [((x.r[0] / n) * far - x.r[0] * 0.3) * e, x.r[1] * 0.4 * e, ((x.r[2] / n) * far - x.r[2] * 0.3) * e];
   }
   private move(x: Exploded['parts'][0], o: V3, spread: number): Mat {
     const m = x.p.m.slice() as Mat;
     for (let i = 0; i < 3; i++) m[i] += o[i] + x.r[i] * spread * 0.8;
     return m;
   }
+  private reach = 0;
+  private measureBench() {
+    const k = this.st.state.bench?.key;
+    this.reach = 0;
+    if (k) for (const x of this.parts) if (x.a.key === k) this.reach = Math.max(this.reach, Math.hypot(x.r[0], x.r[2]));
+  }
   private draw() {
     const s = this.st.state;
+    const bench = s.bench?.key;
+    this.measureBench();
     this.at = this.place(s.t);
     const k = s.spread * Math.min(1, s.t * 1.5);
     this.boxes.clear();
     let low = -Infinity;
     for (const x of this.parts) {
       const key = x.a.key;
-      if (s.hidden.has(key)) {
+      if (s.hidden.has(key) || (bench && key !== bench)) {
         this.layer.remove(x.id);
         continue;
       }
       const m = this.move(x, this.at.get(key)!, k);
+      const gone = bench ? (this.off.get(x.id) ?? 0) : 0;
+      if (gone) {
+        const o = this.aside(x, gone);
+        for (let i = 0; i < 3; i++) m[i] += o[i];
+      }
       this.layer.set(x.id, x.p.def, s.focus.size && !s.focus.has(key) ? GHOST : x.color, m);
       const b = this.layer.entries.get(x.id)!.bb;
       low = Math.max(low, b[4]);
@@ -230,14 +382,21 @@ export class Exploded {
   }
   /** corners of the boxes of the assemblies once they have arrived at `t` */
   private corners(t: number) {
+    this.measureBench();
     const s = this.st.state,
       at = this.place(t),
       k = s.spread * Math.min(1, t * 1.5);
     const boxes = new Map<string, THREE.Box3>();
     for (const x of this.parts) {
       const key = x.a.key;
-      if (s.hidden.has(key)) continue;
-      const b = aabb(this.move(x, at.get(key)!, k), x.p.def.bb);
+      if (s.hidden.has(key) || (s.bench && s.bench.key !== key)) continue;
+      const m = this.move(x, at.get(key)!, k);
+      // on the bench there has to be room for the parts around it
+      if (s.bench) {
+        const o = this.aside(x, 1);
+        for (let i = 0; i < 3; i++) m[i] += o[i];
+      }
+      const b = aabb(m, x.p.def.bb);
       const box = boxes.get(key) ?? boxes.set(key, new THREE.Box3()).get(key)!;
       box.expandByPoint(v3.set(b[0], -b[1], -b[2]).multiplyScalar(LDU));
       box.expandByPoint(v3.set(b[3], -b[4], -b[5]).multiplyScalar(LDU));
@@ -247,8 +406,12 @@ export class Exploded {
     );
   }
   frame(t = this.st.state.goal, dir?: THREE.Vector3) {
+    const now = this.held;
+    // as it will be when everything has arrived
+    this.held = new Map(this.st.state.list.map(a => [a.key, this.st.state.fixed.has(a.key) ? 1 : 0]));
     const e = this.ed.engine,
       l = this.corners(t);
+    this.held = now;
     if (!l.length) return;
     const s = new THREE.Box3().setFromPoints(l).getBoundingSphere(new THREE.Sphere());
     e.fitSun(s.center, Math.max(10, s.radius));
@@ -268,6 +431,17 @@ export class Exploded {
         this.end();
         return;
       }
+    }
+    const moving = this.glide(dt);
+    if (moving) {
+      this.dirty = true;
+      this.ed.engine.invalidate();
+    } else if (s.playing) {
+      const [n, all] = s.bench ? [s.bench.n, s.bench.lots.length] : [s.step ?? 0, s.step === null ? 0 : s.steps.length];
+      const next = n + s.playing;
+      if (next < 0 || next > all) this.st.set({ playing: 0 });
+      else if (s.bench) this.toLot(next);
+      else this.toStep(next);
     }
     if (this.dirty) {
       this.dirty = false;

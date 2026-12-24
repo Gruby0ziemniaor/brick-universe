@@ -2,7 +2,7 @@
 
 > Written by `npm run qa`. The source is one JSON file per bug in this folder. How to register one: [BUG_REPORT_TEMPLATE.md](../BUG_REPORT_TEMPLATE.md).
 
-39 bugs, 2 open.
+40 bugs, 3 open.
 
 ## BUG-001
 
@@ -1435,7 +1435,7 @@ History:
 **The grey shock absorber is twice as strong as the real one**
 
 - Severity: **Medium**
-- Status: **open**
+- Status: **fixed**
 - Area: mechanics; cases SUS-08
 - Found: 2026-12-24 in version 1.1.1 (source `862e4fe50f448717`), Linux 6.18.44-fc-v5705
 
@@ -1464,13 +1464,14 @@ Recommended repair: Take the figures from the measurements by colour, and use on
 History:
 
 - 2026-12-24 13:33 **open** by tester, version 1.1.1, source `862e4fe50f448717`: Found and reproduced.
+- 2026-12-24 13:52 **fixed** by developer, version 1.1.1, source `5f2f12a7d42aa1ac`: Strength of the shock absorbers follows measurements published by builders: grey 530 g, yellow 1135 g.
 
 ## BUG-039
 
 **The check says a standing car falls over when its front wheels are smaller**
 
 - Severity: **Medium**
-- Status: **open**
+- Status: **fixed**
 - Area: mechanics; cases SUS-09
 - Found: 2026-12-24 in version 1.1.1 (source `862e4fe50f448717`), Linux 6.18.44-fc-v5705
 
@@ -1498,4 +1499,41 @@ Recommended repair: Tilt the model about the edge it stands on until the next pa
 History:
 
 - 2026-12-24 13:33 **open** by tester, version 1.1.1, source `862e4fe50f448717`: Found and reproduced.
+- 2026-12-24 13:52 **fixed** by developer, version 1.1.1, source `5f2f12a7d42aa1ac`: The plane a model rests on is found first; it is levelled before its stability is measured.
+
+## BUG-040
+
+**LEGO Technic machines on tracks turn left when right is pressed**
+
+- Severity: **High**
+- Status: **fixed**
+- Area: mechanics; cases MEC-11
+- Found: 2026-12-24 in version 1.1.1 (source `7c91784ca8b3b97b`), Linux 6.18.44-fc-v5705
+
+The excavator, crane, robot and bulldozer of LEGO Technic turn to the wrong side. The left track is called Right and gets the control of the right one. Machines on wheels and the studded ones are not affected. Found while the assemblies were named after their side.
+
+Steps:
+
+1. Let the AI build: koparka gąsienicowa LEGO Technic
+2. Open the test lab and drive forwards
+3. Press D (right)
+
+Expected: The machine turns to its right.
+
+Actual:
+
+```text
+It turns to its left. to the right: expected -1.259670451283455 to be greater than 0.5 (excavator), -3.717492774128914 (bulldozer).
+```
+
+Evidence: `AI_TESTER/bugs/evidence/BUG-040-BUG-040-turns-the-wrong-way.txt`
+
+Suspected place: `src/core/ai/machines.ts:41`
+
+Recommended repair: Exchange the names and the controls of the two sides.
+
+History:
+
+- 2026-12-24 13:59 **open** by tester, version 1.1.1, source `7c91784ca8b3b97b`: Found and reproduced.
+- 2026-12-24 13:59 **fixed** by developer, version 1.1.1, source `cddb69b0cdcaa946`: The track at +x is the left one: name and control exchanged.
 

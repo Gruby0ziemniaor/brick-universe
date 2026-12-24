@@ -1025,8 +1025,8 @@ input[type='checkbox'] {
   border: 1px solid var(--line);
 }
 .seg button {
-  flex: 1;
-  padding: 4px 9px;
+  flex: 1 1 auto;
+  padding: 4px 6px;
   border-radius: 6px;
   font-size: 12px;
   font-weight: 600;
@@ -1824,9 +1824,8 @@ summary {
 }
 
 /* the model taken apart */
-.row[hidden] {
-  display: none;
-}
+.row[hidden],
+.sec[hidden],
 .float[hidden] {
   display: none;
 }

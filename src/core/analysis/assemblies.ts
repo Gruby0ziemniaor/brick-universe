@@ -14,7 +14,9 @@ export type System =
   | 'cabin'
   | 'chassis'
   | 'engine'
+  | 'pistons'
   | 'electrics'
+  | 'gearbox'
   | 'drive'
   | 'differential'
   | 'steering'
@@ -46,6 +48,11 @@ const isSystem = (name: string) =>
   );
 
 type Draft = { system: System; name: string; parent?: string; dir: V3 | 'side' };
+
+/** groups a builder would call bodywork, whatever they are screwed to; the names come from the designs of this program and from LDraw files */
+const OUTSIDE =
+  /\b(body|bodywork|mudguards?|fenders?|bonnet|hood|doors?|cabin|cab|roof|front|rear|bumper|seats?|spoiler|wing|armour|skirts|shell|panels?|tank and seat|head)\b/i;
+const axis = /^(front|rear) (axle|suspension|wheel)/i;
 
 export function breakdown(ps: Placed[], cs: Connection[], groups: Map<number, string> = new Map(), given?: Mechanism): Breakdown {
   const by = new Map(ps.map(p => [p.id, p]));
@@ -107,6 +114,8 @@ export function breakdown(ps: Placed[], cs: Connection[], groups: Map<number, st
   const shafts = (t: (typeof trains)[0]) => new Set(t.hinges.flatMap(h => [m.hinges[h].a, m.hinges[h].b]).filter(i => i !== main.id));
   const servoOf = (t: (typeof trains)[0]) => t.motors.some(h => by.get(m.hinges[h].motor!.brick)?.def.role.motor?.servo);
   // what a servo moves, as far as the parts that hold the wheels
+  /** assemblies that sit on a moving piece and leave together with it: key -> island */
+  const lower = new Map<string, number>();
   const steered = new Set<number>(),
     steering = new Set<number>(),
     servos = new Set<number>();
@@ -173,6 +182,12 @@ export function breakdown(ps: Placed[], cs: Connection[], groups: Map<number, st
     'engine',
     { system: 'engine', name: motors.length > 1 ? 'Motors' : 'Engine', dir: [0, -1, 0] },
   );
+  // pistons with their crankshaft: what holds the cylinders stays with the frame
+  const engineParts = new Set([
+    ...m.pistons.flatMap(p => [p.rod.id, p.piston.id, ...isl(m.islandOf.get(p.crank)!)]),
+    ...ps.filter(p => /^[~=_|]*Technic Engine (Crankshaft|Piston|Connecting|Cylinder)/.test(p.def.name)).map(p => p.id),
+  ]);
+  if (engineParts.size > 3) claim(engineParts, 'pistons', { system: 'pistons', name: 'Piston engine', dir: [0, -1, 0] });
   claim(
     ps
       .filter(
@@ -207,6 +222,19 @@ export function breakdown(ps: Placed[], cs: Connection[], groups: Map<number, st
       }
     }
   const turned = trains.filter(t => t.motors.length && !servoOf(t));
+  // a gearbox is where driving rings change what turns what; a fixed pair of gears belongs to the drive
+  const rings = new Map(m.shifts.map(s => [s.island, s]));
+  for (const t of trains) {
+    if (servoOf(t)) continue;
+    const l = shafts(t);
+    const own = [...l].filter(i => rings.has(i) || m.islands[i].parts.some(p => p.def.role.clutch || p.def.role.ring));
+    if (!own.length) continue;
+    const box = grown(bounds(own.flatMap(i => m.islands[i].parts)), 24);
+    const inside = [...l].filter(
+      i => own.includes(i) || (!wheelIslands.has(i) && !knuckles.has(i) && within(bounds(m.islands[i].parts), box) && !steering.has(i)),
+    );
+    for (const i of inside) claim(isl(i), 'gearbox', { system: 'gearbox', name: 'Gearbox', dir: [0, 1, 0] });
+  }
   const onMain = new Set(m.hinges.flatMap(h => (h.a === main.id ? [h.b] : h.b === main.id ? [h.a] : [])));
   for (const t of turned)
     for (const i of shafts(t)) {
@@ -231,6 +259,50 @@ export function breakdown(ps: Placed[], cs: Connection[], groups: Map<number, st
     for (const w of wheels)
       if (wheelIslands.has(w.island) && m.islands[w.island].parts.length < 30)
         claim(isl(w.island), of.get(w.ids[0])!, drafts.get(of.get(w.ids[0])!)!);
+  }
+
+  // ---- tracks and chains -------------------------------------------------------------------
+  // a chain drives a wheel; a track is what the machine stands on
+  const treads = ps.filter(p => p.def.role.tread && !of.has(p.id));
+  const isChain = (p: Placed) => !/\bTread\b/i.test(p.def.name);
+  claim(
+    treads.filter(isChain).map(p => p.id),
+    'drive',
+    { system: 'drive', name: 'Drive shaft and gears', dir: [0, 1, 0] },
+  );
+  const crawl = treads.filter(p => !isChain(p));
+  if (crawl.length) {
+    const b = bounds(crawl),
+      mid = (b[0] + b[3]) / 2;
+    const both = b[3] - b[0] > 120;
+    for (const s of both ? [1, -1] : [0]) {
+      const l = crawl.filter(p => !both || Math.sign(at(p)[0] - mid) === s);
+      const left = s * -out.front > 0;
+      claim(
+        l.map(p => p.id),
+        both ? `track-${left ? 'left' : 'right'}` : 'track',
+        { system: 'wheels', name: both ? (left ? 'Left track' : 'Right track') : 'Tracks', dir: 'side' },
+      );
+    }
+  }
+  // the motors of an undercarriage that turns under the machine, with their shafts
+  const runs = new Set(m.belts.flatMap(b => b.wheels.map(w => w.island)));
+  for (const w of wheelIslands) runs.add(w);
+  for (const t of turned) {
+    const l = shafts(t);
+    if (![...l].some(i => runs.has(i))) continue;
+    for (const h of t.motors) {
+      const i = m.hinges[h].motor!.brick,
+        on = m.islandOf.get(i);
+      if (of.has(i) || on === undefined || on === main.id) continue;
+      claim([i], 'engine-under', { system: 'engine', name: 'Drive motors', dir: [0, -1, 0] });
+      lower.set('engine-under', on);
+      for (const k of l)
+        if (k !== on && m.islands[k].parts.length < 14 && !runs.has(k)) {
+          claim(isl(k), 'drive-under', { system: 'drive', name: 'Drive shafts to the tracks', dir: [0, 1, 0] });
+          lower.set('drive-under', on);
+        }
+    }
   }
 
   // ---- the groups of the model take the rest of their parts along ------------------------
@@ -304,12 +376,37 @@ export function breakdown(ps: Placed[], cs: Connection[], groups: Map<number, st
     );
     keyOf.set(x.id, 'module-' + name);
   }
+  for (const [key, i] of lower) {
+    const p = keyOf.get(i),
+      d = drafts.get(key);
+    if (p && d) d.parent = p;
+  }
+  for (const b of m.belts) {
+    const p = keyOf.get(b.carrier),
+      k = of.get(b.links[0][0].id);
+    if (p && k?.startsWith('track')) drafts.get(k)!.parent = p;
+  }
 
   // ---- the solid middle: chassis and bodywork, or floors ------------------------------------
   const machine = drives || m.hinges.length > 0;
   const left = rest().filter(p => m.islandOf.get(p.id) === undefined || m.islandOf.get(p.id) === main.id);
   const technic = left.filter(p => !isSystem(p.def.name));
   const others = new Set(left.map(p => groups.get(p.id)).filter(g => g !== undefined)).size;
+  // a frame of beams with bodywork of beams and panels on it: names and shapes do not tell them apart, the load does
+  if (machine && left.length > 24 && technic.length > left.length * 0.9) {
+    const b = clad(left, cs, by, of, drafts, groups);
+    for (const [kind, ids] of b)
+      if (ids.length)
+        claim(
+          ids,
+          kind,
+          kind === 'electrics'
+            ? { system: 'electrics', name: 'Battery and electrics', dir: [0, -1, 0] }
+            : kind === 'cabin'
+              ? { system: 'cabin', name: 'Cabin and roof', dir: [0, -1, 0] }
+              : { system: 'body', name: 'Bodywork', dir: [0, -1, 0] },
+        );
+  }
   if (machine && technic.length > 3) {
     // plates in a group of beams belong to the frame, bricks in a group of their own do not
     const frame = new Set<string>();
@@ -360,6 +457,138 @@ export function breakdown(ps: Placed[], cs: Connection[], groups: Map<number, st
   );
   layout(out, drafts, by);
   return out;
+}
+
+const grown = (b: number[], by: number) => b.map((v, i) => (i < 3 ? v - by : v + by));
+const within = (b: number[], o: number[]) => [0, 1, 2].every(i => b[i] >= o[i] && b[i + 3] <= o[i + 3]);
+/**
+ * Bodywork of a studless model. The frame is what carries: the parts that wheels, springs, shafts and motors are fixed to, the
+ * shortest ways between them, and what closes a loop with those. Whatever only hangs on this frame is bodywork. Groups that
+ * the builder named keep together.
+ */
+function clad(
+  left: Placed[],
+  cs: Connection[],
+  by: Map<number, Placed>,
+  of: Map<number, string>,
+  drafts: Map<string, Draft>,
+  groups: Map<number, string>,
+): [kind: 'body' | 'cabin' | 'electrics', ids: number[]][] {
+  const open = new Set(left.map(p => p.id));
+  const near = new Map<number, Set<number>>(left.map(p => [p.id, new Set()]));
+  const seeds = new Set<number>();
+  const carries: System[] = ['engine', 'pistons', 'gearbox', 'drive', 'differential', 'steering', 'suspension', 'wheels', 'module'];
+  for (const c of cs)
+    for (const [a, b] of [
+      [c.a, c.b],
+      [c.b, c.a],
+    ]) {
+      if (!open.has(a)) continue;
+      if (open.has(b)) near.get(a)!.add(b);
+      else if (of.has(b) && carries.includes(drafts.get(of.get(b)!)!.system)) seeds.add(a);
+    }
+  const panel = (i: number) => /^[~=_|]*Technic Panel\b/.test(by.get(i)!.def.name);
+  const pin = (i: number) => !!by.get(i)!.def.role.pin || /^[~=_|]*Technic (Pin|Axle|Bush)\b/.test(by.get(i)!.def.name);
+  // the shortest ways between the places that carry something
+  const core = new Set<number>();
+  const start = [...seeds].filter(i => !panel(i)).sort((a, b) => by.get(b)!.def.mass - by.get(a)!.def.mass);
+  if (!start.length) return [];
+  core.add(start[0]);
+  const goal = new Set(start);
+  goal.delete(start[0]);
+  while (goal.size) {
+    const from = new Map<number, number>();
+    let wave = [...core],
+      hit = -1;
+    const seen = new Set(core);
+    while (wave.length && hit < 0) {
+      const next: number[] = [];
+      for (const i of wave)
+        for (const k of near.get(i)!) {
+          if (seen.has(k) || panel(k)) continue;
+          seen.add(k);
+          from.set(k, i);
+          if (goal.has(k)) {
+            hit = k;
+            break;
+          }
+          next.push(k);
+        }
+      wave = next;
+    }
+    if (hit < 0) {
+      // carried by a panel, or on a piece of its own
+      const i = goal.values().next().value!;
+      core.add(i);
+      goal.delete(i);
+      continue;
+    }
+    for (let i: number | undefined = hit; i !== undefined && !core.has(i); i = from.get(i)) {
+      core.add(i);
+      goal.delete(i);
+    }
+  }
+  const frame = (i: number) => /^[~=_|]*Technic Beam .* with (Open|Closed) Center|Frame/i.test(by.get(i)!.def.name);
+  for (const p of left) if (frame(p.id)) core.add(p.id);
+  // a beam that joins two carrying ones closes a loop with them: it stiffens the frame
+  const beams = (i: number) => {
+    const s = new Set<number>();
+    for (const k of near.get(i)!)
+      if (!pin(k)) s.add(k);
+      else for (const q of near.get(k)!) if (q !== i && !pin(q)) s.add(q);
+    return s;
+  };
+  const floor = bounds([...core].map(i => by.get(i)!));
+  const more = left
+    .filter(p => !core.has(p.id) && !pin(p.id) && !panel(p.id))
+    .filter(p => {
+      const b = aabb(p.m, p.def.bb);
+      return b[1] > floor[1] - 30 && [...beams(p.id)].filter(k => core.has(k)).length >= 2;
+    });
+  for (const p of more) core.add(p.id);
+
+  const out = { body: [] as number[], cabin: [] as number[], electrics: [] as number[] };
+  const all = bounds(left),
+    high = all[1] + (all[4] - all[1]) * 0.42;
+  const put = (l: number[], name?: string) => {
+    const box = bounds(l.map(i => by.get(i)!));
+    const roof = name ? /\b(cabin|cab|roof)\b/i.test(name) : (box[1] + box[4]) / 2 < high && box[4] < all[1] + (all[4] - all[1]) * 0.7;
+    (roof ? out.cabin : out.body).push(...l);
+  };
+  // the groups of the model first: a group is bodywork by its name, or because hardly any of it carries
+  const units = new Map<string, number[]>();
+  const loose: number[] = [];
+  for (const p of left) {
+    const g = groups.get(p.id);
+    if (g !== undefined && new Set(groups.values()).size > 2) (units.get(g) ?? units.set(g, []).get(g)!).push(p.id);
+    else loose.push(p.id);
+  }
+  for (const [name, l] of units) {
+    const load = l.filter(i => core.has(i)).length / l.length;
+    const has = [...by.values()].some(p => p.def.role.battery && groups.get(p.id) === name);
+    if (has && load < 0.5) out.electrics.push(...l);
+    else if (!axis.test(name) && OUTSIDE.test(name)) put(l, name);
+    else if (l.length > 5 && load < 0.12 && l.some(panel)) put(l, name);
+  }
+  // without groups: whatever comes off in one piece once the frame is taken away
+  const wait = new Set(loose.filter(i => !core.has(i)));
+  while (wait.size) {
+    const l = [wait.values().next().value!];
+    wait.delete(l[0]);
+    for (const i of l)
+      for (const k of near.get(i)!)
+        if (wait.has(k)) {
+          wait.delete(k);
+          l.push(k);
+        }
+    const big = l.filter(i => !pin(i));
+    if (big.length > 3 || big.some(panel)) put(l);
+  }
+  // one piece on top of a machine is its bodywork, not a cabin
+  if (!out.body.length && !units.size) out.body = out.cabin.splice(0);
+  // nothing would be left of the frame: then the split means nothing
+  const n = out.body.length + out.cabin.length + out.electrics.length;
+  return n < left.length * 0.94 ? (Object.entries(out) as [keyof typeof out, number[]][]) : [];
 }
 
 type Claim = (ids: Iterable<number>, key: string, d: Draft) => void;
@@ -418,7 +647,9 @@ const LAY: System[] = [
   'chassis',
   'level',
   'engine',
+  'pistons',
   'electrics',
+  'gearbox',
   'drive',
   'suspension',
   'differential',
@@ -436,9 +667,11 @@ const OFF: System[] = [
   'wheels',
   'electrics',
   'steering',
+  'pistons',
   'engine',
   'differential',
   'suspension',
+  'gearbox',
   'drive',
   'chassis',
 ];
@@ -513,6 +746,8 @@ const LIST: System[] = [
   'suspension',
   'steering',
   'engine',
+  'pistons',
+  'gearbox',
   'drive',
   'differential',
   'wheels',
@@ -529,13 +764,20 @@ export function stage(a: Assembly, t: number): number {
   return x * x * (3 - 2 * x);
 }
 /** where every assembly is when the model is taken apart by `t`; `fixed` ones stay where they belong, unless what carries them leaves */
-export function offsets(l: Assembly[], t: number, fixed: ReadonlySet<string> = new Set(), scale = 1): Map<string, V3> {
+export function offsets(
+  l: Assembly[],
+  t: number,
+  /** or how firmly each one stays, 0…1 */ fixed: ReadonlySet<string> | ReadonlyMap<string, number> = new Set(),
+  scale = 1,
+): Map<string, V3> {
+  const hold = (k: string) => (fixed instanceof Map ? (fixed.get(k) ?? 0) : fixed.has(k) ? 1 : 0);
   const by = new Map(l.map(a => [a.key, a]));
   const out = new Map<string, V3>();
   const at = (a: Assembly): V3 => {
     const was = out.get(a.key);
     if (was) return was;
-    const own = fixed.has(a.key) ? ([0, 0, 0] as V3) : mulS(a.move, stage(a, t) * scale);
+    const go = (1 - hold(a.key)) * stage(a, t) * scale;
+    const own: V3 = go ? mulS(a.move, go) : [0, 0, 0];
     const p = a.parent !== undefined ? by.get(a.parent) : undefined;
     const v = p ? add(at(p), own) : own;
     out.set(a.key, v);
@@ -550,6 +792,8 @@ export const PURPOSE: Record<System, string> = {
   body: 'The outer shape. It carries no driving forces, so it can be changed without touching the mechanism.',
   chassis: 'The backbone. Every force from the wheels, the motor and the body runs through it, so it has to be stiff.',
   engine: 'Turns electricity into rotation. Gears after it trade speed for pulling power.',
+  pistons: 'Shows how an engine works: the crankshaft moves the pistons up and down in their cylinders. A motor or the wheels turn it.',
+  gearbox: 'Changes the gear while driving. A driving ring locks one of the loose gears to its shaft, and with it the speed and the pull.',
   electrics: 'Feeds the motors. It is heavy, so it belongs low down and near the middle.',
   drive: 'Carries the rotation from the motor to the axles. The gears set how fast and how strongly the wheels turn.',
   differential: 'Lets the left and the right wheel turn at different speeds in a bend, while both are still driven.',

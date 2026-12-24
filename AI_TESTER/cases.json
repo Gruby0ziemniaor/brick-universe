@@ -1828,6 +1828,21 @@
    ]
   },
   {
+   "id": "MEC-11",
+   "area": "mechanics",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Every machine turns to the side that was pressed",
+   "steps": [
+    "Let the AI build LEGO Technic machines on wheels and on tracks",
+    "Drive forwards and steer to the right, then to the left"
+   ],
+   "expected": "The machine goes to its right when the right side is pressed and to its left for the left; the controls and groups named left and right are on that side.",
+   "auto": [
+    "[MEC-11]"
+   ]
+  },
+  {
    "id": "SUS-01",
    "area": "mechanics",
    "priority": "high",

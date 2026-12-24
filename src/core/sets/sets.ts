@@ -6,6 +6,7 @@ import { gunzipSync } from 'fflate';
 import type { PartsLibrary } from '../parts/library.ts';
 import { toEnglish } from '../parts/polish.ts';
 import { fold } from '../text.ts';
+import { SET_KINDS, type SetKind } from './kinds.ts';
 
 export interface SetInfo {
   num: string;
@@ -57,6 +58,21 @@ export interface Element {
   color: number;
   exact: boolean;
   colorName: string;
+}
+/** narrows a search down; what is left out does not matter */
+export interface SetFilter {
+  /** beginning of the product line, such as "Technic" */ line?: string;
+  kind?: SetKind;
+  from?: number;
+  to?: number;
+}
+/** one colour in which a part was made, with its element number */
+export interface Made {
+  element: number;
+  color: number;
+  exact: boolean;
+  colorName: string;
+  how: Match;
 }
 interface Row extends SetInfo {
   shard: number;
@@ -202,8 +218,22 @@ export class SetList {
     return this.byNum.get(num) ?? this.byNum.get(num + '-1');
   }
   /** Sets for a number, a name in English or Polish, a theme, a year or a mix of them; the most likely first. */
-  search(q: string, limit = 200): SetInfo[] {
-    const l = this.match(q, limit, 0) ?? this.match(q, limit, 1) ?? [];
+  search(q: string, limit = 200, f: SetFilter = {}): SetInfo[] {
+    const kind = f.kind && SET_KINDS.find(k => k[0] === f.kind)?.[2];
+    const some = f.line || kind || f.from || f.to;
+    const from = some
+      ? this.list.filter(
+          r =>
+            (!f.line || r.path === f.line || r.path.startsWith(f.line + ' /')) &&
+            r.year >= (f.from || 0) &&
+            r.year <= (f.to || 9999) &&
+            (!kind || kind.test(`${r.name} ${r.path}`)),
+        )
+      : this.list;
+    // everything of that kind, the newest and largest first
+    if (some && !split(q).some(w => !IDLE.test(w))) return [...from].sort((a, b) => b.year - a.year || b.parts - a.parts).slice(0, limit);
+    const l = this.match(q, limit, 0, from) ?? this.match(q, limit, 1, from) ?? [];
+    if (some) return l;
     // numbers with letters or points in them, such as K8672 or 700.1-1
     const code = q
       .replace(/\b(lego|zestaw|set|nr|no\.?|numer|number)\b/gi, ' ')
@@ -216,7 +246,7 @@ export class SetList {
     return one ? [one, ...l.filter(r => r !== one)].slice(0, limit) : l;
   }
   /** with at most `spare` of the words missing; nothing at all is undefined */
-  private match(q: string, limit: number, spare: number): SetInfo[] | undefined {
+  private match(q: string, limit: number, spare: number, rows: Row[]): SetInfo[] | undefined {
     const n = /^\s*(\d{3,7})(-\d+)?\s*$/.exec(q);
     const typed = split(q).filter(w => !IDLE.test(w));
     if (!typed.length || (spare && typed.length <= spare + 1 && typed.length < 3)) return undefined;
@@ -227,7 +257,7 @@ export class SetList {
       return [w, ...(e.length ? [e[e.length - 1]] : [])];
     });
     const out: [number, Row][] = [];
-    for (const r of this.list) {
+    for (const r of rows) {
       let s = 0;
       const id = r.num.replace(/-\d+$/, '');
       const direct = n ? r.num === n[1] + (n[2] ?? '-1') : typed.length === 1 && r.num === typed[0];
@@ -265,13 +295,7 @@ export class SetList {
     await this.open();
     const r = this.byNum.get(num) ?? this.byNum.get(num + '-1');
     if (!r?.listed) return [];
-    let p = this.shards.get(r.shard);
-    if (!p) {
-      p = this.read(`i${r.shard}.bin`).then(b => JSON.parse(text(b)) as Shard);
-      p.catch(() => this.shards.delete(r.shard));
-      this.shards.set(r.shard, p);
-    }
-    const s = await p;
+    const s = await this.shard(r.shard);
     const l = s.sets[r.num] ?? [];
     const out: Lot[] = [];
     for (let i = 0; i < l.length; i += 3) {
@@ -281,14 +305,74 @@ export class SetList {
     }
     return out;
   }
+  private shard(i: number): Promise<Shard> {
+    let p = this.shards.get(i);
+    if (!p) {
+      p = this.read(`i${i}.bin`).then(b => JSON.parse(text(b)) as Shard);
+      p.catch(() => this.shards.delete(i));
+      this.shards.set(i, p);
+    }
+    return p;
+  }
+  /** The sets that contain a part, by its number here or at Rebrickable, or one element of it; the newest first. Reads every parts list. */
+  async setsWith(
+    want: { part?: string; num?: string; colorName?: string },
+    progress?: (share: number) => void,
+  ): Promise<{ set: SetInfo; qty: number }[]> {
+    await this.open();
+    const all = [...new Set(this.list.filter(r => r.listed).map(r => r.shard))];
+    const out: { set: SetInfo; qty: number }[] = [];
+    let done = 0;
+    const one = async (i: number) => {
+      const kept = this.shards.has(i);
+      const s = await this.shard(i);
+      // the whole list at once would take a lot of memory
+      if (!kept) this.shards.delete(i);
+      const hits = new Set(
+        s.parts.flatMap((p, k) => ((want.num ? p[0] === want.num : (p[2] || p[0]) === want.part && p[3] < 3) ? [k] : [])),
+      );
+      if (hits.size)
+        for (const [num, l] of Object.entries(s.sets)) {
+          let qty = 0;
+          for (let k = 0; k < l.length; k += 3)
+            if (hits.has(l[k]) && l[k + 2] > 0 && (!want.colorName || this.colour(l[k + 1])[2] === want.colorName)) qty += l[k + 2];
+          const set = qty && this.byNum.get(num);
+          if (set) out.push({ set, qty });
+        }
+      progress?.(++done / all.length);
+    };
+    const work = [...all];
+    await Promise.all(
+      [1, 2, 3, 4].map(async () => {
+        for (let i = work.shift(); i !== undefined; i = work.shift()) await one(i);
+      }),
+    );
+    return out.sort((a, b) => b.set.year - a.set.year || b.qty - a.qty);
+  }
   /** the LDraw colour for one of Rebrickable's */
   colour(id: number): [number, boolean, string] {
     return this.colours.get(id) ?? [7, false, ''];
   }
   /** the part and colour behind an element number, as printed in instructions and on the bags of spare parts */
   async element(n: number): Promise<Element | undefined> {
+    const e = (await this.everyElement()).get(n);
+    if (!e) return undefined;
+    const [color, exact, colorName] = this.colour(e[1]);
+    return { element: n, num: e[0], part: e[3] === 3 ? '' : e[2] || e[0], how: e[3], color, exact, colorName };
+  }
+  /** every colour in which this part was made, with the numbers LEGO gives to a part in one colour */
+  async made(part: string): Promise<Made[]> {
+    const out: Made[] = [];
+    for (const [element, [num, c, id, how]] of await this.everyElement()) {
+      if (how > 2 || (id || num) !== part) continue;
+      const [color, exact, colorName] = this.colour(c);
+      out.push({ element, color, exact, colorName, how });
+    }
+    return out.sort((a, b) => a.how - b.how || a.colorName.localeCompare(b.colorName, 'en') || a.element - b.element);
+  }
+  private async everyElement() {
     await this.open();
-    this.elements ??= this.read('elements.bin')
+    return (this.elements ??= this.read('elements.bin')
       .then(b => {
         const m = new Map<number, [string, number, string, Match]>();
         let at = 0;
@@ -301,11 +385,7 @@ export class SetList {
       .catch(e => {
         this.elements = undefined;
         throw e;
-      });
-    const e = (await this.elements).get(n);
-    if (!e) return undefined;
-    const [color, exact, colorName] = this.colour(e[1]);
-    return { element: n, num: e[0], part: e[3] === 3 ? '' : e[2] || e[0], how: e[3], color, exact, colorName };
+      }));
   }
 }
 
@@ -387,6 +467,40 @@ export function enough(model: Piece[], lots: Lot[], lib: Pick<PartsLibrary, 'res
     else lack.set(id(b.part), (lack.get(id(b.part)) ?? 0) + 1);
   }
   return { total: model.length, exact, shape, lack: [...lack].sort((a, b) => b[1] - a[1]) };
+}
+
+export interface Supply {
+  /** pieces of the list that this program has, and how many of them the model holds */ total: number;
+  used: number;
+  /** pieces in the model that the list does not have */ extra: number;
+  /** pieces of the list that are not in the parts database */ missing: number;
+  lots: { lot: Lot; used: number }[];
+}
+/** How much of a parts list is in a model: colours first, then the same shape in another colour. */
+export function supply(model: Piece[], lots: Lot[], lib: Pick<PartsLibrary, 'resolve'>): Supply {
+  const id = (p: string) => lib.resolve(p) ?? p;
+  const left = new Map<string, number>();
+  for (const b of model) {
+    const k = `${id(b.part)}|${b.color}`;
+    left.set(k, (left.get(k) ?? 0) + 1);
+  }
+  const rows = lots.filter(l => !l.spare && l.part).map(lot => ({ lot, used: 0 }));
+  const take = (r: (typeof rows)[0], k: string) => {
+    const n = Math.min(r.lot.qty - r.used, left.get(k) ?? 0);
+    r.used += n;
+    left.set(k, (left.get(k) ?? 0) - n);
+  };
+  for (const r of rows) take(r, `${id(r.lot.part)}|${r.lot.color}`);
+  const rest = new Map<string, string[]>();
+  for (const [k, n] of left) if (n) rest.set(k.split('|')[0], [...(rest.get(k.split('|')[0]) ?? []), k]);
+  for (const r of rows) for (const k of rest.get(id(r.lot.part)) ?? []) take(r, k);
+  return {
+    total: rows.reduce((s, r) => s + r.lot.qty, 0),
+    used: rows.reduce((s, r) => s + r.used, 0),
+    extra: [...left.values()].reduce((a, b) => a + b, 0),
+    missing: lots.reduce((s, l) => s + (l.spare || l.part ? 0 : l.qty), 0),
+    lots: rows,
+  };
 }
 
 /** Lays the parts of a set out on the ground, sorted by kind and size, every lot in its own field. */

@@ -1,0 +1,50 @@
+{
+ "id": "BUG-040",
+ "title": "LEGO Technic machines on tracks turn left when right is pressed",
+ "severity": "High",
+ "status": "fixed",
+ "area": "mechanics",
+ "cases": [
+  "MEC-11"
+ ],
+ "description": "The excavator, crane, robot and bulldozer of LEGO Technic turn to the wrong side. The left track is called Right and gets the control of the right one. Machines on wheels and the studded ones are not affected. Found while the assemblies were named after their side.",
+ "steps": [
+  "Let the AI build: koparka gąsienicowa LEGO Technic",
+  "Open the test lab and drive forwards",
+  "Press D (right)"
+ ],
+ "expected": "The machine turns to its right.",
+ "actual": "It turns to its left. to the right: expected -1.259670451283455 to be greater than 0.5 (excavator), -3.717492774128914 (bulldozer).",
+ "evidence": [
+  "AI_TESTER/bugs/evidence/BUG-040-BUG-040-turns-the-wrong-way.txt"
+ ],
+ "suspect": [
+  "src/core/ai/machines.ts:41"
+ ],
+ "recommendation": "Exchange the names and the controls of the two sides.",
+ "found": {
+  "time": "2026-12-24T13:59:50.636Z",
+  "version": "1.1.1",
+  "hash": "7c91784ca8b3b97b",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-24T13:59:50.719Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.1.1",
+   "hash": "7c91784ca8b3b97b",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-24T13:59:50.985Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.1.1",
+   "hash": "cddb69b0cdcaa946",
+   "note": "The track at +x is the left one: name and control exchanged."
+  }
+ ]
+}

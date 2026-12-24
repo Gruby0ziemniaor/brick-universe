@@ -2,28 +2,28 @@
 
 > Written by `npm run qa -- report` from executed tests only. Do not edit by hand.
 
-Program version **1.1.1**, source `862e4fe50f448717`, 2026-12-24 13:33 UTC, Linux 6.18.44-fc-v5705, Node v22.24.0, 4 processor cores.
+Program version **1.1.1**, source `cddb69b0cdcaa946`, 2026-12-24 13:59 UTC, Linux 6.18.44-fc-v5705, Node v22.24.0, 4 processor cores.
 
 ## Verdict
 
-**NOT PROVEN** - Everything critical that could be run here passes, but MNU-01, PRJ-01, PRJ-02, PRJ-07, PRJ-08, PRJ-10, PRJ-11, LIB-02, LIB-10, EDT-01, EDT-04, EDT-05, EDT-10, SNP-01, SNP-02, SNP-05, SNP-07, AIC-01, AIC-06, AIC-13, AIC-16, AIC-18, PHY-01, PHY-02, PHY-06, PHY-12, MEC-01, MEC-10, VEH-01, VEH-05, WLD-01, LAB-05, LAB-08, LAB-11, LAB-14, LAB-17, LAB-19, IOX-01, IOX-08, INS-01, INS-04, CNT-01, SFC-01, SFC-02, SFC-03, LNG-01, VIS-10, SEC-01, SEC-02, SEC-03, SEC-08, SEC-10, SEC-11, SEC-12, DSK-01, DSK-04, TSC-01 could not be run. Only then may the program be called production-ready.
+**NOT READY FOR USERS, READY FOR FURTHER TESTING** - No critical test fails, but 1 bug(s) or unexplained failures of severity High are open.
 
 **Quality score: 0 of 100.** Test coverage: NaN % (weighted).
 
 | | Cases | Critical |
 |---|---|---|
-| Total | 231 | 57 |
+| Total | 232 | 58 |
 | Passed | 0 | 0 |
 | Failed | 0 | 0 |
 | Blocked | 0 | 0 |
-| Untested | 231 | 57 |
+| Untested | 232 | 58 |
 
 Behind these cases are 0 automated tests that ran with this source: 0 passed, 0 failed, 0 blocked.
 
 ### How the score is calculated
 
 1. Every case has a weight: critical 8, high 4, medium 2, low 1. Cases that ran: 0 points passed, 0 points failed. 0 / (0 + 0) = **0.0 %**.
-2. Every open bug costs extra: Critical 15, High 5, Medium 2, Low 0.5. 2 × Medium = **-4**.
+2. Every open bug costs extra: Critical 15, High 5, Medium 2, Low 0.5. 1 × High, 2 × Medium = **-9**.
 3. Limits: never more than the coverage while that is below 80 %, at most 89 while a critical case is untested or blocked, at most 59 while one fails or a critical bug is open. No limit applies here.
 4. Cases that did not run are **not** counted as passed. They lower the coverage: 0 of NaN points were tested.
 
@@ -41,7 +41,7 @@ Behind these cases are 0 automated tests that ran with this source: 0 passed, 0 
 | AI construction | 0 |  |  | 18 | - |
 | AI Manager | 0 |  |  | 7 | - |
 | Physics | 0 |  |  | 11 | - |
-| Mechanical systems: gears, joints, suspension | 0 |  |  | 19 | - |
+| Mechanical systems: gears, joints, suspension | 0 |  |  | 20 | - |
 | Vehicles and controls | 0 |  |  | 8 | - |
 | Virtual world | 0 |  |  | 8 | - |
 | Destruction laboratory | 0 |  |  | 21 | - |
@@ -63,8 +63,9 @@ Behind these cases are 0 automated tests that ran with this source: 0 passed, 0 
 
 | Bug | Severity | Status | Title | Cases |
 |---|---|---|---|---|
-| [BUG-038](bugs/BUGS.md#bug-038) | Medium | open | The grey shock absorber is twice as strong as the real one | SUS-08 |
-| [BUG-039](bugs/BUGS.md#bug-039) | Medium | open | The check says a standing car falls over when its front wheels are smaller | SUS-09 |
+| [BUG-040](bugs/BUGS.md#bug-040) | High | fixed | LEGO Technic machines on tracks turn left when right is pressed | MEC-11 |
+| [BUG-038](bugs/BUGS.md#bug-038) | Medium | fixed | The grey shock absorber is twice as strong as the real one | SUS-08 |
+| [BUG-039](bugs/BUGS.md#bug-039) | Medium | fixed | The check says a standing car falls over when its front wheels are smaller | SUS-09 |
 
 Repaired and verified by running the tests again: BUG-001 (High), BUG-002 (Medium), BUG-003 (High), BUG-004 (Medium), BUG-005 (High), BUG-006 (High), BUG-007 (Medium), BUG-008 (Medium), BUG-009 (Low), BUG-010 (Low), BUG-011 (Low), BUG-012 (Low), BUG-013 (High), BUG-014 (Medium), BUG-015 (Low), BUG-016 (Low), BUG-017 (Low), BUG-018 (Low), BUG-019 (Medium), BUG-020 (High), BUG-021 (Medium), BUG-022 (High), BUG-023 (High), BUG-024 (Medium), BUG-025 (Medium), BUG-026 (Critical), BUG-027 (High), BUG-028 (High), BUG-029 (High), BUG-030 (Medium), BUG-031 (Medium), BUG-032 (Medium), BUG-033 (Low), BUG-034 (Low), BUG-035 (Low), BUG-036 (Low), BUG-037 (Medium).
 
@@ -170,6 +171,7 @@ None.
 - **MEC-08** (high, untested) Changing orders to all arms at once: only run with an older source
 - **MEC-09** (high, untested) Every chassis drives forwards and backwards at the speed its gears give: only run with an older source
 - **MEC-10** (critical, untested) Ready constructions are real: one piece, moving, nothing inside anything else: only run with an older source
+- **MEC-11** (critical, untested) Every machine turns to the side that was pressed: not run yet: [MEC-11]
 - **SUS-01** (high, untested) A shock absorber without load is calm: only run with an older source
 - **SUS-02** (high, untested) A shock absorber gives way by its spring rate: only run with an older source
 - **SUS-03** (high, untested) A car from a Polish sentence has the running gear that was asked for: only run with an older source
@@ -318,192 +320,194 @@ Not measured with this source.
 
 ## Recommended next
 
-1. Repair BUG-038 (Medium): The grey shock absorber is twice as strong as the real one
-2. Repair BUG-039 (Medium): The check says a standing car falls over when its front wheels are smaller
-3. Run MNU-01 (critical): Every button of the start screen answers
-4. Run PRJ-01 (critical): Saving and loading returns exactly the same model
-5. Run PRJ-02 (critical): Damaged project files are refused or repaired
-6. Run PRJ-07 (critical): Nothing is lost when the program is closed right after a change
-7. Run PRJ-08 (critical): Create, save, close and open a project
-8. Run PRJ-10 (critical): Rename, duplicate, sort into folders, search and delete
-9. Run PRJ-11 (critical): A damaged project falls back to the last good version
-10. Run LIB-02 (critical): A part that is not in the database is never made up
-11. Run LIB-10 (critical): The database holds the full official library
-12. Run EDT-01 (critical): Undo and redo after 500 random changes
-13. Run EDT-04 (critical): Take a part, place it and stack another on its studs
-14. Run EDT-05 (critical): Undo and redo step through every change
-15. Run EDT-10 (critical): ROZŁÓŻ KONSTRUKCJĘ takes a model apart and puts it back unchanged
-16. Run SNP-01 (critical): Every promised connection is real
-17. Run SNP-02 (critical): A placement shown as free never overlaps another brick
-18. Run SNP-05 (critical): All kinds of connections: studs, pins, axles, tyres
-19. Run SNP-07 (critical): Whatever is offered as fitting or as a replacement really fits
-20. Run AIC-01 (critical): Fifteen wishes in English and Polish give sound models
-21. Run AIC-06 (critical): Describe a model on the first page and get it built
-22. Run AIC-13 (critical): Mechanical wishes in Polish and English are understood
-23. Run AIC-16 (critical): Improvements are shown beside the original and change it only when told to
-24. Run AIC-18 (critical): Real vehicles: dimensions with a source, and none is made up
-25. Run PHY-01 (critical): Falling follows real gravity
-26. Run PHY-02 (critical): A brick comes to rest on the floor
-27. Run PHY-06 (critical): Nothing floats without a connection
-28. Run PHY-12 (critical): Every ready construction and example model falls when it is let go
-29. Run MEC-01 (critical): Gears turn the right way at the right speed
-30. Run MEC-10 (critical): Ready constructions are real: one piece, moving, nothing inside anything else
-31. Run VEH-01 (critical): Vehicles drive forward, backward and stop
-32. Run VEH-05 (critical): Driving on the screen
-33. Run WLD-01 (critical): Keys drive the car on the screen
-34. Run LAB-05 (critical): Drop test with report, file and weak points
-35. Run LAB-08 (critical): Crash test: the whole track is driven
-36. Run LAB-11 (critical): The flood covers the whole hall
-37. Run LAB-14 (critical): Nothing falls out of the world
-38. Run LAB-17 (critical): The report shows what the simulation computed
-39. Run LAB-19 (critical): Crash test on the screen: preview, replay, cameras, comparison
-40. Run IOX-01 (critical): Every example model survives LDraw export and import
-41. Run IOX-08 (critical): Own format and LDraw through the menus
-42. Run INS-01 (critical): Every part appears in exactly one step
-43. Run INS-04 (critical): Steps, parts, cost and every export on the screen
-44. Run CNT-01 (critical): The parts list holds exactly the parts of the model
-45. Run SFC-01 (critical): Official sets are found by number, name, subject and year
-46. Run SFC-02 (critical): Parts lists agree with the stated number of pieces
-47. Run SFC-03 (critical): A set that is not in the list is not made up
-48. Run LNG-01 (critical): Every text of the program has a Polish one
-49. Run VIS-10 (critical): The 3D view really shows the model
-50. Run SEC-01 (critical): No contact with other computers
-51. Run SEC-02 (critical): Code in a project file never runs
-52. Run SEC-03 (critical): The page forbids foreign scripts
-53. Run SEC-08 (critical): The desktop program is sealed off
-54. Run SEC-10 (critical): Settings of the desktop window
-55. Run SEC-11 (critical): Page policy
-56. Run SEC-12 (critical): No secret keys in source or build
-57. Run DSK-01 (critical): A change made right before closing is there next time
-58. Run DSK-04 (critical): Install and start on a real Windows computer
-59. Run TSC-01 (critical): The source has no type errors
-60. Run PRJ-03: New bricks never replace loaded ones
-61. Run PRJ-04: A hostile file cannot change the program itself
-62. Run PRJ-05: Unusual project names
-63. Run PRJ-06: A duplicate is independent of its original
-64. Run PRJ-09: A new name typed while the program is saving is kept
-65. Run PRJ-12: Earlier versions can be restored
-66. Run PRJ-13: Many saves at the same time do not mix
-67. Run PRJ-14: Requirements stay with the project and are measured
-68. Run LIB-01: Every row of the parts database is complete
-69. Run LIB-04: Known bricks have their real size
-70. Run LIB-05: Parts from the whole database can be opened
-71. Run LIB-07: Search field, categories, favourites and "nothing found"
-72. Run EDT-02: Keyboard: move, turn, lift, delete
-73. Run EDT-03: A hundred fast key presses
-74. Run EDT-06: Colour, copy, paste, duplicate, group, mirror, hide
-75. Run EDT-08: All tools, views and panels
-76. Run EDT-11: Assemblies can be chosen, hidden and left in place; nothing can be edited by mistake
-77. Run EDT-13: A part inside a finished model can be replaced by a similar one
-78. Run SNP-03: Wrong neighbours are not joined
-79. Run SNP-04: Overlapping bricks are always noticed
-80. Run SNP-06: Snapping follows the pointer
-81. Run AIC-02: Strange wishes
-82. Run AIC-03: Building can be stopped at once
-83. Run AIC-05: Stopping a build leaves an existing model alone
-84. Run AIC-07: Change a finished model, make another version, undo
-85. Run AIC-09: A wish that cannot be fulfilled is answered honestly
-86. Run AIC-10: All kinds of buildings and machines are one sound piece
-87. Run AIC-12: Turning upper parts of new models are free
-88. Run AIC-14: Wishes that cannot be fulfilled are named
-89. Run AIC-15: A vague wish is answered with questions, a clear one is built at once
-90. Run AIC-17: What is known about a model is measured, not guessed
-91. Run MAN-01: The same order in English and Polish
-92. Run MAN-02: Strange messages never start something destructive
-93. Run MAN-03: Tags in a message stay text
-94. Run MAN-04: Answers come from the real model and orders change it
-95. Run MAN-06: The manager understands Polish
-96. Run PHY-03: Bricks piled on each other do not sink into each other
-97. Run PHY-04: A fast brick does not pass through a wall
-98. Run PHY-05: A collision keeps the momentum and creates no energy
-99. Run PHY-08: Standing models stand still
-100. Run PHY-09: Weight, friction, floating, motors and power
-101. Run PHY-10: Strength of structures
-102. Run MEC-02: Locked gears are reported
-103. Run MEC-03: Machines made by the builder are free of jammed gears
-104. Run MEC-04: Rigid and moving joints
-105. Run MEC-06: Arms stop before they hit their own machine
-106. Run MEC-07: Upper parts turn all the way round
-107. Run MEC-08: Changing orders to all arms at once
-108. Run MEC-09: Every chassis drives forwards and backwards at the speed its gears give
-109. Run SUS-01: A shock absorber without load is calm
-110. Run SUS-02: A shock absorber gives way by its spring rate
-111. Run SUS-03: A car from a Polish sentence has the running gear that was asked for
-112. Run SUS-06: A truck stands on all four tyres when one of them is in a hole
-113. Run SUS-07: Shock absorbers and drive shafts are drawn where their ends are
-114. Run SUS-08: The common shock absorbers have the strength builders measured
-115. Run VEH-02: Vehicles turn the way they are steered
-116. Run VEH-03: Thirty seconds of changing orders at full power
-117. Run VEH-04: Vehicles keep their direction when nobody steers
-118. Run VEH-06: Special machines: crane, excavator, tank, robot
-119. Run VEH-07: Keys, gamepad mapping and channels
-120. Run WLD-02: Going from screen to screen while driving
-121. Run WLD-03: Every place can be visited
-122. Run WLD-04: Cameras, pause, slow motion, map, repair, sound switch
-123. Run LAB-01: All tests end with sound numbers
-124. Run LAB-02: A harder test never does less damage
-125. Run LAB-04: A test on the screen does not change the model
-126. Run LAB-06: Stop a test and start another one
-127. Run LAB-07: Laboratory physics
-128. Run LAB-09: Energy and damage fit the speed
-129. Run LAB-10: Collision of two models
-130. Run LAB-12: Water and obstacles
-131. Run LAB-13: Models float and sink
-132. Run LAB-16: Durability
-133. Run LAB-18: Water against the exact solution
-134. Run LAB-20: Load on a pitched roof
-135. Run LAB-21: No reported force is higher than physics allows
-136. Run IOX-03: Unknown parts are counted and named
-137. Run IOX-04: Files inside files inside files cannot freeze the program
-138. Run IOX-05: A file that contains itself
-139. Run IOX-06: A whole model out as .ldr and back on the screen
-140. Run IOX-07: Strange files
-141. Run INS-02: Nothing, one part, two separate piles
-142. Run INS-03: The manual counts the same parts as the model
-143. Run INS-05: Buildable order
-144. Run CNT-02: Costs add up in every currency
-145. Run CNT-03: CSV, Excel and wanted list agree with the model
-146. Run CNT-04: Prices, currencies and savings
-147. Run SET-01: Every tab and switch of the settings
-148. Run SET-02: Theme, quality, keys and layout are kept
-149. Run SET-03: Window sizes from small to large
-150. Run SET-05: A computer without 3D graphics
-151. Run SFC-04: All parts of a set can be laid out and compared with a model
-152. Run SFC-06: Constructions can be kept, used in another project and exchanged as a file
-153. Run LNG-03: The language follows the computer and can be changed at any time
-154. Run LNG-04: Every screen in Polish fits a small window
-155. Run VIS-01: Screen "start": nothing covered, cut off or without a name
-156. Run VIS-02: Screen "projects": nothing covered, cut off or without a name
-157. Run VIS-03: Screen "build": nothing covered, cut off or without a name
-158. Run VIS-04: Screen "AI build": nothing covered, cut off or without a name
-159. Run VIS-05: Screen "Manager": nothing covered, cut off or without a name
-160. Run VIS-06: Screen "world": nothing covered, cut off or without a name
-161. Run VIS-07: Screen "test lab": nothing covered, cut off or without a name
-162. Run VIS-08: Screen "manual": nothing covered, cut off or without a name
-163. Run VIS-09: Screen "settings": nothing covered, cut off or without a name
-164. Run VIS-15: A look at all screens by eye
-165. Run PRF-01: Physics keeps up with real time
-166. Run PRF-02: Start
-167. Run PRF-03: Small project (150 parts)
-168. Run PRF-04: Medium project (about 1,000 parts)
-169. Run PRF-05: Large project (more than 10,000 parts)
-170. Run PRF-06: Smooth pictures while building and driving
-171. Run PRF-07: No memory leak
-172. Run PRF-08: No errors during the measurements
-173. Run PRF-10: Ten thousand parts on the screen
-174. Run PRF-11: World, lab and manual give their memory back
-175. Run STB-01: A minute of random use of the screen Build
-176. Run STB-02: A minute of random use of the screen Manual
-177. Run STB-03: A minute of random use of the screen Test lab
-178. Run SEC-04: The browser edition stores no secret keys
-179. Run SEC-05: A prepared LDraw file cannot freeze the program
-180. Run SEC-07: Text from a file cannot become a formula or a tag in a table
-181. Run SEC-13: No functions that run text as code
-182. Run SEC-15: Libraries without known serious holes
-183. Run DSK-02: A project file opens when it is started
-184. Run DSK-03: A damaged file at the start
-185. Run WEB-01: The web edition builds and comes back later
-186. Run WEB-02: Files in the web edition
+1. Repair BUG-040 (High): LEGO Technic machines on tracks turn left when right is pressed
+2. Repair BUG-038 (Medium): The grey shock absorber is twice as strong as the real one
+3. Repair BUG-039 (Medium): The check says a standing car falls over when its front wheels are smaller
+4. Run MNU-01 (critical): Every button of the start screen answers
+5. Run PRJ-01 (critical): Saving and loading returns exactly the same model
+6. Run PRJ-02 (critical): Damaged project files are refused or repaired
+7. Run PRJ-07 (critical): Nothing is lost when the program is closed right after a change
+8. Run PRJ-08 (critical): Create, save, close and open a project
+9. Run PRJ-10 (critical): Rename, duplicate, sort into folders, search and delete
+10. Run PRJ-11 (critical): A damaged project falls back to the last good version
+11. Run LIB-02 (critical): A part that is not in the database is never made up
+12. Run LIB-10 (critical): The database holds the full official library
+13. Run EDT-01 (critical): Undo and redo after 500 random changes
+14. Run EDT-04 (critical): Take a part, place it and stack another on its studs
+15. Run EDT-05 (critical): Undo and redo step through every change
+16. Run EDT-10 (critical): ROZŁÓŻ KONSTRUKCJĘ takes a model apart and puts it back unchanged
+17. Run SNP-01 (critical): Every promised connection is real
+18. Run SNP-02 (critical): A placement shown as free never overlaps another brick
+19. Run SNP-05 (critical): All kinds of connections: studs, pins, axles, tyres
+20. Run SNP-07 (critical): Whatever is offered as fitting or as a replacement really fits
+21. Run AIC-01 (critical): Fifteen wishes in English and Polish give sound models
+22. Run AIC-06 (critical): Describe a model on the first page and get it built
+23. Run AIC-13 (critical): Mechanical wishes in Polish and English are understood
+24. Run AIC-16 (critical): Improvements are shown beside the original and change it only when told to
+25. Run AIC-18 (critical): Real vehicles: dimensions with a source, and none is made up
+26. Run PHY-01 (critical): Falling follows real gravity
+27. Run PHY-02 (critical): A brick comes to rest on the floor
+28. Run PHY-06 (critical): Nothing floats without a connection
+29. Run PHY-12 (critical): Every ready construction and example model falls when it is let go
+30. Run MEC-01 (critical): Gears turn the right way at the right speed
+31. Run MEC-10 (critical): Ready constructions are real: one piece, moving, nothing inside anything else
+32. Run MEC-11 (critical): Every machine turns to the side that was pressed
+33. Run VEH-01 (critical): Vehicles drive forward, backward and stop
+34. Run VEH-05 (critical): Driving on the screen
+35. Run WLD-01 (critical): Keys drive the car on the screen
+36. Run LAB-05 (critical): Drop test with report, file and weak points
+37. Run LAB-08 (critical): Crash test: the whole track is driven
+38. Run LAB-11 (critical): The flood covers the whole hall
+39. Run LAB-14 (critical): Nothing falls out of the world
+40. Run LAB-17 (critical): The report shows what the simulation computed
+41. Run LAB-19 (critical): Crash test on the screen: preview, replay, cameras, comparison
+42. Run IOX-01 (critical): Every example model survives LDraw export and import
+43. Run IOX-08 (critical): Own format and LDraw through the menus
+44. Run INS-01 (critical): Every part appears in exactly one step
+45. Run INS-04 (critical): Steps, parts, cost and every export on the screen
+46. Run CNT-01 (critical): The parts list holds exactly the parts of the model
+47. Run SFC-01 (critical): Official sets are found by number, name, subject and year
+48. Run SFC-02 (critical): Parts lists agree with the stated number of pieces
+49. Run SFC-03 (critical): A set that is not in the list is not made up
+50. Run LNG-01 (critical): Every text of the program has a Polish one
+51. Run VIS-10 (critical): The 3D view really shows the model
+52. Run SEC-01 (critical): No contact with other computers
+53. Run SEC-02 (critical): Code in a project file never runs
+54. Run SEC-03 (critical): The page forbids foreign scripts
+55. Run SEC-08 (critical): The desktop program is sealed off
+56. Run SEC-10 (critical): Settings of the desktop window
+57. Run SEC-11 (critical): Page policy
+58. Run SEC-12 (critical): No secret keys in source or build
+59. Run DSK-01 (critical): A change made right before closing is there next time
+60. Run DSK-04 (critical): Install and start on a real Windows computer
+61. Run TSC-01 (critical): The source has no type errors
+62. Run PRJ-03: New bricks never replace loaded ones
+63. Run PRJ-04: A hostile file cannot change the program itself
+64. Run PRJ-05: Unusual project names
+65. Run PRJ-06: A duplicate is independent of its original
+66. Run PRJ-09: A new name typed while the program is saving is kept
+67. Run PRJ-12: Earlier versions can be restored
+68. Run PRJ-13: Many saves at the same time do not mix
+69. Run PRJ-14: Requirements stay with the project and are measured
+70. Run LIB-01: Every row of the parts database is complete
+71. Run LIB-04: Known bricks have their real size
+72. Run LIB-05: Parts from the whole database can be opened
+73. Run LIB-07: Search field, categories, favourites and "nothing found"
+74. Run EDT-02: Keyboard: move, turn, lift, delete
+75. Run EDT-03: A hundred fast key presses
+76. Run EDT-06: Colour, copy, paste, duplicate, group, mirror, hide
+77. Run EDT-08: All tools, views and panels
+78. Run EDT-11: Assemblies can be chosen, hidden and left in place; nothing can be edited by mistake
+79. Run EDT-13: A part inside a finished model can be replaced by a similar one
+80. Run SNP-03: Wrong neighbours are not joined
+81. Run SNP-04: Overlapping bricks are always noticed
+82. Run SNP-06: Snapping follows the pointer
+83. Run AIC-02: Strange wishes
+84. Run AIC-03: Building can be stopped at once
+85. Run AIC-05: Stopping a build leaves an existing model alone
+86. Run AIC-07: Change a finished model, make another version, undo
+87. Run AIC-09: A wish that cannot be fulfilled is answered honestly
+88. Run AIC-10: All kinds of buildings and machines are one sound piece
+89. Run AIC-12: Turning upper parts of new models are free
+90. Run AIC-14: Wishes that cannot be fulfilled are named
+91. Run AIC-15: A vague wish is answered with questions, a clear one is built at once
+92. Run AIC-17: What is known about a model is measured, not guessed
+93. Run MAN-01: The same order in English and Polish
+94. Run MAN-02: Strange messages never start something destructive
+95. Run MAN-03: Tags in a message stay text
+96. Run MAN-04: Answers come from the real model and orders change it
+97. Run MAN-06: The manager understands Polish
+98. Run PHY-03: Bricks piled on each other do not sink into each other
+99. Run PHY-04: A fast brick does not pass through a wall
+100. Run PHY-05: A collision keeps the momentum and creates no energy
+101. Run PHY-08: Standing models stand still
+102. Run PHY-09: Weight, friction, floating, motors and power
+103. Run PHY-10: Strength of structures
+104. Run MEC-02: Locked gears are reported
+105. Run MEC-03: Machines made by the builder are free of jammed gears
+106. Run MEC-04: Rigid and moving joints
+107. Run MEC-06: Arms stop before they hit their own machine
+108. Run MEC-07: Upper parts turn all the way round
+109. Run MEC-08: Changing orders to all arms at once
+110. Run MEC-09: Every chassis drives forwards and backwards at the speed its gears give
+111. Run SUS-01: A shock absorber without load is calm
+112. Run SUS-02: A shock absorber gives way by its spring rate
+113. Run SUS-03: A car from a Polish sentence has the running gear that was asked for
+114. Run SUS-06: A truck stands on all four tyres when one of them is in a hole
+115. Run SUS-07: Shock absorbers and drive shafts are drawn where their ends are
+116. Run SUS-08: The common shock absorbers have the strength builders measured
+117. Run VEH-02: Vehicles turn the way they are steered
+118. Run VEH-03: Thirty seconds of changing orders at full power
+119. Run VEH-04: Vehicles keep their direction when nobody steers
+120. Run VEH-06: Special machines: crane, excavator, tank, robot
+121. Run VEH-07: Keys, gamepad mapping and channels
+122. Run WLD-02: Going from screen to screen while driving
+123. Run WLD-03: Every place can be visited
+124. Run WLD-04: Cameras, pause, slow motion, map, repair, sound switch
+125. Run LAB-01: All tests end with sound numbers
+126. Run LAB-02: A harder test never does less damage
+127. Run LAB-04: A test on the screen does not change the model
+128. Run LAB-06: Stop a test and start another one
+129. Run LAB-07: Laboratory physics
+130. Run LAB-09: Energy and damage fit the speed
+131. Run LAB-10: Collision of two models
+132. Run LAB-12: Water and obstacles
+133. Run LAB-13: Models float and sink
+134. Run LAB-16: Durability
+135. Run LAB-18: Water against the exact solution
+136. Run LAB-20: Load on a pitched roof
+137. Run LAB-21: No reported force is higher than physics allows
+138. Run IOX-03: Unknown parts are counted and named
+139. Run IOX-04: Files inside files inside files cannot freeze the program
+140. Run IOX-05: A file that contains itself
+141. Run IOX-06: A whole model out as .ldr and back on the screen
+142. Run IOX-07: Strange files
+143. Run INS-02: Nothing, one part, two separate piles
+144. Run INS-03: The manual counts the same parts as the model
+145. Run INS-05: Buildable order
+146. Run CNT-02: Costs add up in every currency
+147. Run CNT-03: CSV, Excel and wanted list agree with the model
+148. Run CNT-04: Prices, currencies and savings
+149. Run SET-01: Every tab and switch of the settings
+150. Run SET-02: Theme, quality, keys and layout are kept
+151. Run SET-03: Window sizes from small to large
+152. Run SET-05: A computer without 3D graphics
+153. Run SFC-04: All parts of a set can be laid out and compared with a model
+154. Run SFC-06: Constructions can be kept, used in another project and exchanged as a file
+155. Run LNG-03: The language follows the computer and can be changed at any time
+156. Run LNG-04: Every screen in Polish fits a small window
+157. Run VIS-01: Screen "start": nothing covered, cut off or without a name
+158. Run VIS-02: Screen "projects": nothing covered, cut off or without a name
+159. Run VIS-03: Screen "build": nothing covered, cut off or without a name
+160. Run VIS-04: Screen "AI build": nothing covered, cut off or without a name
+161. Run VIS-05: Screen "Manager": nothing covered, cut off or without a name
+162. Run VIS-06: Screen "world": nothing covered, cut off or without a name
+163. Run VIS-07: Screen "test lab": nothing covered, cut off or without a name
+164. Run VIS-08: Screen "manual": nothing covered, cut off or without a name
+165. Run VIS-09: Screen "settings": nothing covered, cut off or without a name
+166. Run VIS-15: A look at all screens by eye
+167. Run PRF-01: Physics keeps up with real time
+168. Run PRF-02: Start
+169. Run PRF-03: Small project (150 parts)
+170. Run PRF-04: Medium project (about 1,000 parts)
+171. Run PRF-05: Large project (more than 10,000 parts)
+172. Run PRF-06: Smooth pictures while building and driving
+173. Run PRF-07: No memory leak
+174. Run PRF-08: No errors during the measurements
+175. Run PRF-10: Ten thousand parts on the screen
+176. Run PRF-11: World, lab and manual give their memory back
+177. Run STB-01: A minute of random use of the screen Build
+178. Run STB-02: A minute of random use of the screen Manual
+179. Run STB-03: A minute of random use of the screen Test lab
+180. Run SEC-04: The browser edition stores no secret keys
+181. Run SEC-05: A prepared LDraw file cannot freeze the program
+182. Run SEC-07: Text from a file cannot become a formula or a tag in a table
+183. Run SEC-13: No functions that run text as code
+184. Run SEC-15: Libraries without known serious holes
+185. Run DSK-02: A project file opens when it is started
+186. Run DSK-03: A damaged file at the start
+187. Run WEB-01: The web edition builds and comes back later
+188. Run WEB-02: Files in the web edition
 
 ## Every case
 
@@ -605,6 +609,7 @@ Not measured with this source.
 | MEC-08 | high | untested | Changing orders to all arms at once | 0 |
 | MEC-09 | high | untested | Every chassis drives forwards and backwards at the speed its gears give | 0 |
 | MEC-10 | critical | untested | Ready constructions are real: one piece, moving, nothing inside anything else | 0 |
+| MEC-11 | critical | untested | Every machine turns to the side that was pressed | 0 |
 | SUS-01 | high | untested | A shock absorber without load is calm | 0 |
 | SUS-02 | high | untested | A shock absorber gives way by its spring rate | 0 |
 | SUS-03 | high | untested | A car from a Polish sentence has the running gear that was asked for | 0 |
@@ -782,7 +787,7 @@ Not measured with this source.
 
 | Version | Source | Score | Coverage | Passed | Failed | Not tested | Open bugs | Verdict |
 |---|---|---|---|---|---|---|---|---|
-| 1.1.1 | `862e4fe50f448717` | 0 | NaN % | 0 | 0 | 231 | 2 | NOT PROVEN |
+| 1.1.1 | `cddb69b0cdcaa946` | 0 | NaN % | 0 | 0 | 232 | 3 | NOT READY FOR USERS, READY FOR FURTHER TESTING |
 | 1.1.1 | `c7d36fe4e92cb318` | 89 | 98 % | 222 | 0 | 7 | 0 | NOT PROVEN |
 | 1.1.0 | `a100b69ccaba6130` | 89 | 98 % | 222 | 0 | 7 | 0 | NOT PROVEN |
 | 1.1.0 | `da484011908430c9` | 0 | 0 % | 0 | 1 | 228 | 1 | NOT TESTED ENOUGH |

@@ -3,6 +3,16 @@ import type { ModelData } from '../model/model.ts';
 import type { LabReport } from '../lab/lab.ts';
 import type { Contrast, Step } from '../rebuild/rebuild.ts';
 import type { Need } from '../manager/needs.ts';
+
+/** the official set a project belongs to, and what it is of it: never more than that */
+export interface SetRef {
+  num: string;
+  name: string;
+  year: number;
+  /** opened from a digital model, being built from its parts by hand, its parts laid out, or designed by the program after its name */
+  how: 'file' | 'parts' | 'laid' | 'design';
+  /** the file it was opened from */ file?: string;
+}
 export const FORMAT = 'brick-universe-project';
 export interface ProjectMeta {
   id: string;
@@ -43,6 +53,7 @@ export interface Project {
   }[];
   /** what the model has to meet, as its owner said it */ needs?: Need[];
   /** the project this one is a changed version of */ origin?: Origin;
+  /** the official set it is about */ set?: SetRef;
   custom?: unknown[];
   /** latest test lab reports, newest first */ lab?: LabEntry[];
 }

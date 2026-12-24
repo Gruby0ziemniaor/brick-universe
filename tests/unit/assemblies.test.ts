@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { breakdown, offsets, stage, type Breakdown, type System } from '../../src/core/analysis/assemblies.ts';
+import { removals, strip } from '../../src/core/analysis/dismantle.ts';
+import { build } from '../../src/core/ai/build.ts';
+import { planOffline } from '../../src/core/ai/plan.ts';
 import { findConnections, type Placed } from '../../src/core/connect/connect.ts';
 import { aabb } from '../../src/core/math.ts';
 import type { PartsLibrary } from '../../src/core/parts/library.ts';
@@ -102,5 +105,97 @@ describe('taking a model apart', () => {
     expect(t('cabin')).toBeGreaterThan(t('wheels'));
     expect(t('wheels')).toBeGreaterThan(t('steering'));
     expect(t('suspension')).toBe(0);
+  });
+});
+
+/** a LEGO Technic model made by the builder; its groups can be left out, as in a file from somewhere else */
+async function technic(text: string, named = true) {
+  const r = await build(L, planOffline(text, 1));
+  await L.ensure(r.items.map(i => i.part));
+  const ps: Placed[] = r.items.map((i, id) => ({ id, def: L.must(i.part), m: i.m }));
+  const names = new Map(r.groups.map(g => [g.id, g.name]));
+  const groups = new Map<number, string>();
+  if (named) r.items.forEach((i, id) => i.g !== undefined && names.has(i.g) && groups.set(id, names.get(i.g)!));
+  const cs = findConnections(ps);
+  return { ps, cs, b: breakdown(ps, cs, groups) };
+}
+describe('LEGO Technic models', () => {
+  it('a car comes apart into chassis, both suspensions, engine, drive, steering, bodywork, wheels and electrics', async () => {
+    const { b, ps } = await technic('samochód terenowy LEGO Technic 4x4');
+    const has = new Set(b.assemblies.map(a => a.system));
+    for (const s of [
+      'chassis',
+      'body',
+      'cabin',
+      'engine',
+      'electrics',
+      'drive',
+      'differential',
+      'steering',
+      'suspension',
+      'wheels',
+    ] as const)
+      expect(has.has(s), s).toBe(true);
+    expect(b.assemblies.map(a => a.name)).toEqual(expect.arrayContaining(['Front suspension', 'Rear suspension']));
+    expect(of(b, 'wheels')).toHaveLength(4);
+    // the frame is what is left without the bodywork, not the whole car
+    expect(of(b, 'chassis')[0].parts.length).toBeLessThan(ps.length * 0.2);
+    expect(new Set(b.assemblies.flatMap(a => a.parts)).size).toBe(ps.length);
+  });
+  it('the bodywork is found without any names as well', async () => {
+    const { b, ps } = await technic('samochód terenowy LEGO Technic 4x4', false);
+    const outside = [...of(b, 'body'), ...of(b, 'cabin')].flatMap(a => a.parts);
+    expect(outside.length).toBeGreaterThan(100);
+    const panels = ps.filter(p => /^Technic Panel/.test(p.def.name)).map(p => p.id);
+    expect(panels.filter(i => outside.includes(i)).length).toBeGreaterThan(panels.length * 0.6);
+    // nothing that carries a wheel or a motor went with it
+    for (const i of outside) expect(ps[i].def.role.motor ?? ps[i].def.role.spring).toBeUndefined();
+  });
+  it('a gearbox and a piston engine are assemblies of their own', async () => {
+    const g = await technic('skrzynia biegów LEGO Technic');
+    const box = of(g.b, 'gearbox');
+    expect(box).toHaveLength(1);
+    expect(box[0].parts.filter(i => g.ps[i].def.role.ring).length).toBe(2);
+    expect(box[0].parts.filter(i => g.ps[i].def.role.clutch).length).toBe(4);
+    const e = await technic('silnik tłokowy LEGO Technic');
+    const pistons = of(e.b, 'pistons');
+    expect(pistons).toHaveLength(1);
+    expect(pistons[0].parts.filter(i => /Piston/.test(e.ps[i].def.name)).length).toBe(4);
+    expect(of(e.b, 'engine')[0].parts.every(i => e.ps[i].def.role.motor)).toBe(true);
+  });
+  it('an excavator has two tracks, each on its own side, that leave with the undercarriage', async () => {
+    const { b, ps } = await technic('koparka gąsienicowa LEGO Technic');
+    const left = b.assemblies.find(a => a.name === 'Left track')!,
+      right = b.assemblies.find(a => a.name === 'Right track')!;
+    for (const t of [left, right]) {
+      expect(t.parts.every(i => ps[i].def.role.tread)).toBe(true);
+      expect(t.parent).toBe('module-Undercarriage');
+    }
+    expect(left.centre[0]).toBeGreaterThan(right.centre[0]);
+    expect(b.assemblies.map(a => a.name)).toEqual(expect.arrayContaining(['Boom', 'Stick', 'Undercarriage', 'Drive motors']));
+  });
+});
+describe('one step at a time', () => {
+  it('everything comes off once, what carries another takes it along, and one piece stays', async () => {
+    const { b, ps, cs } = await technic('samochód terenowy LEGO Technic 4x4');
+    const l = removals(b.assemblies, ps, cs);
+    const gone = l.flatMap(r => [r.key, ...r.with]);
+    expect(new Set(gone).size).toBe(gone.length);
+    expect(gone.length).toBe(b.assemblies.length - 1);
+    expect(b.assemblies.find(a => !gone.includes(a.key))!.system).toBe('chassis');
+    // the roof hangs on real pins, counted once each
+    const roof = l.find(r => r.key === 'cabin')!;
+    expect(roof.pins).toBeGreaterThan(3);
+    expect(roof.to).toContain('Bodywork');
+    // wheels are gone before the suspension that carries them
+    const at = (k: string) => l.findIndex(r => r.key === k);
+    expect(at('wheel-front-left')).toBeLessThan(at('suspension-front'));
+  });
+  it('an assembly is stripped down to its last part', async () => {
+    const { b, ps, cs } = await technic('samochód terenowy LEGO Technic 4x4');
+    const a = b.assemblies.find(x => x.key === 'suspension-front')!;
+    const lots = strip(a.parts, ps, cs);
+    expect(lots.flat().sort((x, y) => x - y)).toEqual([...a.parts].sort((x, y) => x - y));
+    expect(Math.max(...lots.map(x => x.length))).toBeLessThanOrEqual(2);
   });
 });

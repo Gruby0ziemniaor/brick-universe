@@ -21,12 +21,12 @@ const until = (p: Page, f: (s: State) => boolean) => expect.poll(async () => f(a
 const APART = (s: State) => s.t === 1,
   CLOSED = (s: State) => !s.open;
 
-test('ROZŁÓŻ KONSTRUKCJĘ takes a car apart and one click puts it back, unchanged', async ({ page }) => {
+test('DISASSEMBLE INTO COMPONENTS takes a car apart and one click puts it back, unchanged', async ({ page }) => {
   await fresh(page);
   await expect(page.getByTestId('explode')).toHaveCount(0); // nothing to take apart yet
   await load(page, 'offroad');
   const before = await doc(page);
-  const b = page.getByRole('button', { name: 'ROZŁÓŻ KONSTRUKCJĘ', exact: true });
+  const b = page.getByRole('button', { name: 'DISASSEMBLE INTO COMPONENTS', exact: true });
   await b.click();
   // it moves gradually
   await until(page, s => s.t > 0.1);
@@ -39,7 +39,7 @@ test('ROZŁÓŻ KONSTRUKCJĘ takes a car apart and one click puts it back, uncha
   expect(s.drawn).toBe(1957);
   await expect(page.locator('.asm li')).toHaveCount(15);
   await expect(page.locator('.asm-labels span', { hasText: 'Front suspension' })).toHaveCSS('opacity', '1');
-  await page.getByRole('button', { name: 'ZŁÓŻ KONSTRUKCJĘ', exact: true }).click();
+  await page.getByRole('button', { name: 'REASSEMBLE', exact: true }).click();
   await until(page, CLOSED);
   expect((await state(page)).model).toBe(true);
   expect(await doc(page)).toBe(before);
@@ -114,4 +114,49 @@ test('a click in the picture chooses an assembly; keys that edit do nothing; lea
   const s = await state(page);
   expect(s.open).toBe(false);
   expect(s.model).toBe(true);
+});
+
+test('step by step: one assembly after another comes off and goes back, and one alone comes apart on the bench', async ({ page }) => {
+  await fresh(page);
+  await load(page, 'offroad');
+  const before = await doc(page);
+  await page.getByTestId('explode').click();
+  await until(page, APART);
+  await page.getByRole('radio', { name: 'Step by step' }).click();
+  const steps = page.getByTestId('steps');
+  await expect(steps).toContainText('Step 0 of 14');
+  await expect(steps).toContainText('Next: Cabin and roof');
+  const fixed = () => page.evaluate(() => (window as any).__app.editor.exploded.st.state.fixed.size as number);
+  expect(await fixed()).toBe(15);
+  await steps.getByRole('button', { name: 'Take off' }).click();
+  expect(await fixed()).toBe(14);
+  await expect(steps).toContainText('Step 1 of 14');
+  await expect(steps).toContainText(/Held by|Nothing holds it/);
+  await steps.getByRole('button', { name: 'Put back' }).click();
+  expect(await fixed()).toBe(15);
+  // to the end and back by itself
+  await steps.getByRole('button', { name: 'Take it all apart' }).click();
+  await expect(steps).toContainText('What stays: Chassis', { timeout: 60_000 });
+  await steps.getByRole('button', { name: 'Put it all together' }).click();
+  await expect(steps).toContainText('Step 0 of 14', { timeout: 60_000 });
+  // one assembly alone
+  await page.getByRole('radio', { name: 'All at once' }).click();
+  await page.locator('.asm li .nm', { hasText: 'Front suspension' }).click();
+  await page.getByRole('button', { name: 'Take it apart', exact: true }).click();
+  const bench = page.getByTestId('bench');
+  await expect(bench).toContainText('Comes off next');
+  await until(page, s => s.drawn < 200);
+  await bench.getByRole('button', { name: 'Take off' }).click();
+  await expect(bench).toContainText('Step 1 of');
+  await bench.getByRole('button', { name: 'Back to the whole model' }).click();
+  await until(page, s => s.drawn === 1957);
+  expect(await doc(page)).toBe(before);
+  // its parts can be edited straight away
+  await page.locator('.asm li .nm', { hasText: 'Front suspension' }).click();
+  const n = await page.evaluate(
+    () => (window as any).__app.editor.exploded.st.state.list.find((a: any) => a.name === 'Front suspension').parts.length,
+  );
+  await page.getByRole('button', { name: 'Edit its parts' }).click();
+  await until(page, CLOSED);
+  expect(await page.evaluate(() => (window as any).__app.editor.st.state.selection.size)).toBe(n);
 });

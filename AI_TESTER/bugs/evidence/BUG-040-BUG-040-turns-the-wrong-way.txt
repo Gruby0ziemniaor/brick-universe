@@ -1,0 +1,39 @@
+
+
+ ❯ AI_TESTER/tests/core/technic.test.ts (6 tests | 2 failed) 9747ms
+   ❯ machines of LEGO Technic (4)
+     × [MEC-11] koparka gąsienicowa LEGO Technic turns to the side that was pressed 2040ms
+     × [MEC-11] spychacz LEGO Technic turns to the side that was pressed 1492ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  AI_TESTER/tests/core/technic.test.ts > machines of LEGO Technic > [MEC-11] koparka gąsienicowa LEGO Technic turns to the side that was pressed
+AssertionError: to the right: expected -1.259670451283455 to be greater than 0.5
+ ❯ AI_TESTER/tests/core/technic.test.ts:62:85
+     60|         expect(to[2] - from[2], 'forwards').toBeGreaterThan(8);
+     61|         // the front points to +z with up at +y, so the right hand is …
+     62|         expect((from[0] - to[0]) * side, side > 0 ? 'to the right' : '…
+       |                                                                                     ^
+     63|       }
+     64|       // what is called left lies on the left: +x in the frame of the …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  AI_TESTER/tests/core/technic.test.ts > machines of LEGO Technic > [MEC-11] spychacz LEGO Technic turns to the side that was pressed
+AssertionError: to the right: expected -3.717492774128914 to be greater than 0.5
+ ❯ AI_TESTER/tests/core/technic.test.ts:62:85
+     60|         expect(to[2] - from[2], 'forwards').toBeGreaterThan(8);
+     61|         // the front points to +z with up at +y, so the right hand is …
+     62|         expect((from[0] - to[0]) * side, side > 0 ? 'to the right' : '…
+       |                                                                                     ^
+     63|       }
+     64|       // what is called left lies on the left: +x in the frame of the …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 4 passed (6)
+   Start at  13:59:37
+   Duration  9.96s (tests 99%, import 1%)
+

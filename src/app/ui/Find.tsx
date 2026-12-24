@@ -55,6 +55,7 @@ export interface FindStart {
   tab?: FindTab;
   q?: string;
   /** opens straight on this one */ pick?: string;
+  /** what is chosen takes the place of these parts of the open model */ instead?: { name: string; parts: number[] };
 }
 const n = (v: number) => v.toLocaleString('en');
 const short = (num: string) => num.replace(/-1$/, '');
@@ -113,7 +114,7 @@ export function Find({ start }: { start?: FindStart }) {
       ) : tab === 'knowledge' ? (
         <Knowledge q={late} pick={start?.tab === 'knowledge' ? start.pick : undefined} />
       ) : (
-        <Constructions q={late} pick={start?.pick} project={!!project} go={setTab} />
+        <Constructions q={late} pick={start?.pick} instead={start?.instead} project={!!project} go={setTab} />
       )}
     </Modal>
   );
@@ -531,7 +532,19 @@ function VehicleBox({ v, toSet }: { v: Vehicle; toSet: (s: SetInfo) => void }) {
 }
 
 // ---- constructions ------------------------------------------------------------
-function Constructions({ q, pick, project, go }: { q: string; pick?: string; project: boolean; go: (t: FindTab) => void }) {
+function Constructions({
+  q,
+  pick,
+  instead,
+  project,
+  go,
+}: {
+  q: string;
+  pick?: string;
+  instead?: FindStart['instead'];
+  project: boolean;
+  go: (t: FindTab) => void;
+}) {
   const own = useStore(shelf, s => s.list);
   const [cur, setCur] = useState(pick ?? '');
   const [busy, run] = useBusy();
@@ -588,7 +601,7 @@ function Constructions({ q, pick, project, go }: { q: string; pick?: string; pro
               </div>
             ))}
           </div>
-          {shown && <ConstructionBox key={shown.id} e={shown} project={project} busy={busy} run={run} />}
+          {shown && <ConstructionBox key={shown.id} e={shown} project={project} busy={busy} run={run} instead={instead} />}
         </div>
       )}
     </>
@@ -599,8 +612,10 @@ function ConstructionBox({
   project,
   busy,
   run,
+  instead,
 }: {
   e: Entry;
+  instead?: FindStart['instead'];
   project: boolean;
   busy: string;
   run: (name: string, f: () => Promise<unknown>) => () => void;
@@ -619,7 +634,15 @@ function ConstructionBox({
       setP(p);
       setMass(p.bricks.reduce((s, b) => s + (lib.get(b.part)?.mass ?? 0), 0));
       if (!project) return;
-      const into = { placed: placed([...model.bricks.values()], lib), controls: model.controls, technic: model.technic };
+      const out = new Set(instead?.parts);
+      const into = {
+        placed: placed(
+          [...model.bricks.values()].filter(b => !out.has(b.id)),
+          lib,
+        ),
+        controls: model.controls.filter(c => !out.has(c.brick)),
+        technic: model.technic,
+      };
       setFit(compatibility(p, into, lib));
     })().catch(fail);
     return () => {
@@ -663,10 +686,12 @@ function ConstructionBox({
             disabled={!!busy}
             onClick={run('insert', async () => {
               closeDialog();
-              await insert(await e.parts());
+              const parts = await e.parts();
+              if (instead) model.remove(instead.parts);
+              await insert(parts);
             })}
           >
-            Add to this model
+            {instead ? `Put it in place of: ${instead.name}` : 'Add to this model'}
           </Btn>
         )}
         <Btn

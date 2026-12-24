@@ -159,7 +159,7 @@ export function AiPanel({ editor }: { editor: Editor }) {
             options={[
               ['new', 'New design'],
               ...(plan ? [['change', 'Change this one'] as ['change', string]] : []),
-              ['copy', 'Changed version'],
+              ['copy', 'Changed copy'],
             ]}
             onChange={setMode}
           />
