@@ -2,7 +2,7 @@
 
 > Written by `npm run qa -- report` from executed tests only. Do not edit by hand.
 
-Program version **1.1.0**, source `a100b69ccaba6130`, 2026-12-24 01:45 UTC, Linux 6.18.44-fc-v5705, Node v22.24.0, 4 processor cores.
+Program version **1.1.1**, source `c7d36fe4e92cb318`, 2026-12-24 11:50 UTC, Linux 6.18.44-fc-v5705, Node v22.24.0, 4 processor cores.
 
 ## Verdict
 
@@ -18,7 +18,7 @@ Program version **1.1.0**, source `a100b69ccaba6130`, 2026-12-24 01:45 UTC, Linu
 | Blocked | 1 | 0 |
 | Untested | 6 | 1 |
 
-Behind these cases are 766 automated tests that ran with this source: 765 passed, 0 failed, 1 blocked.
+Behind these cases are 769 automated tests that ran with this source: 768 passed, 0 failed, 1 blocked.
 
 ### How the score is calculated
 
@@ -85,27 +85,27 @@ Machine: Intel(R) Xeon(R) Processor @ 2.30GHz x4, ANGLE (Google, Vulkan 1.3.0 (S
 
 | Project | Parts | Open | Save | Paint all | Undo | Memory (JS / all processes) | Draw calls | Triangles | FPS | p50 / p95 / p99 / worst ms | Spikes | CPU: page / graphics |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| small | 150 | 246 ms | 125 ms | 13 ms | 8 ms | 24 / 651 MB | 79 | 149798 | 10.7 | 83.3 / 183.3 / 200 / 200 | 0 of 47 | 7 % / 107 % |
-| medium | 982 | 373 ms | 360 ms | 40 ms | 34 ms | 28.4 / 643 MB | 165 | 552084 | 5.3 | 183.3 / 283.3 / 333.3 / 333.3 | 0 of 47 | 5 % / 103 % |
-| large | 10802 | 633 ms | 1733 ms | 325 ms | 286 ms | 77 / 835 MB | 88 | 4108484 | 2.5 | 366.5 / 650 / 733.2 / 733.2 | 0 of 27 | 3 % / 101 % |
-| world, driving | - | 5158 ms | - | - | - | - / 1017 MB | 208 | 717325 | 4.9 | 183.4 / 250.1 / 266.7 / 266.7 | 0 of 37 | 34 % / 81 % |
+| small | 150 | 204 ms | 119 ms | 10 ms | 7 ms | 24.3 / 650 MB | 79 | 149798 | 10.7 | 83.4 / 150 / 166.6 / 166.6 | 0 of 47 | 6 % / 107 % |
+| medium | 982 | 275 ms | 321 ms | 32 ms | 34 ms | 28.4 / 648 MB | 165 | 552084 | 5.2 | 183.3 / 266.7 / 266.7 / 266.7 | 0 of 47 | 5 % / 103 % |
+| large | 10802 | 488 ms | 1894 ms | 298 ms | 294 ms | 77.1 / 839 MB | 88 | 4108484 | 2.6 | 366.6 / 450.1 / 550.1 / 550.1 | 0 of 27 | 3 % / 102 % |
+| world, driving | - | 4069 ms | - | - | - | - / 1026 MB | 170 | 712237 | 6.1 | 166.6 / 183.4 / 183.4 / 183.4 | 0 of 37 | 38 % / 75 % |
 
 | Physics alone | Parts | Moving bodies | Speed against real time | Mean step | 99th percentile | Worst step |
 |---|---|---|---|---|---|---|
-| red_supercar | 1563 | 9 | 5.3x | 0.78 ms | 1.5 ms | 6 ms | 0 per second, 0 ms |
-| tank | 1393 | 8 | 1.4x | 3.07 ms | 18.6 ms | 23 ms | 0 per second, 0 ms |
-| excavator | 913 | 10 | 1.3x | 3.12 ms | 13.5 ms | 15 ms | 0 per second, 0 ms |
-| crane | 901 | 11 | 1.4x | 3.04 ms | 13.8 ms | 29 ms | 0 per second, 0 ms |
-| robot | 1641 | 8 | 3.1x | 1.36 ms | 5.0 ms | 8 ms | 0 per second, 0 ms |
-| house | 982 | 15 | 23.1x | 0.18 ms | 1.1 ms | 2 ms | 0 per second, 0 ms |
-| offroad | 1957 | 20 | 1.5x | 2.83 ms | 4.4 ms | 6 ms | 0 per second, 0 ms |
+| red_supercar | 1563 | 9 | 9.9x | 0.42 ms | 1.1 ms | 2 ms | 0 per second, 0 ms |
+| tank | 1393 | 8 | 2.2x | 1.93 ms | 11.1 ms | 19 ms | 0 per second, 0 ms |
+| excavator | 913 | 10 | 2.0x | 2.06 ms | 8.4 ms | 12 ms | 0 per second, 0 ms |
+| crane | 901 | 11 | 2.0x | 2.12 ms | 9.2 ms | 18 ms | 0 per second, 0 ms |
+| robot | 1641 | 8 | 3.8x | 1.09 ms | 4.0 ms | 4 ms | 0 per second, 0 ms |
+| house | 982 | 15 | 25.4x | 0.16 ms | 1.0 ms | 2 ms | 0 per second, 0 ms |
+| offroad | 1957 | 20 | 1.5x | 2.72 ms | 4.1 ms | 8 ms | 0 per second, 0 ms |
 
-Memory over six rounds through all screens: 40.3, 41.2, 41, 41.8, 42.5, 42.9 MB; shapes 205, 205, 205, 205, 205, 205.
+Memory over six rounds through all screens: 40.3, 41.2, 41, 41.8, 42.4, 42.9 MB; shapes 210, 210, 210, 210, 210, 210.
 
 What would help:
 
 - large: 4.1 million triangles per frame. Use the simpler shapes earlier for far bricks (budget in src/render/engine.ts).
-- Physics: the heaviest example is excavator with 1.3x real time and 10 moving bodies (3.12 ms per step at 240 steps a second). On a slow computer it cannot keep up; fewer bodies or solver rounds would help (src/core/sim/simulation.ts).
+- Physics: the heaviest example is offroad with 1.5x real time and 20 moving bodies (2.72 ms per step at 240 steps a second). On a slow computer it cannot keep up; fewer bodies or solver rounds would help (src/core/sim/simulation.ts).
 - Frame rates were measured without a graphics card and say nothing about a normal computer.
 
 ## Visual and security results
@@ -287,8 +287,8 @@ What would help:
 | SET-03 | high | passed | Window sizes from small to large | 4 |
 | SET-04 | low | passed | Keyboard help | 1 |
 | SET-05 | high | passed | A computer without 3D graphics | 1 |
-| SFC-01 | critical | passed | Official sets are found by number, name, subject and year | 20 |
-| SFC-02 | critical | passed | Parts lists agree with the stated number of pieces | 3 |
+| SFC-01 | critical | passed | Official sets are found by number, name, subject and year | 22 |
+| SFC-02 | critical | passed | Parts lists agree with the stated number of pieces | 4 |
 | SFC-03 | critical | passed | A set that is not in the list is not made up | 2 |
 | SFC-04 | high | passed | All parts of a set can be laid out and compared with a model | 3 |
 | SFC-05 | medium | passed | Newer sets come from Rebrickable only with the person's own key | 2 |
@@ -358,6 +358,7 @@ What would help:
 
 | Time (UTC) | Run | Version | Source | Suites | Passed | Failed | Blocked | Minutes | Source untouched |
 |---|---|---|---|---|---|---|---|---|---|
+| 2026-12-24 11:50 | full | 1.1.1 | `c7d36fe4e92cb318` | types, security, unit, core, ui, e2e, web, desktop, perf | 768 | 0 | 1 | 23.2 | yes |
 | 2026-12-24 01:45 | retest (selected tests) | 1.1.0 | `a100b69ccaba6130` | core | 2 | 0 | 0 | 0.7 | yes |
 | 2026-12-24 01:44 | retest (selected tests) | 1.1.0 | `da484011908430c9` | core | 1 | 1 | 0 | 0.6 | yes |
 | 2026-12-24 01:43 | full | 1.1.0 | `a100b69ccaba6130` | types, security, unit, core, ui, e2e, web, desktop, perf | 765 | 0 | 1 | 27.6 | yes |
@@ -394,6 +395,7 @@ What would help:
 
 | Version | Source | Score | Coverage | Passed | Failed | Not tested | Open bugs | Verdict |
 |---|---|---|---|---|---|---|---|---|
+| 1.1.1 | `c7d36fe4e92cb318` | 89 | 98 % | 222 | 0 | 7 | 0 | NOT PROVEN |
 | 1.1.0 | `a100b69ccaba6130` | 89 | 98 % | 222 | 0 | 7 | 0 | NOT PROVEN |
 | 1.1.0 | `da484011908430c9` | 0 | 0 % | 0 | 1 | 228 | 1 | NOT TESTED ENOUGH |
 | 1.1.0 | `bce5f478a0a534f5` | 89 | 98 % | 220 | 1 | 7 | 1 | NOT PROVEN |

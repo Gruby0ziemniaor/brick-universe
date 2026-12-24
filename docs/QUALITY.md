@@ -1,4 +1,4 @@
-# Quality report, version 1.1.0
+# Quality report, version 1.1.1
 
 Measured on 24 December 2026 on the code that is inside the installer. The measurements come from the independent test package in [AI_TESTER](../AI_TESTER/README.md). Its full report is [AI_TESTER/TEST_RESULTS.md](../AI_TESTER/TEST_RESULTS.md).
 
@@ -8,7 +8,7 @@ Measured on 24 December 2026 on the code that is inside the installer. The measu
 
 | Set | Tests | Passed |
 |---|---|---|
-| Parts, connections, mechanics, AI builder, sets, physics, lab, manual, manager, files | 438 | 438 |
+| Parts, connections, mechanics, AI builder, sets, physics, lab, manual, manager, files | 441 | 441 |
 | The tester's own checks of the same areas, without a screen | 186 | 186 |
 | Every screen in a browser, used like a person would | 67 | 67 |
 | The tester's own checks on the screen, with pictures of all screens and random clicking | 45 | 45 |
@@ -19,13 +19,15 @@ Measured on 24 December 2026 on the code that is inside the installer. The measu
 
 `npm run qa -- full` repeats all of it.
 
-This is the third full run of 1.1.0. What the first two and a look at the pictures showed:
+Version 1.1.1 brings the list of official sets up to date (23 December 2026, 29,001 sets) and was tested completely again. Two things were found on the way and corrected before the build: the source files now write True and False instead of t and f, which would have counted spare pieces as pieces of the model, and a search with a year put sets of other years first.
+
+What the earlier full runs of 1.1.0 and a look at the pictures had shown:
 
 - First run: three checks failed because they were out of date, not because of the program. AIC-05 did not expect the questions that the program now asks before it builds, IOX-06 pressed a button by a name that several buttons now share, and SEC-14 did not know the web pages from which the sizes of real vehicles were taken (links a person can open; the program does not load them by itself).
 - A look at a release picture showed an English word in a Polish report (BUG-035). New checks now compare every word of the Polish texts with the English ones, in all lab reports and in the answers to 42 questions to the manager. They found more (BUG-036).
 - A picture from the second run showed a crash with 2.8 million newtons (BUG-037). The physics engine had reported forces between wedged pieces that it had not applied.
 
-After these repairs everything was run again. The program was not changed after the last full run.
+The program was not changed after the last full run.
 
 ## Repaired since 1.0.2
 
@@ -56,20 +58,20 @@ The test computer has **no graphics card**. The processor draws every picture, s
 | Measurement | Result |
 |---|---|
 | Start until the first page can be used, in a browser | 0.6 s |
-| Physics alone, against real time | from 1.3 times faster (excavator) to 23 times faster (house); 1.5 times for the off-road vehicle with 20 moving bodies. Repeated runs on this shared computer differ by up to half |
+| Physics alone, against real time | from 2 times faster (excavator, crane) to 25 times faster (house); 1.5 times for the off-road vehicle with 20 moving bodies. Repeated runs on this shared computer differ by up to half |
 | Frame rate with a graphics card | **not measured** |
 
 | Project | Paint all | Save | Open | Memory of the page |
 |---|---|---|---|---|
-| 150 parts | 13 ms | 0.1 s | 0.2 s | 24 MB |
-| 982 parts | 40 ms | 0.4 s | 0.4 s | 28 MB |
-| 10,802 parts, 4.1 million triangles | 0.3 s | 1.7 s | 0.6 s | 77 MB |
+| 150 parts | 10 ms | 0.1 s | 0.2 s | 24 MB |
+| 982 parts | 32 ms | 0.3 s | 0.3 s | 28 MB |
+| 10,802 parts, 4.1 million triangles | 0.3 s | 1.9 s | 0.5 s | 77 MB |
 
 Six rounds through all screens left the number of shapes in graphics memory unchanged.
 
 ## Installer
 
-The installer of 1.1.0 was unpacked and compared: the program code inside it is, byte for byte, the code of the Linux build that passed the five desktop tests. It was **not installed**. The installer is made the same way as that of 1.0.0, which was checked under Wine: it installs, creates both shortcuts and connects `.brick` files; uninstalling removes the program and keeps the projects.
+The installer of 1.1.1 was unpacked and compared: the program code inside it is, byte for byte, the code of the Linux build that passed the five desktop tests. It was **not installed**. The installer is made the same way as that of 1.0.0, which was checked under Wine: it installs, creates both shortcuts and connects `.brick` files; uninstalling removes the program and keeps the projects.
 
 ## Not tested
 
@@ -87,7 +89,7 @@ The installer of 1.1.0 was unpacked and compared: the program code inside it is,
 - On a computer without a graphics card the program works, but slowly, and the simulation runs slower than real time.
 - Joint strengths, tyre grip, water and wind are estimates. The lab compares designs well, but its numbers are not guarantees for real bricks.
 - Universal joints run evenly in the simulation; real ones speed up and slow down a little within each turn.
-- The list of official sets ends on 6 September 2022.
+- The part library is that of LDraw from June 2022. Newer sets contain parts that it lacks: about 4 % of the pieces in sets of 2023, 9 % in those of 2026 (measured on every ninth set above 200 pieces). The program counts and names them.
 - In the Polish interface most names of printed and rare parts are still English (about 11,000 of 12,700).
 - A crash that breaks a model of 2,000 parts into hundreds of pieces is worked out slowly: on the test computer 4 seconds took up to two and a half minutes. The replay runs at normal speed.
 - Two build tools, `minimatch` and `tar`, have published security warnings. They are used only to make the installer and are not inside the program.

@@ -2,7 +2,7 @@
 
 > Written by `npm run qa`. This is everything you need for the next round of repairs.
 
-Version 1.1.0. No open bug.
+Version 1.1.1. No open bug.
 
 Rules of the round:
 
