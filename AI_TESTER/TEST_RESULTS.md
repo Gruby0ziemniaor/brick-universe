@@ -2,7 +2,7 @@
 
 > Written by `npm run qa -- report` from executed tests only. Do not edit by hand.
 
-Program version **1.3.0**, source `7d04a1cf5cb4ec7b`, 2026-12-24 20:33 UTC, Linux 6.18.44-fc-v5705, Node v22.24.0, 4 processor cores.
+Program version **1.3.0**, source `d38fb6258134a780`, 2026-12-24 21:05 UTC, Linux 6.18.44-fc-v5705, Node v22.24.0, 4 processor cores.
 
 ## Verdict
 
@@ -13,17 +13,17 @@ Program version **1.3.0**, source `7d04a1cf5cb4ec7b`, 2026-12-24 20:33 UTC, Linu
 | | Cases | Critical |
 |---|---|---|
 | Total | 251 | 63 |
-| Passed | 243 | 62 |
-| Failed | 1 | 0 |
+| Passed | 244 | 62 |
+| Failed | 0 | 0 |
 | Blocked | 1 | 0 |
 | Untested | 6 | 1 |
 
-Behind these cases are 1014 automated tests that ran with this source: 1012 passed, 1 failed, 1 blocked.
+Behind these cases are 1014 automated tests that ran with this source: 1013 passed, 0 failed, 1 blocked.
 
 ### How the score is calculated
 
-1. Every case has a weight: critical 8, high 4, medium 2, low 1. Cases that ran: 1125 points passed, 4 points failed. 1125 / (1125 + 4) = **99.6 %**.
-2. Every open bug costs extra: Critical 15, High 5, Medium 2, Low 0.5. 2 × Low = **-1**.
+1. Every case has a weight: critical 8, high 4, medium 2, low 1. Cases that ran: 1129 points passed, 0 points failed. 1129 / (1129 + 0) = **100.0 %**.
+2. Every open bug costs extra: Critical 15, High 5, Medium 2, Low 0.5. No open bug: **-0**.
 3. Limits: never more than the coverage while that is below 80 %, at most 89 while a critical case is untested or blocked, at most 59 while one fails or a critical bug is open. Here the score is limited to 89 because 1 critical case(s) are not tested: DSK-04.
 4. Cases that did not run are **not** counted as passed. They lower the coverage: 1129 of 1152 points were tested.
 
@@ -57,22 +57,18 @@ Behind these cases are 1014 automated tests that ran with this source: 1012 pass
 | Web edition | 3 |  |  |  | 100 % |
 | Source code | 1 |  |  |  | 100 % |
 | Official sets, real vehicles and ready constructions | 7 |  |  |  | 100 % |
-| Polish and English | 5 | 1 |  |  | 82 % |
+| Polish and English | 6 |  |  |  | 100 % |
 | LEGO Technic only, engineering and knowledge | 18 |  |  |  | 100 % |
 
 ## Open bugs
 
-| Bug | Severity | Status | Title | Cases |
-|---|---|---|---|---|
-| [BUG-033](bugs/BUGS.md#bug-033) | Low | reopened | Polish texts do not fit in a small window | LNG-04 |
-| [BUG-035](bugs/BUGS.md#bug-035) | Low | reopened | English words are left in Polish laboratory reports, part categories and colours | LNG-04, LNG-05 |
+None.
 
-Repaired and verified by running the tests again: BUG-001 (High), BUG-002 (Medium), BUG-003 (High), BUG-004 (Medium), BUG-005 (High), BUG-006 (High), BUG-007 (Medium), BUG-008 (Medium), BUG-009 (Low), BUG-010 (Low), BUG-011 (Low), BUG-012 (Low), BUG-013 (High), BUG-014 (Medium), BUG-015 (Low), BUG-016 (Low), BUG-017 (Low), BUG-018 (Low), BUG-019 (Medium), BUG-020 (High), BUG-021 (Medium), BUG-022 (High), BUG-023 (High), BUG-024 (Medium), BUG-025 (Medium), BUG-026 (Critical), BUG-027 (High), BUG-028 (High), BUG-029 (High), BUG-030 (Medium), BUG-031 (Medium), BUG-032 (Medium), BUG-034 (Low), BUG-036 (Low), BUG-037 (Medium), BUG-038 (Medium), BUG-039 (Medium), BUG-040 (High), BUG-041 (Medium), BUG-042 (Low), BUG-043 (High), BUG-044 (Medium), BUG-045 (Medium), BUG-046 (Medium), BUG-047 (High), BUG-048 (Medium), BUG-049 (High), BUG-050 (Medium), BUG-051 (High), BUG-052 (High), BUG-053 (Medium), BUG-054 (High), BUG-055 (High).
+Repaired and verified by running the tests again: BUG-001 (High), BUG-002 (Medium), BUG-003 (High), BUG-004 (Medium), BUG-005 (High), BUG-006 (High), BUG-007 (Medium), BUG-008 (Medium), BUG-009 (Low), BUG-010 (Low), BUG-011 (Low), BUG-012 (Low), BUG-013 (High), BUG-014 (Medium), BUG-015 (Low), BUG-016 (Low), BUG-017 (Low), BUG-018 (Low), BUG-019 (Medium), BUG-020 (High), BUG-021 (Medium), BUG-022 (High), BUG-023 (High), BUG-024 (Medium), BUG-025 (Medium), BUG-026 (Critical), BUG-027 (High), BUG-028 (High), BUG-029 (High), BUG-030 (Medium), BUG-031 (Medium), BUG-032 (Medium), BUG-033 (Low), BUG-034 (Low), BUG-035 (Low), BUG-036 (Low), BUG-037 (Medium), BUG-038 (Medium), BUG-039 (Medium), BUG-040 (High), BUG-041 (Medium), BUG-042 (Low), BUG-043 (High), BUG-044 (Medium), BUG-045 (Medium), BUG-046 (Medium), BUG-047 (High), BUG-048 (Medium), BUG-049 (High), BUG-050 (Medium), BUG-051 (High), BUG-052 (High), BUG-053 (Medium), BUG-054 (High), BUG-055 (High).
 
 ## Failed cases
 
-- **LNG-04** (high) Every screen in Polish fits a small window. Bug: BUG-033, BUG-035
-  - [LNG-04] every screen is in Polish, and nothing is cut off or covered in a small window: `Error: English texts on Polish screens expect(received).toEqual(expected) // deep equality - Expected  - 1 + Received  + 3 - Array [] + Array [ +   "find-0: Lista części z Rebrickable z dnia 23 grudnia 2026. It says which parts the set holds, not how they go …`
+None.
 
 ## Not tested, and why
 
@@ -90,28 +86,28 @@ Machine: Intel(R) Xeon(R) Processor @ 2.30GHz x4, ANGLE (Google, Vulkan 1.3.0 (S
 
 | Project | Parts | Open | Save | Paint all | Undo | Memory (JS / all processes) | Draw calls | Triangles | FPS | p50 / p95 / p99 / worst ms | Spikes | CPU: page / graphics |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| small | 150 | 202 ms | 117 ms | 6 ms | 5 ms | 38.9 / 695 MB | 79 | 149798 | 11.7 | 83.3 / 133.3 / 150 / 150 | 0 of 47 | 6 % / 108 % |
-| medium | 982 | 265 ms | 327 ms | 31 ms | 33 ms | 43.4 / 668 MB | 165 | 552084 | 5.4 | 166.7 / 283.3 / 333.3 / 333.3 | 0 of 47 | 4 % / 104 % |
-| large | 10802 | 483 ms | 1678 ms | 277 ms | 265 ms | 92.2 / 861 MB | 88 | 4108484 | 2.9 | 333.4 / 366.7 / 383.3 / 383.3 | 0 of 27 | 3 % / 102 % |
-| world, driving | - | 4228 ms | - | - | - | - / 1068 MB | 165 | 709433 | 6.8 | 133.4 / 183.3 / 216.6 / 216.6 | 0 of 37 | 34 % / 81 % |
+| small | 150 | 231 ms | 129 ms | 10 ms | 8 ms | 39.3 / 682 MB | 79 | 149798 | 9.5 | 100 / 133.4 / 150 / 150 | 0 of 47 | 6 % / 107 % |
+| medium | 982 | 325 ms | 397 ms | 40 ms | 39 ms | 43.4 / 668 MB | 165 | 552084 | 4.4 | 216.7 / 283.4 / 366.7 / 366.7 | 0 of 47 | 6 % / 104 % |
+| large | 10802 | 532 ms | 1682 ms | 406 ms | 307 ms | 92.2 / 859 MB | 88 | 4108484 | 2.3 | 366.8 / 750 / 766.6 / 766.6 | 0 of 27 | 3 % / 102 % |
+| world, driving | - | 4636 ms | - | - | - | - / 1060 MB | 168 | 709321 | 5.5 | 183.3 / 250 / 250 / 250 | 0 of 37 | 34 % / 83 % |
 
 | Physics alone | Parts | Moving bodies | Speed against real time | Mean step | 99th percentile | Worst step |
 |---|---|---|---|---|---|---|
-| red_supercar | 1563 | 9 | 14.2x | 0.29 ms | 0.8 ms | 5 ms | 0 per second, 0 ms |
-| tank | 1393 | 8 | 3.7x | 1.13 ms | 9.3 ms | 14 ms | 0 per second, 0 ms |
-| excavator | 913 | 10 | 3.4x | 1.22 ms | 7.9 ms | 13 ms | 0 per second, 0 ms |
-| crane | 901 | 11 | 3.1x | 1.34 ms | 9.3 ms | 11 ms | 0 per second, 0 ms |
-| robot | 1641 | 8 | 8.3x | 0.50 ms | 3.4 ms | 4 ms | 0 per second, 0 ms |
-| house | 982 | 15 | 38.6x | 0.11 ms | 0.8 ms | 1 ms | 0 per second, 0 ms |
-| offroad | 1957 | 20 | 4.3x | 0.98 ms | 1.4 ms | 2 ms | 0 per second, 0 ms |
+| red_supercar | 1563 | 9 | 14.5x | 0.29 ms | 0.7 ms | 1 ms | 0 per second, 0 ms |
+| tank | 1393 | 8 | 3.3x | 1.26 ms | 11.3 ms | 19 ms | 0 per second, 0 ms |
+| excavator | 913 | 10 | 2.8x | 1.51 ms | 10.7 ms | 16 ms | 0 per second, 0 ms |
+| crane | 901 | 11 | 2.9x | 1.44 ms | 9.8 ms | 12 ms | 0 per second, 0 ms |
+| robot | 1641 | 8 | 8.1x | 0.51 ms | 3.4 ms | 8 ms | 0 per second, 0 ms |
+| house | 982 | 15 | 31.0x | 0.14 ms | 0.8 ms | 3 ms | 0 per second, 0 ms |
+| offroad | 1957 | 20 | 2.8x | 1.48 ms | 1.8 ms | 3 ms | 0 per second, 0 ms |
 
-Memory over six rounds through all screens: 55.5, 56.4, 57, 57.8, 58.4, 59 MB; shapes 210, 210, 210, 210, 210, 210.
+Memory over six rounds through all screens: 55.6, 56.4, 57, 57.8, 58.4, 59 MB; shapes 205, 205, 205, 205, 205, 205.
 
 What would help:
 
 - large: 4.1 million triangles per frame. Use the simpler shapes earlier for far bricks (budget in src/render/engine.ts).
-- Physics: the heaviest example is crane with 3.1x real time and 11 moving bodies (1.34 ms per step at 240 steps a second).
-- Physics of tank: a single step took 14 ms, 13 times the mean. That is felt as a jerk.
+- Physics: the heaviest example is excavator with 2.8x real time and 10 moving bodies (1.51 ms per step at 240 steps a second).
+- Physics of tank: a single step took 19 ms, 15 times the mean. That is felt as a jerk.
 - Frame rates were measured without a graphics card and say nothing about a normal computer.
 
 ## Visual and security results
@@ -122,11 +118,9 @@ What would help:
 
 ## Recommended next
 
-1. Repair BUG-033 (Low): Polish texts do not fit in a small window
-2. Repair BUG-035 (Low): English words are left in Polish laboratory reports, part categories and colours
-3. Run DSK-04 (critical): Install and start on a real Windows computer
-4. Run VIS-15: A look at all screens by eye
-5. Run PRF-06: Smooth pictures while building and driving
+1. Run DSK-04 (critical): Install and start on a real Windows computer
+2. Run VIS-15: A look at all screens by eye
+3. Run PRF-06: Smooth pictures while building and driving
 
 ## Every case
 
@@ -327,7 +321,7 @@ What would help:
 | LNG-01 | critical | passed | Every text of the program has a Polish one | 4 |
 | LNG-02 | medium | passed | Numbers, plurals, parts and colours are written the Polish way | 3 |
 | LNG-03 | high | passed | The language follows the computer and can be changed at any time | 2 |
-| LNG-04 | high | **FAILED** | Every screen in Polish fits a small window | 1 |
+| LNG-04 | high | passed | Every screen in Polish fits a small window | 1 |
 | LNG-05 | medium | passed | Every laboratory test speaks Polish from start to finish | 26 |
 | LNG-06 | medium | passed | The manager understands and answers every kind of question in Polish | 1 |
 | VIS-01 | high | passed | Screen "start": nothing covered, cut off or without a name | 1 |
@@ -388,6 +382,7 @@ What would help:
 
 | Time (UTC) | Run | Version | Source | Suites | Passed | Failed | Blocked | Minutes | Source untouched |
 |---|---|---|---|---|---|---|---|---|---|
+| 2026-12-24 21:05 | full | 1.3.0 | `d38fb6258134a780` | types, security, unit, core, ui, e2e, web, desktop, perf | 1013 | 0 | 1 | 28 | yes |
 | 2026-12-24 20:33 | full | 1.3.0 | `7d04a1cf5cb4ec7b` | types, security, unit, core, ui, e2e, web, desktop, perf | 1012 | 1 | 1 | 27.4 | yes |
 | 2026-12-24 17:05 | cases (selected tests) | 1.2.0 | `bd29f831ff9dfddc` | e2e, perf | 10 | 0 | 1 | 5.7 | yes |
 | 2026-12-24 16:44 | retest (selected tests) | 1.2.0 | `bd29f831ff9dfddc` | unit, core, e2e | 82 | 0 | 0 | 2.4 | yes |
@@ -431,6 +426,7 @@ What would help:
 
 | Version | Source | Score | Coverage | Passed | Failed | Not tested | Open bugs | Verdict |
 |---|---|---|---|---|---|---|---|---|
+| 1.3.0 | `d38fb6258134a780` | 89 | 98 % | 244 | 0 | 7 | 0 | NOT PROVEN |
 | 1.3.0 | `7d04a1cf5cb4ec7b` | 89 | 98 % | 243 | 1 | 7 | 2 | NOT PROVEN |
 | 1.2.0 | `bd29f831ff9dfddc` | 89 | 98 % | 238 | 0 | 7 | 0 | NOT PROVEN |
 | 1.2.0-beta.1 | `64cdab1a00868658` | 0 | null % | 215 | 9 | 8 | 4 | NOT READY FOR USERS, READY FOR FURTHER TESTING |

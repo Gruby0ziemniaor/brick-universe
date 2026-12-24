@@ -14,7 +14,7 @@ Brick Universe is an independent program. LEGO® is a trademark of the LEGO Grou
 
 To update, run a newer installer over the old one. Projects are kept, also when the program is uninstalled.
 
-You need 64-bit Windows 10 or 11, a graphics card with WebGL 2, and about 400 MB of disk space. No internet connection is needed, except for the optional services below.
+You need 64-bit Windows 10 or 11, a graphics card with WebGL 2, and about 500 MB of disk space. No internet connection is needed, except for the optional services below.
 
 ## Web edition
 

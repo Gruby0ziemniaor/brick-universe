@@ -2,7 +2,7 @@
 
 > Written by `npm run qa`. The source is one JSON file per bug in this folder. How to register one: [BUG_REPORT_TEMPLATE.md](../BUG_REPORT_TEMPLATE.md).
 
-55 bugs, 2 open.
+55 bugs, 0 open.
 
 ## BUG-001
 
@@ -1255,7 +1255,7 @@ History:
 **Polish texts do not fit in a small window**
 
 - Severity: **Low**
-- Status: **reopened**
+- Status: **verified**
 - Area: language; cases LNG-04
 - Found: 2026-12-23 in version 1.0.3 (source `26f26bdcac4e8ebb`), Linux 6.18.44-fc-v5705
 
@@ -1286,6 +1286,7 @@ History:
 - 2026-12-23 22:51 **fixed** by developer, version 1.0.3, source `26f26bdcac4e8ebb`: The rows break onto a second line; the field for the power is wider.
 - 2026-12-23 22:56 **verified** by tester, version 1.1.0, source `f65da6c199882cf4`: Executed again: LNG-04 passed.
 - 2026-12-24 20:33 **reopened** by tester, version 1.3.0, source `7d04a1cf5cb4ec7b`: Executed again: still failing in LNG-04.
+- 2026-12-24 21:05 **verified** by tester, version 1.3.0, source `d38fb6258134a780`: Executed again: LNG-04 passed.
 
 ## BUG-034
 
@@ -1328,7 +1329,7 @@ History:
 **English words are left in Polish laboratory reports, part categories and colours**
 
 - Severity: **Low**
-- Status: **reopened**
+- Status: **verified**
 - Area: language; cases LNG-04, LNG-05
 - Found: 2026-12-23 in version 1.1.0 (source `f65da6c199882cf4`), Linux 6.18.44-fc-v5705
 
@@ -1362,6 +1363,7 @@ History:
 - 2026-12-24 00:31 **fixed** by developer, version 1.1.0, source `bce5f478a0a534f5`: The last leftover, the infrared lens colour, has a Polish name too.
 - 2026-12-24 00:35 **verified** by tester, version 1.1.0, source `bce5f478a0a534f5`: Executed again: LNG-04, LNG-05 passed.
 - 2026-12-24 20:33 **reopened** by tester, version 1.3.0, source `7d04a1cf5cb4ec7b`: Executed again: still failing in LNG-04.
+- 2026-12-24 21:05 **verified** by tester, version 1.3.0, source `d38fb6258134a780`: Executed again: LNG-04, LNG-05 passed.
 
 ## BUG-036
 

@@ -2,7 +2,7 @@
  "id": "BUG-033",
  "title": "Polish texts do not fit in a small window",
  "severity": "Low",
- "status": "reopened",
+ "status": "verified",
  "area": "language",
  "cases": [
   "LNG-04"
@@ -58,6 +58,14 @@
    "version": "1.3.0",
    "hash": "7d04a1cf5cb4ec7b",
    "note": "Executed again: still failing in LNG-04."
+  },
+  {
+   "time": "2026-12-24T21:05:22.890Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.3.0",
+   "hash": "d38fb6258134a780",
+   "note": "Executed again: LNG-04 passed."
   }
  ]
 }

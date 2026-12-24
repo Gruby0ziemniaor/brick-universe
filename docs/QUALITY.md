@@ -1,16 +1,16 @@
-# Quality report, version 1.2.0
+# Quality report, version 1.3.0
 
 Measured on 24 December 2026 on the code that is inside the installer. The measurements come from the independent test package in [AI_TESTER](../AI_TESTER/README.md). Its full report is [AI_TESTER/TEST_RESULTS.md](../AI_TESTER/TEST_RESULTS.md).
 
 ## Result
 
-**89 of 100, "not proven".** Of 245 test cases 238 passed, none failed, 1 could not be judged here and 6 were not run. The score cannot go above 89 before somebody has installed the program on a real Windows computer, because that is a critical case.
+**89 of 100, "not proven".** Of 251 test cases 244 passed, none failed, 1 could not be judged here and 6 were not run. The score cannot go above 89 before somebody has installed the program on a real Windows computer, because that is a critical case.
 
 | Set | Tests | Passed |
 |---|---|---|
-| Parts, connections, mechanics, AI builder, sets, physics, lab, manual, manager, files | 622 | 622 |
+| Parts, connections, mechanics, AI builder, sets, physics, lab, manual, manager, files | 654 | 654 |
 | The tester's own checks of the same areas, without a screen | 206 | 206 |
-| Every screen in a browser, used like a person would | 76 | 76 |
+| Every screen in a browser, used like a person would | 79 | 79 |
 | The tester's own checks on the screen, with pictures of all screens and random clicking | 45 | 45 |
 | The web edition, with a stand-in for what Claude gives a page | 8 | 8 |
 | The desktop program | 5 | 5 |
@@ -35,7 +35,18 @@ Measured on 24 December 2026 on the code that is inside the installer. The measu
 | 10 | Fit is checked | Before an assembly is added, and in the engineering report |
 | 11 | Large models stay usable | See Speed below |
 
-## What the tester found before the release
+## What the tester found before this release
+
+Ten faults, BUG-046 to BUG-055, nearly all of them with the new digital models of official sets. Each was repaired and tested again.
+
+- Shock absorbers of set models did not spring, and the AI said the car had none (BUG-051). They work now, for example in 8880 and 42115.
+- Wheels of 42083 and 42115 were joined to nothing, and driven hubs got no power (BUG-052). Steering links, push rods and wishbones held at one end only (BUG-054).
+- Tiny parts on a pin shook at several metres a second until parts broke off (BUG-053), and models of thousands of parts crawled in the world (BUG-047).
+- A changed copy of a set model lost its loose parts in the world (BUG-055), and official models were full of false overlaps (BUG-050).
+- A small plate hidden inside a brick was not reported (BUG-049), a large model started behind the workshop (BUG-048), and panels showed the groups of the project before (BUG-046).
+- The full run before the last one found one English sentence in the Polish window of sets, the only failure among 1,014 tests. It is translated. A developer test had an exception that hid it; the exception is gone. Then everything ran again, and the numbers above are from that run.
+
+## What the tester found before 1.2
 
 - Small and long linear actuators were missing from the parts lists of 42100 and others, although the program has them (BUG-043).
 - Screws slipped in the simulation, so a boom hardly lifted (BUG-020). Models with worm gears get more solver steps now.
@@ -73,21 +84,21 @@ The test computer has **no graphics card**. The processor draws every picture, s
 
 | Measurement | Result |
 |---|---|
-| Start until the first page can be used, in a browser | 0.6 s |
-| Physics alone, against real time | from 1.4 times faster (excavator, crane) to 23 times faster (house); 1.3 times for the off-road vehicle with 20 moving bodies. This shared computer is up to a quarter faster or slower from one run to the next, so the middle of three runs counts. Measured in turn with it, version 1.1.1 is no faster |
+| Start until the first page can be used, in a browser | 0.7 s |
+| Physics alone, against real time | from 2.8 times faster (excavator, off-road vehicle) to 31 times faster (house). This shared computer is faster on some days than on others, so numbers of different versions cannot be compared; the middle of three runs counts |
 | Frame rate with a graphics card | **not measured** |
 
 | Project | Paint all | Save | Open | Memory of the page |
 |---|---|---|---|---|
-| 150 parts | 17 ms | 0.2 s | 0.2 s | 25 MB |
-| 982 parts | 38 ms | 0.4 s | 0.4 s | 29 MB |
-| 10,802 parts, 4.1 million triangles | 0.3 s | 2.3 s | 0.6 s | 77 MB |
+| 150 parts | 10 ms | 0.1 s | 0.2 s | 39 MB |
+| 982 parts | 40 ms | 0.4 s | 0.3 s | 43 MB |
+| 10,802 parts, 4.1 million triangles | 0.4 s | 1.7 s | 0.5 s | 92 MB |
 
 Six rounds through all screens left the number of shapes in graphics memory unchanged.
 
 ## Installer
 
-The installer of 1.2.0 was unpacked and compared: the program code inside it is, byte for byte, the code of the Linux build that passed the five desktop tests. It was **not installed**. The installer is made the same way as that of 1.0.0, which was checked under Wine: it installs, creates both shortcuts and connects `.brick` files; uninstalling removes the program and keeps the projects.
+The installer of 1.3.0 was unpacked and compared: the program code inside it is, byte for byte, the code of the Linux build that passed the five desktop tests. It was **not installed**. The installer is made the same way as that of 1.0.0, which was checked under Wine: it installs, creates both shortcuts and connects `.brick` files; uninstalling removes the program and keeps the projects.
 
 ## Not tested
 
