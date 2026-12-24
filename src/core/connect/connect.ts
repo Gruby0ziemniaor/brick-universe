@@ -149,11 +149,15 @@ export function match(A: WorldConnector, B: WorldConnector, defA: PartDef, defB:
           ? mk('motor', 'hinge', e.len, e.mid, false)
           : mk('axle', 'fixed', e.len, e.mid, true);
     }
+    // the housing of an actuator is clamped in its bracket
+    if (m.grp === 'linearActBody') return e.len >= 1.9 ? mk('other', 'fixed', e.len, e.mid, true) : null;
     if (e.shape === 'AR') return e.len >= 1.9 ? mk('axleFree', 'hinge', e.len, e.mid, false) : null;
     // a stud only holds when it is pressed home: the socket has to start at the base of the stud
     if (isStud(m)) return (same ? off : off - f.len) <= 0.8 ? mk('stud', 'fixed', e.len, e.mid, true) : null;
     const r = m.s!.find(s => s[0] === 'R' || s[0] === 'S')?.[1] ?? 6;
     if (e.shape === 'SS') return mk('other', 'fixed', e.len, e.mid, true);
+    // a tyre sits tight on its rim
+    if (r >= 12 && (/Tyre/.test(defA.name) || /Tyre/.test(defB.name))) return mk('other', 'fixed', e.len, e.mid, true);
     if (r <= 4.4) return mk('bar', 'hinge', e.len, e.mid, true);
     return e.len >= 1.9
       ? mk('pin', 'hinge', e.len, e.mid, defA.role.pin === 'friction' || (!defA.role.pin && !/Turntable|Wheel/.test(defA.name)))

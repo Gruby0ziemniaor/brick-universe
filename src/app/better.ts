@@ -1,7 +1,7 @@
 /** Improvements the program proposes. They are tried on a copy; the model itself changes only when a person says so. */
 import type { Improvement, Improvements } from '../core/analysis/improve.ts';
 import { adviser, Stopped } from './core.ts';
-import { app, lib, model, onModelChange, refs, say } from './studio.ts';
+import { app, lib, model, onModelChange, refs, say, technicPart } from './studio.ts';
 import { Store } from './store.ts';
 
 export interface BetterState {
@@ -41,6 +41,8 @@ export async function findImprovements(): Promise<Improvements | null> {
     const bricks = [...model.bricks.values()].map(({ id, part, color, m, g }) => ({ id, part, color, m, g }));
     const result = await adviser.call('improve', { bricks }, e => me === n && better.set({ progress: e.progress, note: e.note }));
     if (me !== n) return null;
+    // proposals that would bring in other parts have no place in a model of LEGO Technic only
+    if (model.technic) result.list = result.list.filter(p => p.add.every(b => technicPart(b.part)));
     better.set({ result, version, project, running: false });
     return result;
   } catch (e) {

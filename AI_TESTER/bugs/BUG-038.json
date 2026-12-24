@@ -1,0 +1,40 @@
+{
+ "id": "BUG-038",
+ "title": "The grey shock absorber is twice as strong as the real one",
+ "severity": "Medium",
+ "status": "open",
+ "area": "mechanics",
+ "cases": [
+  "SUS-08"
+ ],
+ "description": "Shock absorber 76138 (grey, the one used in most sets) had the strength of the yellow one, 1,135 g instead of about 530 g. Its LDraw name calls it stiff, builders and shops know it as the soft one. Cars built by the program sat on springs that hardly moved. The softer replacement the program proposed (41838) is in no set known to Rebrickable.",
+ "steps": [
+  "Ask for an independent suspension",
+  "Look at the shock absorbers in the test lab",
+  "Compare with the measurements at Eurobricks, topics 41909 and 103445"
+ ],
+ "expected": "76138 gives way completely under 430 to 650 g, 76537 under 1,050 to 1,350 g.",
+ "actual": "76138 needs 1,135 g. Test: 'grey: expected 1135 to be less than 650'.",
+ "evidence": [],
+ "suspect": [
+  "src/core/parts/roles.ts:99"
+ ],
+ "recommendation": "Take the figures from the measurements by colour, and use only shock absorbers that are found in sets.",
+ "found": {
+  "time": "2026-12-24T13:33:32.433Z",
+  "version": "1.1.1",
+  "hash": "862e4fe50f448717",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-24T13:33:32.527Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.1.1",
+   "hash": "862e4fe50f448717",
+   "note": "Found and reproduced."
+  }
+ ]
+}

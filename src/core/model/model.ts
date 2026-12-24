@@ -35,6 +35,7 @@ export interface ModelData {
   groups: Group[];
   controls: ControlBinding[];
   nextId: number;
+  /** only LEGO Technic parts may be in this model */ technic?: boolean;
 }
 
 export type Change = {
@@ -43,6 +44,7 @@ export type Change = {
   changed?: { before: Brick; after: Brick }[];
   groups?: { before: Group[]; after: Group[] };
   controls?: { before: ControlBinding[]; after: ControlBinding[] };
+  technic?: { before: boolean; after: boolean };
   label: string;
 };
 
@@ -53,6 +55,11 @@ export class Model {
   controls: ControlBinding[] = [];
   nextId = 1;
   version = 0;
+  /** "LEGO Technic only": every change is screened, whoever makes it; see `screen` */
+  technic = false;
+  /** tells whether a part belongs to LEGO Technic; set by the program, which has the parts database */
+  isTechnic?: (part: string) => boolean;
+  onRefused?: (parts: string[]) => void;
   undoStack: Change[] = [];
   redoStack: Change[] = [];
   private listeners = new Set<(c: Change, dir: 1 | -1) => void>();
@@ -73,12 +80,19 @@ export class Model {
     this.groups = [...(d.groups ?? [])];
     this.controls = [...(d.controls ?? [])];
     this.nextId = Math.max(d.nextId ?? 1, max + 1);
+    this.technic = !!d.technic;
     this.undoStack = [];
     this.redoStack = [];
     this.version++;
   }
   toJSON(): ModelData {
-    return { bricks: [...this.bricks.values()], groups: this.groups, controls: this.controls, nextId: this.nextId };
+    return {
+      bricks: [...this.bricks.values()],
+      groups: this.groups,
+      controls: this.controls,
+      nextId: this.nextId,
+      ...(this.technic ? { technic: true } : {}),
+    };
   }
   on(f: (c: Change, dir: 1 | -1) => void) {
     this.listeners.add(f);
@@ -98,11 +112,31 @@ export class Model {
     }
     if (c.groups) this.groups = dir > 0 ? c.groups.after : c.groups.before;
     if (c.controls) this.controls = dir > 0 ? c.controls.after : c.controls.before;
+    if (c.technic) this.technic = dir > 0 ? c.technic.after : c.technic.before;
     this.version++;
     for (const l of this.listeners) l(c, dir);
   }
-  commit(c: Change) {
-    if (!c.added?.length && !c.removed?.length && !c.changed?.length && !c.groups && !c.controls) return;
+  /** In a model made only of Technic, takes out of a change every part that is not Technic. */
+  private screen(c: Change): Change {
+    const ok = this.isTechnic;
+    if (!ok || !(c.technic ? c.technic.after : this.technic)) return c;
+    const bad = [
+      ...(c.added ?? []).filter(b => !ok(b.part)),
+      ...(c.changed ?? []).filter(x => x.after.part !== x.before.part && !ok(x.after.part)).map(x => x.after),
+    ];
+    if (!bad.length) return c;
+    const ids = new Set(bad.map(b => b.id));
+    this.onRefused?.(bad.map(b => b.part));
+    return {
+      ...c,
+      added: c.added?.filter(b => !ids.has(b.id)),
+      changed: c.changed?.filter(x => !ids.has(x.after.id)),
+      ...(c.controls && c.added ? { controls: { ...c.controls, after: c.controls.after.filter(k => !ids.has(k.brick)) } } : {}),
+    };
+  }
+  commit(change: Change) {
+    const c = this.screen(change);
+    if (!c.added?.length && !c.removed?.length && !c.changed?.length && !c.groups && !c.controls && !c.technic) return;
     this.undoStack.push(c);
     if (this.undoStack.length > 500) this.undoStack.shift();
     this.redoStack = [];
@@ -146,7 +180,22 @@ export class Model {
       ...(map.size ? { groups: { before: this.groups, after: [...this.groups, ...map.values()] } } : {}),
       ...(controls.length ? { controls: { before: this.controls, after: [...this.controls, ...controls] } } : {}),
     });
-    return added.map(b => b.id);
+    return added.map(b => b.id).filter(id => this.bricks.has(id));
+  }
+  /** Switches "LEGO Technic only" on or off, as a step to undo. Switching on takes out the parts that do not belong. */
+  setTechnic(on: boolean) {
+    if (on === this.technic) return 0;
+    const removed = on && this.isTechnic ? [...this.bricks.values()].filter(b => !this.isTechnic!(b.part)) : [];
+    const gone = new Set(removed.map(b => b.id));
+    this.commit({
+      removed,
+      technic: { before: this.technic, after: on },
+      ...(this.controls.some(c => gone.has(c.brick))
+        ? { controls: { before: this.controls, after: this.controls.filter(c => !gone.has(c.brick)) } }
+        : {}),
+      label: on ? 'LEGO Technic only' : 'All parts allowed',
+    });
+    return removed.length;
   }
   remove(ids: Iterable<number>, label = 'Delete') {
     const set = new Set(ids);
@@ -163,7 +212,13 @@ export class Model {
     });
     this.commit({ changed, label });
   }
-  replaceAll(items: Omit<Brick, 'id'>[], groups: Group[], controls: (Omit<ControlBinding, 'brick'> & { index: number })[], label: string) {
+  replaceAll(
+    items: Omit<Brick, 'id'>[],
+    groups: Group[],
+    controls: (Omit<ControlBinding, 'brick'> & { index: number })[],
+    label: string,
+    technic = this.technic,
+  ) {
     const added = items.map(b => ({ ...b, m: clean(b.m), id: this.nextId++ }));
     const cs = controls.map(({ index, ...c }) => ({ ...c, brick: added[index].id }));
     this.commit({
@@ -171,6 +226,7 @@ export class Model {
       added,
       groups: { before: this.groups, after: groups },
       controls: { before: this.controls, after: cs },
+      ...(technic === this.technic ? {} : { technic: { before: this.technic, after: technic } }),
       label,
     });
   }

@@ -2,11 +2,15 @@
 import { useEffect, useState } from 'react';
 import { Check, CircleStop, Dices, Pencil, Play, Sparkles, TriangleAlert } from 'lucide-react';
 import { another, answer, clarify, construct, job, resume, STAGES, stop, syncJob } from '../ai.ts';
-import { app, model, patchSettings } from '../studio.ts';
+import { app, dialog, model, patchSettings } from '../studio.ts';
 import { useStore } from '../store.ts';
 import { Bar, Btn, Seg } from '../ui/kit.tsx';
+import { TECHNIC_IDEAS, TechnicMode } from '../ui/Technic.tsx';
 import { Swatch } from './Inspector.tsx';
+import { OriginBox, RemakeBox } from './Remake.tsx';
+import type { Editor } from '../editor/editor.ts';
 import { Requirements } from './Requirements.tsx';
+import { notesOfPlan } from '../../core/brain/brain.ts';
 import { count } from '../../core/text.ts';
 
 export const IDEAS = [
@@ -108,18 +112,37 @@ function Ask() {
     </div>
   );
 }
-export function AiPanel() {
+/** the notes of the knowledge base that this design follows */
+function Follows({ plan }: { plan: { kind: string; features: string[]; technic?: boolean } }) {
+  if (!plan.technic) return null;
+  return (
+    <div className="col" style={{ gap: 5 }} data-testid="follows">
+      <b className="small">Why it is built this way</b>
+      <div className="row wrap" style={{ gap: 6 }}>
+        {notesOfPlan(plan).map(n => (
+          <button key={n.id} className="chip" onClick={() => dialog('find', { tab: 'knowledge', pick: n.id })}>
+            {n.title}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+export function AiPanel({ editor }: { editor: Editor }) {
   const j = useStore(job, s => s),
     project = useStore(app, s => s.project),
-    claude = useStore(app, s => s.settings.useClaude);
+    claude = useStore(app, s => s.settings.useClaude),
+    technic = useStore(app, s => s.technic);
   const [text, setText] = useState('');
   const plan = project?.job?.plan as { title: string } | undefined;
-  const [mode, setMode] = useState<'new' | 'change'>('new');
+  const [mode, setMode] = useState<'new' | 'change' | 'copy'>('new');
+  const some = useStore(editor.st, () => model.bricks.size > 0);
   const live = j.state === 'running' || j.state === 'planning';
   useEffect(() => {
     syncJob();
   }, [project?.id]);
-  const change = mode === 'change' && !!plan;
+  const change = mode === 'change' && !!plan,
+    copy = mode === 'copy' && some;
   const go = () => {
     if (!text.trim() || live) return;
     if (change || !clarify(text).length) void construct(text, change);
@@ -129,49 +152,58 @@ export function AiPanel() {
   return (
     <div className="pane" style={{ padding: 0 }}>
       <div className="sec col">
-        {plan && !live && (
+        {!live && <TechnicMode />}
+        {some && !live && (
           <Seg
-            value={mode}
+            value={copy || change ? mode : 'new'}
             options={[
               ['new', 'New design'],
-              ['change', 'Change this one'],
+              ...(plan ? [['change', 'Change this one'] as ['change', string]] : []),
+              ['copy', 'Changed version'],
             ]}
             onChange={setMode}
           />
         )}
-        <textarea
-          className="in"
-          rows={3}
-          aria-label="Describe the model"
-          placeholder={change ? 'For example: make it blue and add a spoiler' : 'For example: a red supercar with a spoiler'}
-          value={text}
-          disabled={live}
-          onChange={e => setText(e.target.value)}
-          onKeyDown={e => {
-            e.stopPropagation();
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              go();
-            }
-          }}
-        />
-        {live ? (
-          <Btn v="full" icon={<CircleStop size={15} />} onClick={() => stop()}>
-            Stop building
-          </Btn>
+        {copy && !live ? (
+          <RemakeBox />
         ) : (
-          <Btn v="pri full" icon={change ? <Pencil size={15} /> : <Sparkles size={15} />} disabled={!text.trim()} onClick={go}>
-            {change ? 'Change the model' : 'Build it'}
-          </Btn>
-        )}
-        {!live && !change && model.bricks.size > 0 && <p className="muted small">This replaces the current model. You can undo it.</p>}
-        {window.desktop && (
-          <label className="row small" style={{ cursor: 'pointer' }}>
-            <input type="checkbox" checked={claude} onChange={e => patchSettings({ useClaude: e.target.checked })} />
-            Let Claude plan the model (needs an API key)
-          </label>
+          <>
+            <textarea
+              className="in"
+              rows={3}
+              aria-label="Describe the model"
+              placeholder={change ? 'For example: make it blue and add a spoiler' : 'For example: a red supercar with a spoiler'}
+              value={text}
+              disabled={live}
+              onChange={e => setText(e.target.value)}
+              onKeyDown={e => {
+                e.stopPropagation();
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  go();
+                }
+              }}
+            />
+            {live ? (
+              <Btn v="full" icon={<CircleStop size={15} />} onClick={() => stop()}>
+                Stop building
+              </Btn>
+            ) : (
+              <Btn v="pri full" icon={change ? <Pencil size={15} /> : <Sparkles size={15} />} disabled={!text.trim()} onClick={go}>
+                {change ? 'Change the model' : 'Build it'}
+              </Btn>
+            )}
+            {!live && !change && model.bricks.size > 0 && <p className="muted small">This replaces the current model. You can undo it.</p>}
+            {window.desktop && (
+              <label className="row small" style={{ cursor: 'pointer' }}>
+                <input type="checkbox" checked={claude} onChange={e => patchSettings({ useClaude: e.target.checked })} />
+                Let Claude plan the model (needs an API key)
+              </label>
+            )}
+          </>
         )}
       </div>
+      {!live && <OriginBox />}
       {j.state === 'asking' && <Ask key={j.prompt} />}
       {(live || j.state === 'done') && (
         <div className="sec">
@@ -247,6 +279,7 @@ export function AiPanel() {
             <Swatch code={j.plan.colors.main} />
             <Swatch code={j.plan.colors.second} />
           </div>
+          {j.state === 'done' && <Follows plan={j.plan} />}
           {[...j.plan.limits, ...j.notes].map((n, i) => (
             <div key={i} className="note row small" style={{ alignItems: 'flex-start' }}>
               <TriangleAlert size={14} style={{ flex: 'none', marginTop: 2 }} />
@@ -255,11 +288,11 @@ export function AiPanel() {
           ))}
         </div>
       )}
-      {!live && !change && j.state !== 'asking' && (
+      {!live && !change && !copy && j.state !== 'asking' && (
         <div className="sec col">
           <h3>Ideas</h3>
           <div className="row wrap" style={{ gap: 6 }}>
-            {IDEAS.map(i => (
+            {(technic ? TECHNIC_IDEAS : IDEAS).map(i => (
               <button key={i} className="chip" onClick={() => setText(i)}>
                 {i}
               </button>

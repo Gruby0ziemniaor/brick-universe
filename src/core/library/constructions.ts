@@ -7,6 +7,11 @@ import type { Brick, ControlBinding, Group } from '../model/model.ts';
 import { boom, boomBase, carChassis, Kit, skidChassis, slewPlatform, stick, turn, WHEELS, X, Z } from '../ai/kit.ts';
 
 import { generate } from '../ai/generators.ts';
+import { finishTechnic } from '../ai/machinery.ts';
+import { Tech } from '../ai/studless.ts';
+import { notTechnic } from '../parts/technic.ts';
+import type { PartsLibrary } from '../parts/library.ts';
+import { MODULES, type ModuleKind } from './modules.ts';
 import { planOffline } from '../ai/plan.ts';
 import { solidAxle, trailChassis, wishboneAxle } from '../ai/technic.ts';
 
@@ -23,18 +28,19 @@ export interface Construction extends Parts {
   made: number;
   thumb?: string;
 }
-export type Kind = 'chassis' | 'suspension' | 'turning' | 'gears';
+export type Kind = ModuleKind;
 export interface Template {
   id: string;
   kind: Kind;
   name: string;
   /** what it does and how */ about: string;
+  /** made of LEGO Technic parts alone, without studs */ technic?: true;
   make: (k: Kit) => void;
 }
 const battery = (k: Kit, group: string, x: number, y: number, z: number) =>
   k.group(group, () => void k.put('84599', 72, x, y - 96, z, turn(X, Z)));
 
-export const TEMPLATES: Template[] = [
+const STUDDED: Template[] = [
   {
     id: 'trail-4x4',
     kind: 'chassis',
@@ -156,19 +162,37 @@ export const TEMPLATES: Template[] = [
     },
   },
 ];
+export const TEMPLATES: Template[] = [
+  ...MODULES.map(m => ({ ...m, technic: true as const, make: (k: Kit) => m.make(k as Tech) })),
+  ...STUDDED,
+];
 export const KINDS: [Kind, string][] = [
   ['chassis', 'Chassis'],
   ['suspension', 'Suspension'],
-  ['turning', 'Turning and lifting'],
+  ['steering', 'Steering'],
+  ['differential', 'Differentials'],
   ['gears', 'Gears'],
+  ['motor', 'Motor mounts'],
+  ['engine', 'Engines'],
+  ['air', 'Pneumatics'],
+  ['turning', 'Turning and lifting'],
+  ['arm', 'Mechanical arms'],
 ];
-export function makeTemplate(id: string): Parts | undefined {
+/** The parts of a built-in construction. The ones without studs look for their pins in the parts themselves, so the library is needed. */
+export async function makeTemplate(id: string, lib: PartsLibrary): Promise<Parts | undefined> {
   const t = TEMPLATES.find(t => t.id === id);
   if (!t) return undefined;
-  const k = new Kit();
+  const k = t.technic ? new Tech() : new Kit();
   t.make(k);
+  if (k instanceof Tech) await finishTechnic(k, lib);
   return { bricks: k.items, groups: k.groups, controls: k.controls };
 }
+/** nothing but LEGO Technic in it */
+export const allTechnic = (p: Parts, lib: PartsLibrary) =>
+  !notTechnic(
+    p.bricks.map(b => b.part),
+    lib,
+  ).size;
 
 const FORMAT = 'brick-constructions';
 const LIMIT = 20_000;

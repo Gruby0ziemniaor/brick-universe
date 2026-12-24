@@ -2,10 +2,13 @@
 import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   Boxes,
+  CircleCheck,
+  CircleX,
   Download,
   ExternalLink,
   FolderPlus,
   Globe,
+  Info,
   Pencil,
   Plus,
   Save,
@@ -17,6 +20,10 @@ import {
 } from 'lucide-react';
 import { compare, mid, scaled, searchVehicles, span, vehicle, type Vehicle } from '../../core/ai/vehicles.ts';
 import { planOffline } from '../../core/ai/plan.ts';
+import { findNotes } from '../../core/brain/brain.ts';
+import { compatibility, type Compat } from '../../core/library/compat.ts';
+import type { Parts } from '../../core/library/constructions.ts';
+import { placed } from '../../core/model/model.ts';
 import { coverage, type Lot, type SetInfo } from '../../core/sets/sets.ts';
 import { count } from '../../core/text.ts';
 import { colorInfo } from '../../render/colors.ts';
@@ -36,12 +43,14 @@ import {
   templatePicture,
   type Entry,
 } from '../library.ts';
+import { allNotes } from '../notes.ts';
 import { compareSet, fetchLots, layOutSet, lookOnline, sets } from '../sets.ts';
 import { useStore } from '../store.ts';
 import { locale, tr } from '../i18n/i18n.ts';
 import { Btn, Modal, Seg } from './kit.tsx';
+import { Knowledge } from './Knowledge.tsx';
 
-export type FindTab = 'sets' | 'vehicles' | 'constructions';
+export type FindTab = 'sets' | 'vehicles' | 'constructions' | 'knowledge';
 export interface FindStart {
   tab?: FindTab;
   q?: string;
@@ -65,6 +74,7 @@ export function Find({ start }: { start?: FindStart }) {
             ['sets', 'Official sets'],
             ['vehicles', 'Real vehicles'],
             ['constructions', 'Constructions'],
+            ['knowledge', 'Knowledge'],
           ]}
           onChange={setTab}
         />
@@ -79,7 +89,9 @@ export function Find({ start }: { start?: FindStart }) {
                 ? 'Set number, name, subject or year'
                 : tab === 'vehicles'
                   ? 'Make, model or year'
-                  : 'Suspension, chassis, gears or your own'
+                  : tab === 'knowledge'
+                    ? 'Differential, worm gear, wheel, balance'
+                    : 'Suspension, chassis, gears or your own'
             }
             value={q}
             onChange={e => setQ(e.target.value)}
@@ -98,6 +110,8 @@ export function Find({ start }: { start?: FindStart }) {
             setQ(short(s.num));
           }}
         />
+      ) : tab === 'knowledge' ? (
+        <Knowledge q={late} pick={start?.tab === 'knowledge' ? start.pick : undefined} />
       ) : (
         <Constructions q={late} pick={start?.pick} project={!!project} go={setTab} />
       )}
@@ -121,6 +135,7 @@ function Elsewhere({ q, here, go }: { q: string; here: FindTab; go: (t: FindTab)
     ['sets', 'Official sets', ready ? sets.search(q).length : 0],
     ['vehicles', 'Real vehicles', searchVehicles(q).length],
     ['constructions', 'Constructions', findConstructions(q).length],
+    ['knowledge', 'Knowledge', findNotes(q, allNotes(), tr).length],
   ];
   const l = all.filter(([t, , k]) => t !== here && k);
   if (!q.trim() || !l.length) return null;
@@ -592,11 +607,21 @@ function ConstructionBox({
 }) {
   const [pic, setPic] = useState(e.own?.thumb),
     [mass, setMass] = useState(0);
-  const p = useMemo(() => e.parts(), [e]);
+  const [p, setP] = useState<Parts | null>(null),
+    [fit, setFit] = useState<Compat[]>([]);
   useEffect(() => {
     let on = true;
     if (!e.own) void templatePicture(e.id).then(u => on && setPic(u));
-    void lib.ensure(p.bricks.map(b => b.part)).then(() => on && setMass(p.bricks.reduce((s, b) => s + (lib.get(b.part)?.mass ?? 0), 0)));
+    void (async () => {
+      const p = await e.parts();
+      await lib.ensure(p.bricks.map(b => b.part));
+      if (!on) return;
+      setP(p);
+      setMass(p.bricks.reduce((s, b) => s + (lib.get(b.part)?.mass ?? 0), 0));
+      if (!project) return;
+      const into = { placed: placed([...model.bricks.values()], lib), controls: model.controls, technic: model.technic };
+      setFit(compatibility(p, into, lib));
+    })().catch(fail);
     return () => {
       on = false;
     };
@@ -609,16 +634,27 @@ function ConstructionBox({
       {e.about && <p className="soft">{e.about}</p>}
       <div className="kv small">
         <span>Parts</span>
-        <span>{n(p.bricks.length)}</span>
+        <span>{p && n(p.bricks.length)}</span>
         <span>Weight</span>
         <span>{mass ? `${n(Math.round(mass))} g` : ''}</span>
-        {p.controls.length > 0 && (
+        {p && p.controls.length > 0 && (
           <>
             <span>Controls</span>
             <span>{[...new Set(p.controls.map(c => c.name))].join(', ')}</span>
           </>
         )}
       </div>
+      {project && fit.length > 0 && (
+        <div className="col compat" data-testid="compat">
+          <b>Will it work in this model?</b>
+          {fit.map(f => (
+            <div key={f.id} className={'row small ' + f.verdict} data-check={f.id} style={{ alignItems: 'flex-start' }}>
+              {f.verdict === 'ok' ? <CircleCheck size={15} /> : f.verdict === 'note' ? <Info size={15} /> : <CircleX size={15} />}
+              <span>{f.text}</span>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="row wrap" style={{ gap: 8 }}>
         {project && (
           <Btn
@@ -627,7 +663,7 @@ function ConstructionBox({
             disabled={!!busy}
             onClick={run('insert', async () => {
               closeDialog();
-              await insert(e.parts());
+              await insert(await e.parts());
             })}
           >
             Add to this model
@@ -638,7 +674,7 @@ function ConstructionBox({
           icon={<FolderPlus size={15} />}
           disabled={!!busy}
           onClick={run('open', async () => {
-            await openAsProject(own ? e.name : tr(e.name), e.parts());
+            await openAsProject(own ? e.name : tr(e.name), await e.parts());
             closeDialog();
           })}
         >

@@ -1,6 +1,7 @@
 /** Project documents and the store that keeps them safe: validated loading, atomic saving, history. */
 import type { ModelData } from '../model/model.ts';
 import type { LabReport } from '../lab/lab.ts';
+import type { Contrast, Step } from '../rebuild/rebuild.ts';
 import type { Need } from '../manager/needs.ts';
 export const FORMAT = 'brick-universe-project';
 export interface ProjectMeta {
@@ -21,6 +22,7 @@ export interface AiJob {
   state: 'running' | 'paused' | 'done' | 'failed';
   log: string[];
   updated: number;
+  /** what the parts looked like when the construction was finished, to tell changes made by hand */ made?: string;
 }
 export interface Project {
   format: typeof FORMAT;
@@ -40,8 +42,16 @@ export interface Project {
     actions?: { label: string; tool: string; input: Record<string, unknown> }[];
   }[];
   /** what the model has to meet, as its owner said it */ needs?: Need[];
+  /** the project this one is a changed version of */ origin?: Origin;
   custom?: unknown[];
   /** latest test lab reports, newest first */ lab?: LabEntry[];
+}
+/** where a changed version comes from, what was done to it, and both versions in numbers */
+export interface Origin extends Contrast {
+  id: string;
+  name: string;
+  wish: string;
+  steps: Step[];
 }
 export interface LabEntry {
   time: number;
@@ -123,7 +133,13 @@ export function parseProject(text: string): Project {
     created: +j.created || t,
     modified: +j.modified || t,
     notes: String(j.notes ?? ''),
-    model: { bricks, groups, controls, nextId: Math.max(+j.model.nextId || 1, ...bricks.slice(-1).map((b: any) => b.id + 1)) },
+    model: {
+      bricks,
+      groups,
+      controls,
+      nextId: Math.max(+j.model.nextId || 1, ...bricks.slice(-1).map((b: any) => b.id + 1)),
+      ...(j.model.technic === true ? { technic: true } : {}),
+    },
   };
 }
 

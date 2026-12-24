@@ -50,6 +50,16 @@ export interface CatalogRow {
   hidden: boolean;
   search: string;
   custom?: boolean;
+  uses?: Uses;
+}
+/** Where official sets have this part, from Rebrickable's inventories. */
+export interface Uses {
+  first: number;
+  last: number;
+  sets: number;
+  /** of these, sets of the Technic theme, and pieces in them */ technic: number;
+  pieces: number;
+  /** known only for another mould of the part */ mould: boolean;
 }
 export type Loader = (file: string) => Promise<Uint8Array>;
 
@@ -138,6 +148,7 @@ export class PartsLibrary {
   byId = new Map<string, CatalogRow>();
   alias: Record<string, string> = {};
   source = '';
+  /** date of the inventories behind `uses` */ usesDate = '';
   private defs = new Map<string, PartDef>();
   private shards = new Map<number, Promise<void>>();
   private bins = new Map<string, Uint8Array>();
@@ -148,7 +159,7 @@ export class PartsLibrary {
   }
 
   async init(onProgress?: (f: number) => void) {
-    const [cat, joints] = await Promise.all([this.load('catalog.bin'), this.load('joints.json')]);
+    const [cat, joints, facts] = await Promise.all([this.load('catalog.bin'), this.load('joints.json'), this.load('facts.bin')]);
     const c = JSON.parse(new TextDecoder().decode(maybeGunzip(cat)));
     this.joints = JSON.parse(new TextDecoder().decode(joints));
     this.alias = c.alias;
@@ -165,6 +176,14 @@ export class PartsLibrary {
         hidden: /^[~_=|]/.test(name),
         search: '',
       });
+    const [line, ...uses] = new TextDecoder().decode(maybeGunzip(facts)).split('\n');
+    this.usesDate = line.split('\t')[1] ?? '';
+    for (const l of uses) {
+      const [id, ...n] = l.split('\t');
+      const [first, last, sets, technic, pieces, mould] = n.map(Number);
+      const r = this.byId.get(id);
+      if (r) r.uses = { first, last, sets, technic, pieces, mould: !!mould };
+    }
     onProgress?.(0.4);
     for (let i = 0; i < c.coreShards; i++) {
       await this.loadShard(i);

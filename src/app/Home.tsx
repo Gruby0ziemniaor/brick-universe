@@ -27,6 +27,7 @@ import { sets } from './sets.ts';
 import { namedVehicle } from '../core/ai/vehicles.ts';
 import type { ProjectMeta } from '../core/project/project.ts';
 import { Btn, MenuButton } from './ui/kit.tsx';
+import { TECHNIC_IDEAS, TechnicNext } from './ui/Technic.tsx';
 import { count } from '../core/text.ts';
 import { locale } from './i18n/i18n.ts';
 
@@ -196,7 +197,8 @@ function Card({ m }: { m: ProjectMeta }) {
   );
 }
 export function Home() {
-  const projects = useStore(app, s => s.projects);
+  const projects = useStore(app, s => s.projects),
+    technic = useStore(app, s => s.settings.technic);
   const [q, setQ] = useState(''),
     [text, setText] = useState(''),
     [folder, setFolder] = useState<string | null>(null),
@@ -234,9 +236,10 @@ export function Home() {
               Build it
             </Btn>
           </form>
+          <TechnicNext />
           <Known text={text} />
           <div className="row wrap" style={{ gap: 6 }}>
-            {IDEAS.slice(0, 8).map(i => (
+            {(technic ? TECHNIC_IDEAS : IDEAS).slice(0, 8).map(i => (
               <button key={i} className="chip" onClick={() => void startNew(i)}>
                 {i}
               </button>

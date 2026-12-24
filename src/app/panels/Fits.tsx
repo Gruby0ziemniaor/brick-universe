@@ -2,7 +2,7 @@
 import { useEffect, useReducer, useState } from 'react';
 import type { Editor } from '../editor/editor.ts';
 import { COMMON, suggest, taken, type Fit, type PointKind } from '../../core/connect/suggest.ts';
-import { lib, model, thumbs } from '../studio.ts';
+import { lib, model, technicPart, thumbs } from '../studio.ts';
 import { useStore } from '../store.ts';
 import { tr } from '../i18n/i18n.ts';
 
@@ -61,6 +61,7 @@ export function Fits({ editor, id }: { editor: Editor; id: number }) {
         if (dead || !p) return;
         const l = await suggest(editor.index, lib, id, taken(editor.index.connections(p)), {
           limit: 18,
+          from: model.technic ? COMMON.filter(c => technicPart(c[0])) : COMMON,
           turn: async () => {
             await later();
             return !dead;

@@ -1935,6 +1935,34 @@
    ]
   },
   {
+   "id": "SUS-08",
+   "area": "mechanics",
+   "priority": "high",
+   "kind": "normal",
+   "title": "The common shock absorbers have the strength builders measured",
+   "steps": [
+    "Press the grey 6.5L shock absorber (76138) and the yellow one (76537) together"
+   ],
+   "expected": "The grey one gives way completely under 430 to 650 g, the yellow one under 1,050 to 1,350 g, as measured by builders and published at Eurobricks (topics 41909 and 103445).",
+   "auto": [
+    "[SUS-08]"
+   ]
+  },
+  {
+   "id": "SUS-09",
+   "area": "mechanics",
+   "priority": "normal",
+   "kind": "boundary",
+   "title": "A model whose wheels are not all at the same height leans onto them",
+   "steps": [
+    "Check a cart whose front wheels end 5 mm above the rear ones, with its weight between them"
+   ],
+   "expected": "The check says that it stands, and how far it leans. It does not claim that it falls over.",
+   "auto": [
+    "[SUS-09]"
+   ]
+  },
+  {
    "id": "VEH-01",
    "area": "vehicles",
    "priority": "critical",

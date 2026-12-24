@@ -39,6 +39,7 @@ import { CheckPanel } from './panels/CheckPanel.tsx';
 import { ManagerPanel } from './panels/ManagerPanel.tsx';
 import { ExplodeButton, ExplodeLabels, ExplodePanel } from './panels/ExplodePanel.tsx';
 import { Btn, IB, MenuButton, tip } from './ui/kit.tsx';
+import { MODE } from './ui/Technic.tsx';
 import { keepSelection } from './library.ts';
 import { norm, sub } from '../core/math.ts';
 
@@ -112,7 +113,7 @@ function Tabs({ editor }: { editor: Editor | null }) {
         (tab === 'inspect' ? (
           <Inspector editor={editor} />
         ) : tab === 'ai' ? (
-          <AiPanel />
+          <AiPanel editor={editor} />
         ) : tab === 'controls' ? (
           <ControlsPanel editor={editor} />
         ) : tab === 'check' ? (
@@ -376,7 +377,8 @@ export function BuildOverlay({ editor }: { editor: Editor }) {
 function Status({ editor }: { editor: Editor }) {
   const count = useStore(editor.st, s => s.count),
     hidden = useStore(editor.st, s => s.hidden),
-    tool = useStore(editor.st, s => s.tool);
+    tool = useStore(editor.st, s => s.tool),
+    technic = useStore(app, s => s.technic);
   const r = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const t = setInterval(() => {
@@ -403,6 +405,11 @@ function Status({ editor }: { editor: Editor }) {
       <span>
         <b>{count.toLocaleString('en')}</b> {count === 1 ? 'part' : 'parts'}
       </span>
+      {technic && (
+        <span className="badge" data-testid="technic-badge">
+          {MODE}
+        </span>
+      )}
       {hidden > 0 && (
         <button onClick={() => editor.unhide()}>
           <b>{hidden}</b> hidden, show all

@@ -4,6 +4,7 @@
  * so a new device, including real hardware later, only has to produce channel values.
  */
 import type { ControlBinding } from '../model/model.ts';
+import type { PartRole } from '../parts/roles.ts';
 export interface Channel {
   id: string;
   name: string;
@@ -146,15 +147,32 @@ export function combine(...l: Record<string, number>[]): Record<string, number> 
   return o;
 }
 /** sensible first bindings for motors nobody has set up yet */
-export function suggestControls(motors: { id: number; servo: boolean; name: string }[], have: ControlBinding[]): ControlBinding[] {
+/** what a part is that a player can operate: a motor, the driving ring of a gearbox or a pneumatic cylinder */
+export type Operated = 'motor' | 'lever' | 'cylinder';
+export const operated = (role: PartRole | undefined): Operated | undefined =>
+  role?.motor ? 'motor' : role?.ring ? 'lever' : role?.ram?.air ? 'cylinder' : undefined;
+export const OPERATED: Record<Operated, string> = { motor: 'Motor', lever: 'Gear lever', cylinder: 'Cylinder' };
+
+export function suggestControls(
+  motors: { id: number; servo: boolean; name: string; kind?: Operated }[],
+  have: ControlBinding[],
+): ControlBinding[] {
   const free = ['drive', 'slew', 'boom', 'stick', 'spin', 'aux1', 'aux2', 'aux3'];
   const taken = new Set(have.flatMap(c => channelsOf(c.pos)));
   const out = [...have];
   for (const m of motors) {
     if (have.some(c => c.brick === m.id)) continue;
-    const ch = m.servo && !taken.has('turn') ? 'turn' : (free.find(f => !taken.has(f)) ?? 'drive');
+    // levers and cylinders leave the driving keys to the motors
+    const l = (m.kind ?? 'motor') === 'motor' ? free : ['aux1', 'aux2', 'aux3', 'boom', 'stick', 'spin'];
+    const ch = m.servo && !taken.has('turn') ? 'turn' : (l.find(f => !taken.has(f)) ?? 'drive');
     taken.add(ch);
-    out.push({ brick: m.id, name: m.servo ? 'Steering' : `Motor ${out.length + 1}`, pos: ch, mode: m.servo ? 'servo' : 'speed', speed: 1 });
+    out.push({
+      brick: m.id,
+      name: m.servo ? 'Steering' : `${OPERATED[m.kind ?? 'motor']} ${out.length + 1}`,
+      pos: ch,
+      mode: m.servo ? 'servo' : 'speed',
+      speed: 1,
+    });
   }
   return out;
 }

@@ -10,6 +10,7 @@ import { clarify, construct, job, STAGES, stop } from './ai.ts';
 import { claudeAvailable, claudeRequest, problem, textOf, type Turn } from './claude.ts';
 import { requests } from './requests.ts';
 import { loadPrices, prices } from './prices.ts';
+import { VERDICT, verdict } from '../core/analysis/engineer.ts';
 import { findings } from '../core/analysis/findings.ts';
 import { answer, gearPair, mechanics } from '../core/manager/mechanics.ts';
 import { TOPICS } from '../core/manager/topics.ts';
@@ -17,7 +18,7 @@ import { understand, type Call } from '../core/manager/intent.ts';
 import { TESTS, testDef, type LabReport } from '../core/lab/lab.ts';
 import { costs, partsList } from '../core/pricing/bom.ts';
 import { money } from '../core/pricing/estimate.ts';
-import { channelsOf, channel, keymap, keyName, SOURCES } from '../core/control/control.ts';
+import { channelsOf, channel, keymap, keyName, OPERATED, operated, SOURCES } from '../core/control/control.ts';
 import { planOffline } from '../core/ai/plan.ts';
 import { placed } from '../core/model/model.ts';
 import { colorInfo } from '../render/colors.ts';
@@ -33,6 +34,9 @@ import { fold } from '../core/text.ts';
 import type { NeedState } from '../core/manager/needs.ts';
 import { COMMON, suggest, taken } from '../core/connect/suggest.ts';
 import { findConstructions, insert, openShelf } from './library.ts';
+import { openOriginal, remake, remaking, UNREAD } from './remake.ts';
+import { engineering, runEngineering } from './engineering.ts';
+import { lookUp, openNotes } from './notes.ts';
 import { layOutSet, sets } from './sets.ts';
 
 export interface Action {
@@ -123,6 +127,28 @@ const matching = (q: string) => {
   // parts have English names, so Polish words are looked up as well
   return r.length ? r : find(toEnglish(words).join(' ').split(' '));
 };
+/** a changed copy of the open model, with the comparison in words */
+async function changed(wish: string): Promise<Out> {
+  if (!model.bricks.size) return EMPTY;
+  const o = await remake(wish);
+  if (!o) return { text: remaking.state.error || UNREAD };
+  const show = (name: string, l: [number | null, number | null], unit: string, d = 1) =>
+    l[0] === null || l[1] === null || l[0].toFixed(d) === l[1].toFixed(d)
+      ? []
+      : [`- ${name}: ${l[0].toFixed(d)} → ${l[1].toFixed(d)} ${unit}`];
+  return {
+    text: [
+      'The changed version is a project of its own. The original stays as it was.',
+      ...o.steps.map(s => `- ${s.done ? '' : '(!) '}${s.title}${s.text ? '. ' + s.text : ''}`),
+      ...show('Wheelbase', o.wheelbase, 'cm'),
+      ...show('Ground clearance', o.clearance, 'cm'),
+      ...show('Weight', [o.before.mass, o.after.mass], 'g', 0),
+      ...show('Top speed', [o.before.speed, o.after.speed], 'cm/s', 0),
+    ].join('\n'),
+    actions: [act('Compare both', 'open_comparison'), act('Open the original', 'open_original')],
+    data: { steps: o.steps, before: o.before, after: o.after, checks: o.checks },
+  };
+}
 export const summarise = (r: LabReport) =>
   `${testDef(r.test).name}: ${r.headline.replace(/([^.!?])$/, '$1.')} ${r.off ? `${n(r.off, 'part')} of ${r.parts.toLocaleString('en')} came off.` : 'No part came off.'}${r.weak[0] ? ` Weakest point: ${nameOf(model.bricks.get(r.weak[0].a)?.part ?? '')} and ${nameOf(model.bricks.get(r.weak[0].b)?.part ?? '')}.` : ''}`;
 
@@ -214,6 +240,41 @@ export const TOOLS: Tool[] = [
         actions: a.slice(0, 3),
         data: { findings: f.map(({ level, title, text, fix }) => ({ level, title, text, fix })) },
       };
+    },
+  },
+  {
+    name: 'engineering_report',
+    label: 'Made the engineering report',
+    description:
+      'The detailed engineering report: parts exist, only LEGO Technic, joints possible, bracing, axle lengths, bearings, gears, springs pressed down in the simulation, steering angles, room for the wheels, weight distribution, motors and gearing. Slower than check_model.',
+    properties: {},
+    run: async () => {
+      if (!model.bricks.size) return EMPTY;
+      const e = await runEngineering();
+      if (!e) return { text: 'The report could not be made: ' + (engineering.state.error || 'it was stopped.') };
+      const p = e.checks.filter(c => c.level === 'bad' || c.level === 'warn');
+      const why = p.find(c => c.note);
+      return {
+        text: [
+          `${VERDICT[verdict(e)]}. ${e.checks.filter(c => c.level === 'ok').length} of ${e.checks.length} checks are fine.`,
+          ...(p.length ? p : e.checks.filter(c => c.level === 'ok')).map(c => `- ${c.title}. ${c.text}`),
+        ].join('\n'),
+        actions: [
+          act('Open the report', 'open_report'),
+          ...(why ? [act('Why does it matter?', 'open_find', { tab: 'knowledge', pick: why.note })] : []),
+        ],
+        data: { checks: e.checks.map(({ id, level, title, text }) => ({ id, level, title, text })), figures: e.figures },
+      };
+    },
+  },
+  {
+    name: 'open_report',
+    label: 'Opened the report',
+    description: 'Opens the check panel with the engineering report.',
+    properties: {},
+    run: async () => {
+      app.set({ screen: 'build', tab: 'check' });
+      return { text: 'The report is under Check, on the right.' };
     },
   },
   {
@@ -617,18 +678,22 @@ export const TOOLS: Tool[] = [
       const e = findConstructions('').find(x => x.id === i.id);
       if (!e) return { text: `There is no construction ${i.id}.` };
       await toBuild();
-      await insert(e.parts());
+      await insert(await e.parts());
       return { text: `${e.name} is in your hand. Click in the 3D view to place it, Esc to put it away.` };
     },
   },
   {
     name: 'open_find',
     label: 'Opened the Find window',
-    description: 'Opens the window with official sets, real vehicles and constructions.',
-    properties: { tab: { type: 'string', enum: ['sets', 'vehicles', 'constructions'] }, query: { type: 'string' } },
+    description: 'Opens the window with official sets, real vehicles, constructions and the knowledge base.',
+    properties: {
+      tab: { type: 'string', enum: ['sets', 'vehicles', 'constructions', 'knowledge'] },
+      query: { type: 'string' },
+      pick: { type: 'string' },
+    },
     required: ['tab'],
     run: async i => {
-      app.set({ dialog: { kind: 'find', data: { tab: i.tab, q: i.query ?? '' } } });
+      app.set({ dialog: { kind: 'find', data: { tab: i.tab, q: i.query ?? '', pick: i.pick } } });
       return { text: 'The Find window is open.' };
     },
   },
@@ -693,6 +758,29 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: 'look_up',
+    label: 'Looked in the knowledge base',
+    description:
+      'Searches the engineering knowledge base for LEGO Technic (chassis, strength, suspension, steering, gears, gearboxes, differentials, axles, motors, actuators, linkages, tracks, balance; principles, proven patterns, common mistakes, and the notes of the user). Use it for every question about how to design or improve a mechanism.',
+    properties: { question: { type: 'string' }, topic: { type: 'string' } },
+    required: ['question'],
+    run: async i => {
+      await openNotes();
+      const l = lookUp(String(i.question)).slice(0, 3);
+      const t = TOPICS.find(x => x.id === i.topic);
+      if (!l.length) return { text: t?.text ?? 'I have no notes on that.' };
+      const show = t ? l.slice(0, 2) : l;
+      return {
+        text: [...(t ? [t.text] : []), ...show.flatMap(x => [`${x.title}:`, x.text])].join('\n'),
+        actions: [
+          act('Open it in the knowledge base', 'open_find', { tab: 'knowledge', pick: l[0].id }),
+          ...(l[0].modules ? [act('Take a ready construction', 'insert_construction', { id: l[0].modules[0] })] : []),
+        ],
+        data: l.map(({ title, text, kind, modules }) => ({ title, text, kind, modules })),
+      };
+    },
+  },
+  {
     name: 'build_model',
     label: 'Started the AI builder',
     description:
@@ -701,7 +789,8 @@ export const TOOLS: Tool[] = [
     required: ['description'],
     run: async i => {
       const d = String(i.description);
-      const p = planOffline(d);
+      const p = planOffline(d, 1, model.technic);
+      if (p.refused) return { text: p.refused };
       if (p.kind === 'sculpture' && !app.state.settings.useClaude)
         return {
           text: p.limits[0],
@@ -733,14 +822,43 @@ export const TOOLS: Tool[] = [
     properties: { change: { type: 'string' } },
     required: ['change'],
     run: async i => {
-      if (!app.state.project?.job?.plan)
-        return {
-          text: 'This model was not made by the AI builder, so it has no plan to change. I can recolour it, repair it, or build something new.',
-        };
+      if (!app.state.project?.job?.plan) return changed(String(i.change));
       await toBuild();
       app.set({ tab: 'ai' });
       void construct(String(i.change), true);
       return { text: 'Building the changed version. Undo brings the old one back.', actions: [act('Stop', 'jobs', { cancel: true })] };
+    },
+  },
+  {
+    name: 'changed_version',
+    label: 'Made a changed version',
+    description:
+      'Changes any model, also an imported one, on a copy that becomes its own project; the original stays. Wheelbase (in modules), wheels, ground clearance, springs, motor, gears, stronger frame; for models designed here also drive, suspension, body. Compares both versions.',
+    properties: { change: { type: 'string' } },
+    required: ['change'],
+    run: i => changed(String(i.change)),
+  },
+  {
+    name: 'open_comparison',
+    label: 'Opened the comparison',
+    description: 'Shows the changed version beside its original, in the AI panel.',
+    properties: {},
+    run: async () => {
+      app.set({ screen: 'build', tab: 'ai' });
+      return {
+        text: app.state.project?.origin ? 'The comparison is in the AI panel.' : 'This project is not a changed version of another one.',
+      };
+    },
+  },
+  {
+    name: 'open_original',
+    label: 'Opened the original',
+    description: 'Opens the project a changed version was made from.',
+    properties: {},
+    run: async () => {
+      if (!app.state.project?.origin) return { text: 'This project is not a changed version of another one.' };
+      await openOriginal();
+      return { text: 'The original is open.' };
     },
   },
   {
@@ -909,7 +1027,7 @@ export const TOOLS: Tool[] = [
     description: 'Lists the motors with what moves them, and the keys. To assign, give motor (number from the list) and source.',
     properties: { motor: { type: 'integer' }, source: { type: 'string', enum: SOURCES.map(s => s[0]).filter(Boolean) } },
     run: async i => {
-      const motors = bricks().filter(b => lib.get(b.part)?.role.motor);
+      const motors = bricks().filter(b => operated(lib.get(b.part)?.role));
       if (!motors.length)
         return {
           text: 'There is no motor in the model yet. Add one from the library, with a battery box or hub.',
@@ -919,13 +1037,13 @@ export const TOOLS: Tool[] = [
         const b = motors[i.motor - 1];
         if (!b) return { text: `There is no motor ${i.motor}.` };
         if (!SOURCES.some(s => s[0] === i.source)) return { text: 'That control does not exist.' };
-        const role = lib.get(b.part)!.role.motor!;
+        const role = lib.get(b.part)!.role;
         const old = model.controls.find(c => c.brick === b.id);
         model.setControls([
           ...model.controls.filter(c => c.brick !== b.id),
           {
-            name: `Motor ${i.motor}`,
-            mode: role.servo ? ('servo' as const) : ('speed' as const),
+            name: `${OPERATED[operated(role)!]} ${i.motor}`,
+            mode: role.motor?.servo ? ('servo' as const) : ('speed' as const),
             speed: 1,
             ...old,
             brick: b.id,
@@ -1126,7 +1244,13 @@ export function halt() {
   push({ role: 'manager', text: 'Stopped.' });
 }
 async function viaRules(t: string): Promise<Omit<Message, 'role'>> {
-  const calls = understand(t, { parts: model.bricks.size, plan: !!app.state.project?.job?.plan });
+  let calls = understand(t, { parts: model.bricks.size, plan: !!app.state.project?.job?.plan });
+  // questions about building go to the knowledge base, which knows more than the short explanations
+  const general = !calls.length || (calls.length === 1 && calls[0].tool === 'explain' && !calls[0].input.teeth);
+  if (general) {
+    await openNotes().catch(() => {});
+    if (lookUp(t).length) calls = [{ tool: 'look_up', input: { question: t, ...calls[0]?.input } }];
+  }
   if (!calls.length)
     return {
       text: 'I did not understand that. Ask about the state of the project, a problem, a test, the cost, a part or a mechanism.',

@@ -3,6 +3,7 @@ import { STAGES, type BuildChecks } from '../core/ai/build.ts';
 import { modifyPlan, planOffline, type BuildPlan } from '../core/ai/plan.ts';
 import { questionsFor, withAnswers, type Question } from '../core/ai/questions.ts';
 import { addNeeds, readNeeds } from '../core/manager/needs.ts';
+import { fingerprint } from '../core/analysis/improve.ts';
 import type { Item } from '../core/ai/kit.ts';
 import { app, create, lib, model, refs, save, say, settle, store } from './studio.ts';
 import { builder, Stopped } from './core.ts';
@@ -49,7 +50,14 @@ export const job = new Store<JobState>(IDLE);
 export { STAGES };
 let run = 0;
 const mine = (n: number) => n === run;
-const persist = (p: { prompt: string; plan: BuildPlan; stage: number; state: 'running' | 'paused' | 'done' | 'failed'; log: string[] }) => {
+const persist = (p: {
+  prompt: string;
+  plan: BuildPlan;
+  stage: number;
+  state: 'running' | 'paused' | 'done' | 'failed';
+  log: string[];
+  made?: string;
+}) => {
   const q = app.state.project;
   if (q) q.job = { ...p, seed: p.plan.seed, updated: Date.now() };
 };
@@ -58,7 +66,7 @@ const persist = (p: { prompt: string; plan: BuildPlan; stage: number; state: 'ru
 export function clarify(prompt: string): Question[] {
   const project = app.state.project;
   const text = prompt.trim();
-  const questions = project && text && app.state.settings.ask ? questionsFor(text) : [];
+  const questions = project && text && app.state.settings.ask ? questionsFor(text, model.technic) : [];
   if (questions.length) {
     stop(false);
     run++;
@@ -67,9 +75,9 @@ export function clarify(prompt: string): Question[] {
   return questions;
 }
 /** a new project from a description */
-export async function startNew(text: string) {
+export async function startNew(text: string, technic = app.state.settings.technic) {
   if (!text.trim()) return;
-  await create('New project');
+  await create('New project', '', technic ? { technic } : undefined);
   app.set({ tab: 'ai' });
   if (!clarify(text).length) void construct(text);
 }
@@ -90,7 +98,9 @@ export async function construct(prompt: string, change = false, full = prompt) {
     const old = change ? (project.job?.plan as BuildPlan | undefined) : undefined;
     let plan: BuildPlan,
       changes: string[] = [];
-    const viaClaude = app.state.settings.useClaude ? await claudePlan(wish, old, t => mine(n) && job.set({ note: t })) : null;
+    const viaClaude = app.state.settings.useClaude
+      ? await claudePlan(wish, old, model.technic, t => mine(n) && job.set({ note: t }))
+      : null;
     if (!mine(n)) return;
     if (viaClaude) plan = viaClaude;
     else if (old) {
@@ -109,7 +119,9 @@ export async function construct(prompt: string, change = false, full = prompt) {
         });
         return;
       }
-    } else plan = planOffline(wish, 1 + Math.floor(Math.random() * 9999));
+    } else plan = planOffline(wish, 1 + Math.floor(Math.random() * 9999), model.technic);
+    // nothing is laid when the subject cannot be made under the rules of this model
+    if (plan.refused) throw new Error(plan.refused);
     const needs = readNeeds(text);
     if (needs.length) project.needs = addNeeds(project.needs ?? [], needs);
     job.set({ changes });
@@ -178,8 +190,8 @@ async function perform(n: number, prompt: string, plan: BuildPlan) {
   const log = job.state.log;
   if (app.state.project?.id === pid) {
     refs.editor?.preview(null);
-    model.replaceAll(items, r.groups, r.controls, `Build ${plan.title.toLowerCase()}`);
-    persist({ prompt, plan, stage: 9, state: 'done', log });
+    model.replaceAll(items, r.groups, r.controls, `Build ${plan.title.toLowerCase()}`, !!plan.technic);
+    persist({ prompt, plan, stage: 9, state: 'done', log, made: fingerprint(items) });
     if (['New project', 'Untitled'].some(x => [x, tr(x)].some(y => app.state.project!.name.startsWith(y))))
       app.set({ project: Object.assign(app.state.project, { name: tr(plan.title) }) });
     app.set(s => ({ project: s.project }));
@@ -194,8 +206,9 @@ async function perform(n: number, prompt: string, plan: BuildPlan) {
         groups: r.groups,
         controls: r.controls.map(({ index, ...c }) => ({ ...c, brick: bricks[index].id })),
         nextId: id,
+        ...(plan.technic ? { technic: true } : {}),
       };
-      p.job = { prompt, plan, seed: plan.seed, stage: 9, state: 'done', log, updated: Date.now() };
+      p.job = { prompt, plan, seed: plan.seed, stage: 9, state: 'done', log, updated: Date.now(), made: fingerprint(items) };
     });
   job.set({ state: 'done', stage: 9, progress: 1, checks: r.checks, notes: r.notes, log });
   say(`${plan.title} is ready: ${count(r.checks.parts, 'part')}`);

@@ -10,9 +10,12 @@ import { findConnections, type Connection, type Placed } from '../core/connect/c
 import { manual, type Manual } from '../core/instructions/steps.ts';
 import { savings, twins, type Saving } from '../core/pricing/savings.ts';
 import type { Mat } from '../core/math.ts';
-import type { Group } from '../core/model/model.ts';
+import type { ControlBinding, Group } from '../core/model/model.ts';
 import { insight, type Insight } from '../core/analysis/insight.ts';
+import { engineer, type Engineering } from '../core/analysis/engineer.ts';
 import { improve, type Improvements } from '../core/analysis/improve.ts';
+import { contrast, rebuild, type Contrast, type Step } from '../core/rebuild/rebuild.ts';
+import type { Change } from '../core/rebuild/changes.ts';
 import { partsSource } from './partsource.ts';
 import { terrainData, type TerrainData } from '../core/world/terrain.ts';
 
@@ -33,6 +36,11 @@ export interface Ops {
   savings: { args: { bricks: (Lite & { color: number })[] }; out: Saving[] };
   insight: { args: { bricks: Tinted[]; groups: Group[] }; out: Insight };
   improve: { args: { bricks: Tinted[] }; out: Improvements };
+  remake: {
+    args: { bricks: Tinted[]; technic: boolean; servos: [number, number][]; changes: Change[]; plan: BuildPlan | null; words: string[] };
+    out: Contrast & { items: Tinted[]; steps: Step[]; built: { groups: Group[]; controls: ControlBinding[] } | null };
+  };
+  engineer: { args: { bricks: Lite[]; technic: boolean; servos: [number, number][] }; out: Engineering };
   twins: { args: { part: string }; out: { id: string; name: string; same: boolean }[] };
 }
 let lib: PartsLibrary;
@@ -108,6 +116,49 @@ const run: { [K in keyof Ops]: (a: Ops[K]['args'], send: (e: object) => void) =>
         })
       : undefined;
     return improve(lib, a.bricks, { settle, progress: (progress, note) => send({ progress, note }) });
+  },
+  remake: async (a, send) => {
+    const physics = await import('../core/sim/simulation.ts');
+    await physics.initPhysics();
+    const was = { technic: a.technic, servos: new Map(a.servos), physics };
+    let bricks = a.bricks,
+      now = was,
+      built = null as Ops['remake']['out']['built'];
+    const steps: Step[] = [];
+    if (a.plan) {
+      // a new design from the changed plan; it gets numbers of its own
+      const r = await build(lib, a.plan, { stage: (stage, note) => send({ progress: (0.6 * stage) / 10, note }) });
+      bricks = r.items.map((b, i) => ({ ...b, id: i + 1 }));
+      const controls = r.controls.map(({ index, ...c }) => ({ ...c, brick: index + 1 }));
+      built = { groups: r.groups, controls };
+      now = { ...was, technic: !!a.plan.technic, servos: new Map(controls.filter(c => c.mode === 'servo').map(c => [c.brick, c.speed])) };
+      for (const w of a.words) steps.push({ title: w, done: true, text: '' });
+      for (const n of r.notes) steps.push({ title: 'Note', done: false, text: n });
+    }
+    const from = a.plan ? 0.6 : 0;
+    const r = a.changes.length
+      ? await rebuild(lib, bricks, a.changes, { ...now, progress: (f, note) => send({ progress: from + (1 - from) * f * 0.9, note }) })
+      : { items: bricks, steps: [] };
+    send({ progress: 0.95, note: 'Comparing both versions' });
+    // a new design has nothing to do with the numbers of the old parts
+    const c = await contrast(lib, a.bricks, r.items, was, now);
+    return { ...c, ...(a.plan ? { changed: [] } : {}), items: r.items, steps: [...steps, ...r.steps], built };
+  },
+  engineer: async (a, send) => {
+    await lib.ensure(a.bricks.map(b => b.part));
+    // the physics engine is large, so it is only loaded for models that have something to try out
+    const lively = a.bricks.some(b => {
+      const r = lib.get(b.part)?.role;
+      return r?.spring || r?.wheel;
+    });
+    const physics = lively ? await import('../core/sim/simulation.ts') : undefined;
+    await physics?.initPhysics();
+    return engineer(a.bricks, lib, {
+      technic: a.technic,
+      servos: new Map(a.servos),
+      physics,
+      progress: (progress, note) => send({ progress, note }),
+    });
   },
   twins: async a => {
     await lib.ensure([a.part]);

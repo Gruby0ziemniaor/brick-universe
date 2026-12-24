@@ -4,7 +4,7 @@ import { ck, rng, Volume } from './brickify.ts';
 import type { Body, Design, FixedItem, KeepOut } from './compose.ts';
 import { basis, boom, boomBase, carChassis, Kit, skidChassis, slewPlatform, stick, turn, WHEELS, X, Y, Z, type Item } from './kit.ts';
 import type { BuildPlan } from './plan.ts';
-import { trailChassis } from './technic.ts';
+import { SHOCKS, trailChassis } from './technic.ts';
 import type { CarBody } from './vehicles.ts';
 
 const TRANS = { black: 40, clear: 47, red: 36, orange: 57, blue: 43, lightBlue: 41 };
@@ -335,7 +335,7 @@ function trailBase(d: Design, p: BuildPlan) {
   const g = trailChassis(d.kit, {
     color: accent === main ? 4 : accent,
     drive: p.features.includes('rwd') ? 'rear' : p.features.includes('fwd') ? 'front' : 'all',
-    shock: p.features.includes('soft') ? '41838' : undefined,
+    shock: p.features.includes('soft') ? SHOCKS.soft : undefined,
     solid: p.features.includes('solid'),
   });
   d.keepOut.push(...g.room);

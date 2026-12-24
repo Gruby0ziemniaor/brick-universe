@@ -47,7 +47,11 @@ export function findings(r: Report): Finding[] {
         ? {
             level: r.stability.tip < 8 ? 'warn' : 'ok',
             title: r.stability.tip < 8 ? 'Stands, but tips easily' : 'Stands on its own',
-            text: `It falls over when tilted by more than ${r.stability.tip.toFixed(0)}°.`,
+            text:
+              `It falls over when tilted by more than ${r.stability.tip.toFixed(0)}°.` +
+              (r.stability.lean > 0.7
+                ? ` It leans by ${r.stability.lean.toFixed(1)}°, because not everything it stands on ends at the same height.`
+                : ''),
             fix: r.stability.tip < 8 ? 'Widen the base or lower heavy parts.' : undefined,
           }
         : {

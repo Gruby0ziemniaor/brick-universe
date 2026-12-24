@@ -1,3 +1,5 @@
+import type { V3 } from '../math.ts';
+
 /** Mechanical role of a part, read from its official LDraw name (never guessed from geometry). */
 export type GearKind = 'spur' | 'bevel' | 'double' | 'crown' | 'worm' | 'turntable';
 export interface MotorSpec {
@@ -28,6 +30,25 @@ export interface PartRole {
   bush?: boolean;
   /** shock absorber: stiffness N/cm, damping N·s/cm, preload length LDU, and how far it can be pressed together, LDU */
   spring?: { k: number; c: number; preload: number; travel: number };
+  /** a part that gets longer and shorter by itself: linear actuator or pneumatic cylinder */
+  ram?: RamSpec;
+  /** link of a chain or a track */
+  tread?: { pitch: number; /** from the middle of the pins to the outside, LDU */ thick: number };
+  /** wheel that carries a track: number of links that go once around it */
+  sprocket?: number;
+  /** driving ring of a gearbox: slides on its shaft and locks a clutch gear beside it to that shaft */ ring?: number;
+  /** gear that turns freely on its shaft until a driving ring takes hold of it */ clutch?: true;
+  /** pump that gives the pressure for pneumatic cylinders */ pump?: true;
+}
+export interface RamSpec {
+  /** which way it gets longer, in the frame of the part; it is held at the origin or by a bracket there */
+  axis: V3;
+  /** hole at the end of the rod, LDU from the origin, as the part is drawn */ eye: number;
+  /** how far the rod is out as the part is drawn, and how far it goes in all */ out: number;
+  stroke: number;
+  /** how far one radian of the input shaft moves the rod, LDU; for a cylinder the unit in which its speed is counted */ lead: number;
+  /** the hardest it pushes, newtons */ force: number;
+  /** driven by air instead of a shaft: fastest movement, LDU per second */ air?: number;
 }
 
 // Third-party bench figures as commonly published for these motors. They are inputs to the
@@ -73,12 +94,14 @@ const CONES: Record<string, Cone[]> = {
 const HOUSING: Record<string, [teeth: number, kind: GearKind]> = { '62821': [28, 'bevel'], '73071': [28, 'double'] };
 /**
  * Force that presses each shock absorber fully together, in grams, and its stroke in LDU. Measured by builders and published at
- * bricks.stackexchange.com (question 15441) and in the Eurobricks spring rate guide. Not LEGO specifications.
+ * bricks.stackexchange.com (question 15441) and Eurobricks (topics 41909 and 103445): grey ones 520 to 600 g, yellow ones 1,100 to
+ * 1,300 g. The names in LDraw and in shops disagree about what is soft, so the figures follow the colours. Not LEGO specifications.
  */
 const SHOCKS: Record<string, [full: number, stroke: number]> = {
-  '41838': [530, 20],
+  '41838': [430, 20],
   '73129': [530, 20],
-  '76138': [1135, 20],
+  '76138': [530, 20],
+  '89953c01': [530, 20],
   '76537': [1135, 20],
   '74741-f1': [530, 40],
   '75348-f1': [800, 40],
@@ -87,6 +110,36 @@ const SHOCKS: Record<string, [full: number, stroke: number]> = {
   '65151-f1': [533, 40],
   '76320-f1': [530, 60],
 };
+
+/**
+ * Linear actuators: turns of the input shaft for the whole stroke as measured by builders (Eurobricks topic 196207: 9,649 degrees
+ * for the large one, 7,160 for the small one). A large one driven by an M motor lifts about 3.5 kg (Eurobricks topic 108076); then
+ * its clutch slips. The force of the small one and of the pneumatic cylinders (piston area at about 2 bar) are estimates of this
+ * program. None of these are LEGO specifications.
+ */
+const LARGE = 100 / ((9649 * Math.PI) / 180),
+  SMALL = 60 / ((7160 * Math.PI) / 180);
+const RAMS: Record<string, [axis: V3, eye: number, stroke: number, lead: number, force: number, air?: number]> = {
+  '61927': [[0, 0, 1], 190, 100, LARGE, 34],
+  '40918': [[0, 0, 1], 270, 160, LARGE, 34],
+  '92693c01': [[0, 0, 1], 120, 60, SMALL, 15],
+  '19475': [[0, -1, 0], 78, 38, 25, 6, 120],
+  '19476': [[0, -1, 0], 200, 120, 25, 6, 150],
+  '19478': [[0, -1, 0], 200, 120, 25, 22, 100],
+  '2793c01': [[0, -1, 0], 120, 68, 25, 22, 100],
+};
+const ramOf = (id: string): RamSpec | undefined => {
+  const m = /^(.+)-f([12])$/.exec(id),
+    r = m && RAMS[m[1]];
+  if (!r) return undefined;
+  const [axis, eye, stroke, lead, force, air] = r;
+  const out = m[2] === '2' ? stroke : 0;
+  return { axis, eye: eye + out, out, stroke, lead, force, ...(air ? { air } : {}) };
+};
+const TREADS: Record<string, [pitch: number, thick: number]> = { '57518': [30, 14], '88323': [30, 14], '3711': [16, 5], '3873': [16, 5] };
+/** driving rings of gearboxes: how far from their middle the teeth of a clutch gear begin to take hold, LDU */
+const RINGS: Record<string, number> = { '18947': 34, '6539': 26 };
+const SPROCKETS: Record<string, number> = { '57519': 10, '57520': 6, '42529': 14 };
 
 /** Parts whose hollow-shell mesh misses the electronics or cells inside; grams. */
 export const MASS_OVERRIDE: Record<string, number> = { '58123c01': 55, '58119': 55, '84599': 77 };
@@ -121,6 +174,14 @@ export function roleOf(id: string, name: string): PartRole {
   if (/^Technic Bush/.test(n)) r.bush = true;
   if (/^Propell(e|o)r|Propeller/.test(n)) r.propeller = true;
   if (/Battery Box/.test(n) && !/Lid|Cover/.test(n)) r.battery = true;
+  const ram = ramOf(id);
+  if (ram) r.ram = ram;
+  const link = TREADS[id.replace(/c\d\d$/, '')];
+  if (link) r.tread = { pitch: link[0], thick: link[1] };
+  if (SPROCKETS[id]) r.sprocket = SPROCKETS[id];
+  if (RINGS[id]) r.ring = RINGS[id];
+  if (/^Technic Gear\s+\d+ Tooth.* with Clutch\b/.test(n)) r.clutch = true;
+  if (/^Technic Pneumatic Pump|^Electric Mindstorms EV3 .*Compressor/.test(n)) r.pump = true;
   if (/^Technic Shock Absorber .*\((Complete|Extended)\)/.test(n)) {
     // a rate not on the list is taken from the closest relative
     const [full, travel] = SHOCKS[id] ?? [/Hard|Stiff/.test(n) ? 1100 : 530, 40];

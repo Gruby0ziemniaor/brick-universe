@@ -50,6 +50,7 @@ export interface WheelSpec {
   tyre: string;
   r: number;
   w: number;
+  /** how much further in than the tyre the origin of the rim lies */ inset?: number;
 }
 export const WHEELS: Record<string, WheelSpec> = {
   small: { rim: '56145', tyre: '44309', r: 54, w: 54 },

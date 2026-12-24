@@ -47,7 +47,10 @@ function yes(v: string): boolean {
   return /^t/i.test(v);
 }
 
-const lib = new PartsLibrary(async f => new Uint8Array(await readFile(new URL('../public/parts/' + f, import.meta.url))));
+// facts.bin is what this script writes, so it is not read
+const lib = new PartsLibrary(async f =>
+  f === 'facts.bin' ? new Uint8Array() : new Uint8Array(await readFile(new URL('../public/parts/' + f, import.meta.url))),
+);
 await lib.init();
 
 /** what this program calls the few assemblies that go by another number there */
@@ -208,6 +211,40 @@ const e = gzipSync(
 );
 writeFileSync(new URL('elements.bin', OUT), e);
 bytes += e.length;
+// how long and how often each part was in official sets, for the parts database: this says which parts belong to Technic
+const top = new Map(themes.map(([id, name, up]) => [id, [name, up] as const]));
+const technic = (id: number): boolean => {
+  for (let t = top.get(id); t; t = top.get(t[1])) if (t[0] === 'Technic' && !t[1]) return true;
+  return false;
+};
+type Use = { first: number; last: number; sets: number; technic: number; pieces: number };
+const uses = [new Map<string, Use>(), new Map<string, Use>()]; // the same shape, and only another mould of it
+sets.forEach((s, i) => {
+  const isTechnic = technic(s.theme);
+  const seen = [new Set<string>(), new Set<string>()];
+  for (const [p, , q] of lists[i]) {
+    const [id, how] = look(p);
+    if (how === 3) continue;
+    const k = how === 2 ? 1 : 0;
+    let u = uses[k].get(id);
+    if (!u) uses[k].set(id, (u = { first: 9999, last: 0, sets: 0, technic: 0, pieces: 0 }));
+    if (isTechnic) u.pieces += q;
+    if (seen[k].has(id)) continue;
+    seen[k].add(id);
+    u.first = Math.min(u.first, s.year);
+    u.last = Math.max(u.last, s.year);
+    u.sets++;
+    if (isTechnic) u.technic++;
+  }
+});
+const facts = [...uses[0]].map(([id, u]) => [id, u.first, u.last, u.sets, u.technic, u.pieces, 0]);
+for (const [id, u] of uses[1]) if (!uses[0].has(id)) facts.push([id, u.first, u.last, u.sets, u.technic, u.pieces, 1]);
+facts.sort((a, b) => (a[0] < b[0] ? -1 : 1));
+writeFileSync(
+  new URL('../public/parts/facts.bin', import.meta.url),
+  gzipSync(`Rebrickable\t${date}\n` + facts.map(f => f.join('\t')).join('\n'), { level: 9 }),
+);
+console.log(facts.length, 'parts with the years and number of their sets');
 const head = JSON.stringify({ source: 'Rebrickable', date, themes, colours: colour });
 console.log('colours:', colour.filter(c => c[2]).length, 'the same,', colour.filter(c => !c[2]).length, 'closest');
 const z = gzipSync(head + '\n' + line.join('\n'), { level: 9 });

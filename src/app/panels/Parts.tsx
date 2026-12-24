@@ -7,6 +7,8 @@ import { app, lib, patchSettings, refs, thumbs } from '../studio.ts';
 import { useStore } from '../store.ts';
 import type { Editor } from '../editor/editor.ts';
 import { IB, tip } from '../ui/kit.tsx';
+import { TECHNIC_KINDS, technicKind, type TechnicKind } from '../../core/parts/technic.ts';
+import { TechnicMode } from '../ui/Technic.tsx';
 import { sets } from '../sets.ts';
 import type { Element } from '../../core/sets/sets.ts';
 
@@ -469,6 +471,18 @@ export function Palette({ value, onPick }: { value: number; onPick: (c: number) 
     </div>
   );
 }
+/** every Technic part by kind, those that appear in most official Technic sets first */
+let technic: Map<TechnicKind, CatalogRow[]> | null = null;
+function technicParts() {
+  if (technic) return technic;
+  const out = new Map<TechnicKind, CatalogRow[]>((Object.keys(TECHNIC_KINDS) as TechnicKind[]).map(k => [k, []]));
+  for (const r of lib.rows) {
+    const k = r.hidden ? undefined : technicKind(r);
+    if (k) out.get(k)!.push(r);
+  }
+  for (const l of out.values()) l.sort((a, b) => (b.uses?.technic ?? 0) - (a.uses?.technic ?? 0) || (a.id < b.id ? -1 : 1));
+  return (technic = out);
+}
 export function Parts({ editor }: { editor: Editor | null }) {
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('Bricks');
@@ -477,21 +491,34 @@ export function Parts({ editor }: { editor: Editor | null }) {
     part = useStore(editor?.st ?? EMPTY, s => (s.tool === 'place' ? s.part : null) ?? null);
   const fav = useStore(app, s => s.settings.favourites),
     recent = useStore(app, s => s.settings.recent),
-    ready = useStore(app, s => s.ready);
+    ready = useStore(app, s => s.ready),
+    only = useStore(app, s => s.technic);
+  // the two libraries have different categories
+  useEffect(() => {
+    setAll(false);
+    setCat(only ? 'beam' : 'Bricks');
+  }, [only]);
   const cats = useMemo(() => {
+    if (ready && only) return [...technicParts()].map(([k, l]) => [k, l.length] as [string, number]);
     const n = new Map<string, number>();
     if (ready) for (const r of lib.rows) if (!r.hidden) n.set(r.cat, (n.get(r.cat) ?? 0) + 1);
     return [...n].sort((a, b) => b[1] - a[1]);
-  }, [ready]);
+  }, [ready, only]);
   const rows = useMemo(() => {
-    const of = (l: string[]) => [...new Set(l.map(i => lib.resolve(i)).filter(Boolean) as string[])].map(i => lib.byId.get(i)!);
+    const own = (r: CatalogRow) => !only || technicKind(r) !== undefined;
+    const of = (l: string[]) => [...new Set(l.map(i => lib.resolve(i)).filter(Boolean) as string[])].map(i => lib.byId.get(i)!).filter(own);
+    if (only && ready) {
+      if (q.trim()) return lib.search(q, undefined, 20000).filter(r => own(r) && (!all || technicKind(r) === cat));
+      const l = technicParts().get(cat as TechnicKind);
+      if (l) return all ? l : l.slice(0, 48);
+    }
     if (q.trim())
       return lib.search(q, all && !QUICK.some(c => c[0] === cat) && !['Favourites', 'Recent'].includes(cat) ? cat : undefined, 3000);
     if (all) return lib.search('', cat, 20000);
     if (cat === 'Favourites') return of(fav);
     if (cat === 'Recent') return of(recent);
     return of(QUICK.find(c => c[0] === cat)?.[1] ?? []);
-  }, [q, cat, all, fav, recent, ready]);
+  }, [q, cat, all, fav, recent, ready, only]);
   const [element, setElement] = useState<Element | null>(null);
   useEffect(() => {
     setElement(null);
@@ -511,14 +538,18 @@ export function Parts({ editor }: { editor: Editor | null }) {
     const s = app.state.settings;
     patchSettings({ recent: [id, ...s.recent.filter(i => i !== id)].slice(0, 60) });
   };
+  const chips: [string, string][] = only
+    ? (Object.entries(TECHNIC_KINDS) as [string, string][]).filter(([k]) => k !== 'studded' && k !== 'other')
+    : QUICK.map(([n]) => [n, n]);
   return (
     <>
-      <div style={{ padding: '12px 12px 0' }}>
+      <div style={{ padding: '12px 12px 0' }} className="col">
+        <TechnicMode />
         <div className="search">
           <Search size={15} />
           <input
             className="in"
-            placeholder={`Search ${lib.rows.length.toLocaleString('en')} parts`}
+            placeholder={`Search ${(only && ready ? cats.reduce((n, c) => n + c[1], 0) : lib.rows.length).toLocaleString('en')} parts`}
             aria-label="Search parts"
             value={q}
             onChange={e => setQ(e.target.value)}
@@ -585,7 +616,7 @@ export function Parts({ editor }: { editor: Editor | null }) {
         >
           <Clock size={13} />
         </button>
-        {QUICK.map(([n]) => (
+        {chips.map(([n, label]) => (
           <button
             key={n}
             className={'chip' + (n === cat && !all && !q ? ' on' : '')}
@@ -595,7 +626,7 @@ export function Parts({ editor }: { editor: Editor | null }) {
               setQ('');
             }}
           >
-            {n}
+            {label}
           </button>
         ))}
       </div>
@@ -611,14 +642,14 @@ export function Parts({ editor }: { editor: Editor | null }) {
               setCat(e.target.value);
             } else {
               setAll(false);
-              setCat('Bricks');
+              setCat(only ? 'beam' : 'Bricks');
             }
           }}
         >
           <option value="">Common parts</option>
           {cats.map(([c, n]) => (
             <option key={c} value={c}>
-              {c} ({n})
+              {(only && TECHNIC_KINDS[c as TechnicKind]) || c} ({n})
             </option>
           ))}
         </select>

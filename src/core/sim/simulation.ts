@@ -8,8 +8,11 @@
  */
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { Connection, Placed } from '../connect/connect.ts';
-import { assemble, coaxial, type Hinge, partOf, type Mechanism } from './assemble.ts';
-import { foldStops, tieShape, tiesOf, type Block, type Tie } from './ties.ts';
+import type { PartDef } from '../parts/library.ts';
+import { assemble, coaxial, gearAxis, type Hinge, partOf, type Mechanism } from './assemble.ts';
+import { foldStops, tieAngle, tieShape, tiesOf, type Block, type Tie } from './ties.ts';
+import { moveRing, ramAt, tuneRam, type Shift } from './drives.ts';
+import type { MotorSpec } from '../parts/roles.ts';
 import { buildTrains, ratioFrom, solveSmall, type Train } from './drivetrain.ts';
 import { Stops } from './stops.ts';
 import { pairKey } from '../analysis/collide.ts';
@@ -46,8 +49,13 @@ export const TYRE_TIME = 0.05;
 export const RAMP = 0.4;
 /** steps between two looks at what a moving arm is about to touch, and the gap it keeps, rad */
 const LOOK = 8;
+/** how far a driven screw gives, rad at its output, under the most its motor or clutch can do; and how fast it settles, 1/s */
+const SCREW_GIVE = 0.012,
+  LEAD_RATE = 30;
 const GAP = 0.008;
 export const TYRE_GRIP = 1.05;
+/** the plastic shoes of a track, some of them with rubber feet; an estimate */
+export const TRACK_GRIP = 0.85;
 /** bodies with more boxes than this collide as a merged shell */
 export const SHELL_FROM = 80;
 export const NEWTON = 1e5; // 1 N in g·cm/s²
@@ -150,13 +158,17 @@ interface TrainState {
   D: number[][];
   free: number[];
   /** for each motor: speed of every hinge of the train per unit speed of the motor */ ratio: Map<number, number>[];
+  /** for each motor: torque at which the clutch of the actuator it turns gives way */ cap: number[];
+  /** for each output: how hard a belt holds it to the speed of the others, 0 without a belt */ tie: number[];
+  /** the common speed of each output in the last step */ last: number[];
 }
+const sideKey = (hinge: number, dir: number) => (dir > 0 ? '+' : '-') + hinge;
 /** end stops of the moving parts, found while they move */
 interface Guard {
   stops: Stops;
   /** hinge angles that must not be passed */ lo: Float64Array;
   hi: Float64Array;
-  /** what each hinge would run into */ touch: Map<number, string>;
+  /** what each hinge would run into, by its number and the sign of the direction */ touch: Map<string, string>;
   /** limits the solver was told last */ told: Map<number, string>;
   /** hinge angles at the last look; where nothing has turned since, the answer is the same */ seen: Float64Array;
 }
@@ -177,6 +189,7 @@ export interface BreakEvent {
 export interface Construct {
   id: number;
   parts: Placed[];
+  byId: Map<number, Placed>;
   conns: Connection[];
   mech: Mechanism;
   bodies: Body[];
@@ -190,9 +203,14 @@ export interface Construct {
   trains: TrainState[];
   /** size of each part, cm */ reach: Map<number, number>;
   /** strength checks that did not converge and were ignored */ unsolved: number;
-  /** tyres, and the largest body each body is hinged to */ wheels: Set<number>;
-  carrier: Map<Body, Body>;
+  /** tyres, and the wheels that carry a track */ wheels: Set<number>;
+  /** radius and half width of the wheels that carry a track, with the track around them, cm */ shod: Map<
+    number,
+    { r: number; hw: number }
+  >;
+  /** the largest body each body is hinged to */ carrier: Map<Body, Body>;
   inputs: Map<number, MotorInput>;
+  /** which way each gear lever is pressed now */ levers: Map<Shift, number>;
   origin: V3;
   yaw: Quat;
   breakable: boolean;
@@ -200,6 +218,9 @@ export interface Construct {
   /** knocks before this time do no harm: the model is still being set down */ safeUntil: number;
   strength: number;
   powered: boolean;
+  /** there is a pump for the pneumatic cylinders */ air: boolean;
+  /** hinge angles that an actuator cannot pass, because its rod is all the way in or out */
+  ends: Map<number, { lo: number; hi: number; why: [string, string] }>;
   assumePower: boolean;
   broken: Connection[];
   breaks: BreakEvent[];
@@ -246,6 +267,18 @@ export function physQuat(m: Mat): Quat {
   const q = quat([0, 0, 0, ...r]);
   return { x: q[0], y: q[1], z: q[2], w: q[3] };
 }
+
+/** figures of whatever a part gives its hinge: a motor, or a pneumatic cylinder counted as a motor of one centimetre per radian */
+export const drives = (d: PartDef): MotorSpec | undefined =>
+  d.role.motor ??
+  (d.role.ram?.air
+    ? {
+        stall: d.role.ram.force * d.role.ram.lead * LDU,
+        rpm: ((d.role.ram.air / d.role.ram.lead) * 60) / (2 * Math.PI),
+        mass: d.mass,
+        note: 'estimated from the size of the piston at about 2 bar',
+      }
+    : undefined);
 
 let ready: Promise<void> | undefined;
 export const initPhysics = () => (ready ??= RAPIER.init());
@@ -346,6 +379,15 @@ export class Simulation {
     return rb;
   }
 
+  /** what drives a hinge: the figures of the motor, or of a pneumatic cylinder, whose unit is one centimetre and one newton */
+  private specs = new Map<PartDef, MotorSpec | undefined>();
+  private specOf(c: Construct, brick: number): MotorSpec {
+    const d = c.byId.get(brick)!.def;
+    if (!this.specs.has(d)) this.specs.set(d, drives(d));
+    return this.specs.get(d)!;
+  }
+  private live = (c: Construct, brick: number) => (c.byId.get(brick)!.def.role.ram ? c.air : c.powered);
+
   /** Add a construction whose origin (LDraw 0,0,0) lands at `origin` in world space. */
   addConstruct(
     parts: Placed[],
@@ -357,6 +399,7 @@ export class Simulation {
     const c: Construct = {
       id: this.nextId++,
       parts,
+      byId: new Map(parts.map(p => [p.id, p])),
       conns: conns.slice(),
       mech,
       bodies: [],
@@ -369,12 +412,14 @@ export class Simulation {
       still: 0,
       trains: [],
       wheels: new Set(parts.filter(p => p.def.role.wheel === 'tyre' || p.def.role.wheel === 'complete').map(p => p.id)),
+      shod: new Map(),
       carrier: new Map(),
       reach: new Map(
         parts.map(p => [p.id, Math.hypot(p.def.bb[3] - p.def.bb[0], p.def.bb[4] - p.def.bb[1], p.def.bb[5] - p.def.bb[2]) * LDU + 0.2]),
       ),
       unsolved: 0,
       inputs: new Map(),
+      levers: new Map(),
       origin,
       yaw: qaxis([0, 1, 0], opts.yaw ?? 0),
       breakable: opts.breakable ?? true,
@@ -382,6 +427,8 @@ export class Simulation {
       strength: opts.strength ?? 1,
       assumePower: !!opts.assumePower,
       powered: !!opts.assumePower || parts.some(p => p.def.role.battery),
+      air: !!opts.assumePower || parts.some(p => p.def.role.pump),
+      ends: new Map(),
       broken: [],
       breaks: [],
       partBody: new Map(),
@@ -411,10 +458,11 @@ export class Simulation {
    * Islands that only spin inside one carrier (gears, axles) are not separate bodies: they are lumped into it. So is a whole
    * group of them, such as a differential with its half shafts. Gives the carrier of each, and the hinge that leads towards it.
    */
-  private shaftHosts(m: Mechanism): Map<number, { body: number; via: Hinge }> {
+  private shaftHosts(m: Mechanism, hung: Set<number>): Map<number, { body: number; via: Hinge }> {
     const host = new Map<number, { body: number; via: Hinge }>();
     const by = new Map<number, Hinge[]>();
-    for (const h of m.hinges) for (const i of [h.a, h.b]) (by.get(i) ?? by.set(i, []).get(i)!).push(h);
+    for (const h of m.hinges)
+      if (!hung.has(h.a) && !hung.has(h.b)) for (const i of [h.a, h.b]) (by.get(i) ?? by.set(i, []).get(i)!).push(h);
     const ballish = new Set([...m.balls, ...m.springs].flatMap(b => [b.a, b.b]));
     const ok = m.islands.map(
       s =>
@@ -488,7 +536,8 @@ export class Simulation {
   private build(c: Construct, old: Map<number, Body>) {
     const m = c.mech;
     c.still = 0;
-    const host = this.shaftHosts(m);
+    const hung = new Set([...m.struts.map(x => x.island), ...m.rams.flatMap(r => [r.body, r.screw, r.rod])]);
+    const host = this.shaftHosts(m, hung);
     c.partBody.clear();
     const isl = new Map<number, Body>();
     const reuse = new Set<Body>();
@@ -496,7 +545,6 @@ export class Simulation {
     const compOf = new Map<number, number>();
     m.components.forEach((l, k) => l.forEach(i => compOf.set(i, k)));
     const bitOf = new Map<number, number>();
-    const hung = new Set(m.struts.map(x => x.island));
     const carrierOf = (i: number) => host.get(i)?.body ?? i;
     // shock absorbers and hanging drive shafts are no bodies of their own: each end carries half of their mass
     const extra = new Map<number, { m: number; p: V3 }[]>();
@@ -512,6 +560,17 @@ export class Simulation {
       load(x.a, m.islands[x.island].mass / 2, x.pa);
       load(x.b, m.islands[x.island].mass / 2, x.pb);
     }
+    for (const x of m.rams) {
+      const q = [x.body, x.screw, x.rod].reduce((n, i) => n + m.islands[i].mass, 0) / 2;
+      load(x.a, q, x.pa);
+      load(x.b, q, x.pb);
+    }
+    for (const x of m.belts) load(x.carrier, x.mass, x.com);
+    for (const x of m.pistons) load(x.block, x.rod.def.mass + x.piston.def.mass, xf(x.piston.m, x.piston.def.com));
+    // the wheels in a track stand on the track: they are as large as it makes them, and as wide
+    const shod = new Map(m.belts.flatMap(b => b.wheels.map(w => [w.part, { r: (w.r + b.thick) * LDU, hw: (b.width / 2) * LDU }] as const)));
+    c.shod = shod;
+    for (const i of shod.keys()) c.wheels.add(i);
     for (const [k, l] of m.components.entries())
       if (l.filter(i => !host.has(i) && !hung.has(i)).length > 1) bitOf.set(k, 2 + (this.nextGroup++ % 13));
     const bodies: Body[] = [];
@@ -607,7 +666,7 @@ export class Simulation {
               .setRotation(rot)
               .setFriction(fr)
               .setFrictionCombineRule(RAPIER.CoefficientCombineRule.Multiply)
-              .setRestitution(role.wheel ? 0.15 : 0.08)
+              .setRestitution(role.wheel || shod.has(p.id) ? 0.05 + (role.wheel ? 0.1 : 0) : 0.08)
               .setCollisionGroups(groups)
               .setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS)
               .setContactForceEventThreshold(3e3);
@@ -617,7 +676,16 @@ export class Simulation {
             radius = Math.max(radius, norm(sub(flip(xf(p.m, local)), cp)));
           };
           const wheel = role.wheel === 'tyre' || role.wheel === 'complete';
-          if (wheel) {
+          const track = shod.get(p.id);
+          if (track) {
+            const g = gearAxis(p);
+            const rd = Math.min(0.25, track.hw * 0.4);
+            const inv = p.m.slice(3);
+            const o = sub(g.c, [p.m[0], p.m[1], p.m[2]]);
+            const local: V3 = [0, 1, 2].map(k => inv[k] * o[0] + inv[k + 3] * o[1] + inv[k + 6] * o[2]) as V3;
+            mk(RAPIER.ColliderDesc.roundCylinder(track.hw - rd, track.r - rd, rd), local, fromY(flipDir(g.a)), TRACK_GRIP);
+            first = false;
+          } else if (wheel) {
             const b = p.def.bb;
             const sz = [b[3] - b[0], b[4] - b[1], b[5] - b[2]];
             const df = [Math.abs(sz[1] - sz[2]), Math.abs(sz[0] - sz[2]), Math.abs(sz[0] - sz[1])];
@@ -646,6 +714,27 @@ export class Simulation {
               first = false;
             }
           void first;
+        }
+        // between its wheels a track lies on whatever sticks out of the ground; it slides over it here, which a real one does not
+        for (const t of m.belts.filter(t => t.carrier === s.id)) {
+          const across = Math.abs(t.n[1]) < 0.01 ? unit(cross(t.n, [0, 1, 0])) : null;
+          if (!across || t.wheels.length < 2) continue;
+          const l = t.wheels.map(w => ({ x: dot(w.c, across), low: w.c[1] + w.r + t.thick, w })).sort((a, b) => a.x - b.x);
+          const [A, B] = [l[0], l.at(-1)!];
+          if (Math.abs(A.low - B.low) > 1 || B.x - A.x < 20) continue;
+          const q = physQuat([0, 0, 0, across[0], 0, t.n[0], 0, 1, 0, across[2], 0, t.n[2]].map(v => v) as Mat);
+          const mid = mulS(add(A.w.c, B.w.c), 0.5);
+          const d = RAPIER.ColliderDesc.cuboid(((B.x - A.x) / 2) * LDU, 6 * LDU, (t.width / 2) * LDU)
+            .setTranslation(...sub(flip([mid[0], A.low - 9, mid[2]]), cp))
+            .setRotation(q)
+            .setFriction(0.12)
+            .setFrictionCombineRule(RAPIER.CoefficientCombineRule.Multiply)
+            .setRestitution(0.02)
+            .setCollisionGroups(groups)
+            .setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS)
+            .setContactForceEventThreshold(3e3)
+            .setDensity(0);
+          this.colliderPart.set(this.world.createCollider(d, rb).handle, { c, part: s.parts[0].id });
         }
         // mass comes from the parts themselves, not from the collision shapes
         const I = [
@@ -766,7 +855,7 @@ export class Simulation {
         c.springs.push(j);
       }
     }
-    c.chained = m.springs.length > 0 || m.struts.some(x => x.rod);
+    c.chained = m.springs.length > 0 || m.rams.length > 0 || m.struts.some(x => x.rod);
     for (const b of bodies) b.rb.setAdditionalSolverIterations(c.chained ? CHAIN : 0);
     for (const j of c.bumps.values()) if (this.world.getImpulseJoint(j.handle)) this.world.removeImpulseJoint(j, true);
     c.bumps.clear();
@@ -795,16 +884,53 @@ export class Simulation {
       new Set(c.conns.map(k => pairKey(k.a, k.b))),
     );
     c.stopped = new Map();
-    c.guard = stops.idle
-      ? undefined
-      : {
-          stops,
-          lo: new Float64Array(m.hinges.length).fill(-Infinity),
-          hi: new Float64Array(m.hinges.length).fill(Infinity),
-          told: new Map(),
-          touch: new Map(),
-          seen: new Float64Array(m.hinges.length).fill(NaN),
-        };
+    c.ends = new Map();
+    for (const r of m.rams) {
+      const e = c.ends.get(r.main) ?? { lo: -Infinity, hi: Infinity, why: ['', ''] };
+      if (r.lo > e.lo) [e.lo, e.why[0]] = [r.lo, r.ends[0]];
+      if (r.hi < e.hi) [e.hi, e.why[1]] = [r.hi, r.ends[1]];
+      c.ends.set(r.main, e);
+    }
+    c.guard =
+      stops.idle && !c.ends.size
+        ? undefined
+        : {
+            stops,
+            lo: new Float64Array(m.hinges.length).fill(-Infinity),
+            hi: new Float64Array(m.hinges.length).fill(Infinity),
+            told: new Map(),
+            touch: new Map(),
+            seen: new Float64Array(m.hinges.length).fill(NaN),
+          };
+    for (const [i, e] of c.ends) {
+      const J = c.joints[i];
+      if (!J) continue;
+      c.guard!.lo[i] = e.lo;
+      c.guard!.hi[i] = e.hi;
+      c.guard!.touch.set(sideKey(i, -1), e.why[0]).set(sideKey(i, 1), e.why[1]);
+      J.j.setLimits(Math.max(-Math.PI, e.lo - 0.004), Math.min(Math.PI, e.hi + 0.004));
+    }
+  }
+  /** an actuator does not move its boom evenly: its equations follow the angle, and the gear train is worked out again */
+  private follow(c: Construct) {
+    let changed = false;
+    for (const r of c.mech.rams) if (tuneRam(r, c.hingeAngle[r.main])) changed = true;
+    if (!changed) return;
+    const has = new Set(c.mech.rams.map(r => r.turn));
+    const fresh = buildTrains(c.mech);
+    c.trains = fresh.map((t, i) => {
+      const old = c.trains[i];
+      if (old && !t.hinges.some(h => has.has(h))) return old;
+      return this.prepareTrain(c, t);
+    });
+  }
+  /** how far the rod of each linear actuator and cylinder is out, as a share of its stroke */
+  ramStates(c: Construct): { part: number; out: number }[] {
+    return c.mech.rams.map(r => {
+      const L = ramAt(r, c.hingeAngle[r.main] * r.sense).L,
+        L0 = ramAt(r, 0).L;
+      return { part: r.part, out: Math.max(0, Math.min(1, (L - L0 + r.spec.out) / r.spec.stroke)) };
+    });
   }
   /**
    * Sets mass and inertia. A steering link of 2 g in a car of 1,700 g is more than the joint solver can hold: the joints
@@ -879,22 +1005,50 @@ export class Simulation {
         D[e][k] = n.reduce((s, v, q) => s + v * y[q], 0);
       });
     });
+    const ratio = t.motors.map(m => ratioFrom(t, m));
+    const cap = ratio.map(q =>
+      c.mech.rams.reduce((n, r) => {
+        const k = r.spec.air ? 0 : Math.abs(q.get(r.turn) ?? 0);
+        return k > 1e-6 ? Math.min(n, r.spec.force * r.spec.lead * LDU * k) : n;
+      }, Infinity),
+    );
     return {
+      cap,
       t,
       ext,
       cN,
       w: ext.map(i => c.joints[t.hinges[i]]!.ie),
       D,
       free: new Array(r).fill(0),
-      ratio: t.motors.map(m => ratioFrom(t, m)),
+      ratio,
+      // the wheels of a track cannot turn at different speeds: the one that stands on the ground gets the whole force if it must
+      tie: ext.map(i => {
+        const h = c.mech.hinges[t.hinges[i]];
+        const w = c.mech.belts.flatMap(b => b.wheels).find(q => q.island === h.a || q.island === h.b);
+        return w ? (c.bodies.reduce((n, b) => n + b.mass, 0) * (w.r * LDU) ** 2) / this.dt : 0;
+      }),
+      last: ext.map(() => 0),
     };
   }
 
   setInput(c: Construct, brick: number, value: number, mode: 'speed' | 'servo' = 'speed', speed = 1) {
     const was = c.inputs.get(brick);
     value = Math.max(-1, Math.min(1, value));
+    const ring = c.mech.shifts.find(s => s.ring.id === brick);
+    if (ring) return this.lever(c, ring, value);
     c.inputs.set(brick, { value, mode, speed, now: was?.now ?? 0, trim: was?.trim ?? 0 });
     if ((was?.value ?? 0) === value && was?.mode === mode && was.speed === speed) return;
+    c.still = 0;
+    for (const b of c.bodies) if (b.rb.isSleeping()) b.rb.wakeUp();
+  }
+
+  /** the lever of a driving ring: every press takes it one place further, and there it stays */
+  private lever(c: Construct, s: Shift, value: number) {
+    const was = c.levers.get(s) ?? 0,
+      now = Math.abs(value) > 0.5 ? Math.sign(value) : 0;
+    c.levers.set(s, now);
+    if (!now || now === was || !this.live(c, s.ring.id) || !moveRing(s, now)) return;
+    c.trains = buildTrains(c.mech).map(t => this.prepareTrain(c, t));
     c.still = 0;
     for (const b of c.bodies) if (b.rb.isSleeping()) b.rb.wakeUp();
   }
@@ -912,6 +1066,7 @@ export class Simulation {
           ...b.parts
             .filter(p => c.wheels.has(p.id))
             .map(p => {
+              if (c.shod.has(p.id)) return c.shod.get(p.id)!.r;
               const e = [0, 1, 2].map(a => p.def.bb[a + 3] - p.def.bb[a]).sort((x, y) => x - y);
               return (e[2] / 2) * LDU;
             }),
@@ -926,7 +1081,7 @@ export class Simulation {
         for (let i = 0; i < b.rb.numColliders(); i++) {
           const k = b.rb.collider(i);
           const p = this.colliderPart.get(k.handle);
-          if (p && c.wheels.has(p.part)) k.setFriction(TYRE_GRIP * f);
+          if (p && c.wheels.has(p.part)) k.setFriction((c.shod.has(p.part) ? TRACK_GRIP : TYRE_GRIP) * f);
         }
       }
       if (s?.drag) {
@@ -946,7 +1101,7 @@ export class Simulation {
    */
   private atRest(c: Construct): boolean {
     const quiet =
-      !(c.powered && [...c.inputs.values()].some(i => i.mode === 'speed' && Math.abs(i.value) > 0.01)) &&
+      ![...c.inputs].some(([b, i]) => i.mode === 'speed' && Math.abs(i.value) > 0.01 && c.byId.has(b) && this.live(c, b)) &&
       c.bodies.every(b => {
         if (b.rb.isSleeping()) return true;
         const v = b.rb.linvel(),
@@ -971,6 +1126,7 @@ export class Simulation {
         c.hingeAngle[i] = J.angle;
       }
     if (this.atRest(c)) return;
+    if (c.mech.rams.length && this.tick % LOOK === 0) this.follow(c);
     if (c.guard && this.tick % LOOK === 0) this.lookAhead(c, c.guard);
     c.stopped.clear();
     for (const T of c.trains) {
@@ -1006,10 +1162,15 @@ export class Simulation {
         damp = ext.map(() => 0),
         hold = ext.map(() => 0);
       let anyOn = false;
+      // a train that locks itself, with one motor and one output, is led along its path instead of being pushed
+      const screw = t.worm && r === 1 && ext.length === 1 && t.motors.length === 1;
+      let pace = 0,
+        grip = 0;
       t.motors.forEach((mh, k) => {
         const H = m.hinges[mh];
         const brick = H.motor!.brick;
-        const spec = c.partBody.get(brick)!.body.construct.parts.find(p => p.id === brick)!.def.role.motor!;
+        const spec = this.specOf(c, brick);
+        const live = this.live(c, brick);
         const s = H.motor!.sign;
         const w0 = (spec.rpm * 2 * Math.PI) / 60;
         const row = t.N[t.hinges.indexOf(mh)];
@@ -1026,7 +1187,7 @@ export class Simulation {
         // a servo gives its full torque already a few degrees beside its place; without that the wheels steer themselves
         const cm = (most / w0) * (servo ? SERVO : 1);
         const val = inp ? (inp.mode === 'speed' ? inp.now : inp.value) : 0;
-        const on = !!inp && c.powered && (inp.mode === 'servo' || Math.abs(inp.value) > 0.01);
+        const on = !!inp && live && (inp.mode === 'servo' || Math.abs(inp.value) > 0.01);
         if (!ext.length) {
           const target = on ? val * inp!.speed * w0 * s : 0;
           const n2 = row.reduce((q, v) => q + v * v, 0);
@@ -1048,8 +1209,20 @@ export class Simulation {
           if (slow.k < 0.05 && Math.abs(goal) > 0.05 * w0) c.stopped.set(brick, c.guard!.touch.get(slow.at) ?? '');
           goal *= slow.k;
         }
-        const tau = Math.max(-most, Math.min(most, cm * (goal - w)));
-        c.motorTorque.set(brick, on ? Math.min(1, Math.abs(tau) / (spec.stall * NCM)) : 0);
+        const top = Math.min(most, T.cap[k] * NCM);
+        let tau = Math.max(-top, Math.min(top, cm * (goal - w)));
+        if (screw && on) {
+          const J = c.joints[t.hinges[ext[0]]]!;
+          grip = (Math.abs(D[0][0]) * top) / SCREW_GIVE;
+          tau = (grip * (J.anchor - J.angle)) / (D[0][0] || 1);
+          // The place where the output belongs moves on with the speed of the motor under this load. What the output carries can
+          // neither push it back nor make it run ahead; when it is more than motor or clutch can move, it stays where it is.
+          const against = tau * Math.sign(goal);
+          const speed = against >= top ? 0 : Math.sign(goal) * Math.max(0, Math.abs(goal) - Math.max(0, against) / cm);
+          pace = speed * (T.ratio[0].get(t.hinges[ext[0]]) ?? 0);
+          J.anchor += pace * h;
+        }
+        c.motorTorque.set(brick, on ? Math.min(1, Math.abs(tau) / top) : 0);
         ext.forEach((_, e) => {
           if (c.neutral && !on) {
             hold[e] += FREE * NCM;
@@ -1064,9 +1237,14 @@ export class Simulation {
         const i = t.hinges[e];
         const J = c.joints[i]!;
         done.add(i);
-        const want = cN[q].reduce((s, v, z) => s + v * T.free[z], 0);
-        const sync = ext.length > 1 ? (0.4 * J.ie) / h : 0;
-        if (anyOn) {
+        const mean = cN[q].reduce((s, v, z) => s + v * T.free[z], 0);
+        const sync = ext.length > 1 ? T.tie[q] || (0.4 * J.ie) / h : 0;
+        // a belt goes on speeding up or slowing down as it did, so that holding the wheels together does not hold them back
+        const want = T.tie[q] ? 2 * mean - T.last[q] : mean;
+        T.last[q] = mean;
+        if (anyOn && screw) {
+          J.j.configureMotorVelocity((J.anchor - J.angle) * LEAD_RATE + pace, grip / LEAD_RATE);
+        } else if (anyOn) {
           J.anchor = J.angle;
           const d = damp[q] + 1;
           J.j.configureMotorVelocity((d * (J.w + tq[q] / d) + sync * want) / (d + sync), d + sync);
@@ -1085,7 +1263,7 @@ export class Simulation {
       if (J && !done.has(i)) this.stick(J, Math.max(J.h.friction, J.h.motor ? 3 : FREE) * NCM, 0, 0, 0);
     });
     for (const b of c.bodies) for (const s of b.shafts) s.angle = c.hingeAngle[s.hinge] * s.sign;
-    for (const l of c.links) l.angle = l.t.terms.reduce((q, [i, k]) => q + k * c.hingeAngle[i], 0);
+    for (const l of c.links) l.angle = tieAngle(l.t, c.hingeAngle);
   }
   /**
    * Where are the parts that can move about to touch their own machine? Looks a tenth of a second ahead, thirty times a second,
@@ -1093,13 +1271,13 @@ export class Simulation {
    */
   private lookAhead(c: Construct, g: Guard) {
     const want = new Float64Array(c.joints.length);
-    if (c.powered)
+    if (c.powered || c.air)
       for (const T of c.trains)
         T.t.motors.forEach((mh, k) => {
           const H = c.mech.hinges[mh].motor!;
           const inp = c.inputs.get(H.brick);
-          if (!inp || T.t.locked) return;
-          const spec = c.partBody.get(H.brick)!.body.construct.parts.find(p => p.id === H.brick)!.def.role.motor!;
+          if (!inp || T.t.locked || !this.live(c, H.brick)) return;
+          const spec = this.specOf(c, H.brick);
           const w0 = (spec.rpm * 2 * Math.PI) / 60;
           const servo = inp.mode === 'servo' || (!!spec.servo && inp.mode !== 'speed');
           const goal = servo
@@ -1121,7 +1299,12 @@ export class Simulation {
         if (still && Number.isFinite(end[i])) continue;
         const { free, touch } = g.stops.room(i, dir, Math.min(0.5, 0.03 + rate * 0.12), pose);
         end[i] = touch ? J.angle + dir * (free - GAP) : dir * Infinity;
-        if (touch) g.touch.set(i, `${touch[0].def.name} would hit ${touch[1].def.name}`);
+        if (touch) g.touch.set(sideKey(i, dir), `${touch[0].def.name} would hit ${touch[1].def.name}`);
+        const own = c.ends.get(i);
+        if (own && (end[i] - (dir > 0 ? own.hi : own.lo)) * dir > 0) {
+          end[i] = dir > 0 ? own.hi : own.lo;
+          g.touch.set(sideKey(i, dir), own.why[dir > 0 ? 1 : 0]);
+        }
       }
       if (g.lo[i] > g.hi[i]) g.lo[i] = g.hi[i] = (g.lo[i] + g.hi[i]) / 2;
       const turn = J.angle - Math.atan2(Math.sin(J.angle), Math.cos(J.angle));
@@ -1135,9 +1318,9 @@ export class Simulation {
     }
   }
   /** a motor slows down on the last degrees before an end stop; 1 = full speed, 0 = it holds still */
-  private easeOff(c: Construct, T: TrainState, motor: number, goal: number): { k: number; at: number } {
+  private easeOff(c: Construct, T: TrainState, motor: number, goal: number): { k: number; at: string } {
     let k = 1,
-      at = -1;
+      at = '';
     if (!c.guard) return { k, at };
     for (const e of T.ext) {
       const i = T.t.hinges[e];
@@ -1147,7 +1330,7 @@ export class Simulation {
       const q = (Math.max(0, (end - c.joints[i]!.angle) * Math.sign(w)) * 12) / Math.abs(w);
       if (q < k) {
         k = q;
-        at = i;
+        at = sideKey(i, w);
       }
     }
     return { k, at };
@@ -1875,9 +2058,9 @@ export class Simulation {
           brick: p.id,
           name: p.def.name,
           rpm: (c.hingeRate[h.id] * h.motor!.sign * 60) / (2 * Math.PI),
-          torque: (c.motorTorque.get(p.id) ?? 0) * p.def.role.motor!.stall,
+          torque: (c.motorTorque.get(p.id) ?? 0) * this.specOf(c, p.id).stall,
           load: c.motorTorque.get(p.id) ?? 0,
-          powered: c.powered,
+          powered: this.live(c, p.id),
           angle: c.hingeAngle[h.id] * h.motor!.sign,
           stopped: c.stopped.get(p.id),
         };

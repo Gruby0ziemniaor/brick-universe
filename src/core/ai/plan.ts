@@ -4,6 +4,7 @@
  */
 import { fold } from '../text.ts';
 import { NUM, readWishes, type Wishes } from './wishes.ts';
+import { technicFit, technicGear, technicWords, TECHNIC_ONLY, TRACKED, WHEELED } from './technicplan.ts';
 import { bodyFor, compare, mid, namedVehicle, REAL, vehicle, type CarBody, type Real, type Vehicle } from './vehicles.ts';
 export const KINDS = [
   'car',
@@ -22,6 +23,12 @@ export const KINDS = [
   'gearbox',
   'windmill',
   'armour',
+  'bulldozer',
+  'tractor',
+  'motorcycle',
+  'arm',
+  'engine',
+  'machine',
   'sculpture',
 ] as const;
 export type Kind = (typeof KINDS)[number];
@@ -46,6 +53,8 @@ export interface BuildPlan {
   wheels?: 'small' | 'street' | 'offroad';
   features: string[];
   shapes?: Shape[];
+  /** made of LEGO Technic alone */ technic?: boolean;
+  /** why this cannot be built, when it cannot */ refused?: string;
   /** the real vehicle this one is modelled on, and the body that follows from its dimensions */ real?: Real;
   body?: CarBody;
   understood: string[];
@@ -95,6 +104,37 @@ const RULES: Rule[] = [
     title: 'Gearbox',
     colors: [71, 4, 14],
   },
+  {
+    kind: 'engine',
+    rx: /(piston|combustion|petrol|diesel|in-?line|v ?\d+|(four|six|\d)[- ]cylinder) engine|engine (model|block)|silnik\w* (tlok\w*|z tlok\w*|spalinow\w*|benzynow\w*|diesl\w*|rzedow\w*|widlast\w*|v ?\d+|\d+ ?-?cylindrow\w*|(cztero|szescio|osmio)cylindrow\w*)|(model|makiet\w*) silnik\w*/,
+    title: 'Piston engine',
+    colors: [4, 0, 71],
+  },
+  {
+    kind: 'machine',
+    rx: /pump ?-?jack|nodding donkey|oil pump|kiwon\w*|pomp\w* (naftow\w*|olejow\w*)|(industrial|factory) machine|maszyn\w* przemyslow\w*/,
+    title: 'Pump jack',
+    colors: [14, 0, 4],
+  },
+  {
+    kind: 'arm',
+    rx: /(robot\w*|mechanical|industrial|gripper) arm\b|manipulator\w*|(robotyczn\w*|mechaniczn\w*|przemyslow\w*) rami\w*|rami\w* (robo\w*|mechaniczn\w*|przemyslow\w*|chwyt\w*|z chwyt\w*)/,
+    title: 'Mechanical arm',
+    colors: [25, 0, 71],
+  },
+  { kind: 'bulldozer', rx: /bull ?dozer\w*|\bdozer|spychacz\w*|spychar\w*|buldozer\w*/, title: 'Bulldozer', colors: [14, 0, 71] },
+  {
+    kind: 'motorcycle',
+    rx: /motor ?-?(cycle|bike)\w*|motocykl\w*|motorower\w*|\bchopper|\bmotor(ek|a|ze)?\b(?= (z lancuch|sportow|teren|crossow|wyscig|turystycz|szos))|(zbuduj|zrob|zaprojektuj|chce|stworz)( mi)?( \w+)? motor(ek|a)?\b/,
+    title: 'Motorcycle',
+    colors: [4, 0, 71],
+  },
+  {
+    kind: 'tractor',
+    rx: /\btractor(?!-| ?unit| ?trailer)|traktor\w*|ciagnik\w*\b(?! siodl)/,
+    title: 'Tractor',
+    colors: [2, 0, 14],
+  },
   { kind: 'excavator', rx: /excavator|digger|backhoe|kopark\w*|koparce/, title: 'Excavator', colors: [14, 0, 72] },
   { kind: 'crane', rx: /\bcrane|dzwig\w*|zuraw/, title: 'Mobile crane', colors: [14, 0, 4] },
   { kind: 'tank', rx: /\btank\b|\btanks\b|czolg\w*|panzer|armou?red vehicle/, title: 'Battle tank', colors: [288, 72, 0] },
@@ -117,7 +157,7 @@ const RULES: Rule[] = [
   },
   {
     kind: 'truck',
-    rx: /\btrucks?\b|lorry|dump|ciezarow\w*|wywrotk\w*|\btir\w*|lawet\w*|dostawcz\w*|smieciark\w*|\bvan\b|\bbus\b|autobus|ambulans|ambulance/,
+    rx: /\btrucks?\b|lorry|dump|ciezarow\w*|wywrotk\w*|\btir\w*|lawet\w*|dostawcz\w*|smieciark\w*|ciagnik\w* siodl\w*|\bvan\b|\bbus\b|autobus|ambulans|ambulance/,
     title: 'Truck',
     colors: [1, 71, 25],
   },
@@ -129,12 +169,14 @@ const RULES: Rule[] = [
   },
   {
     kind: 'car',
-    rx: /\bcars?\b|super ?car|hyper ?car|monster truck|bugatti|ferrari|lamborghini|porsche|mclaren|mercedes|\bbmw\b|\baudi\b|toyota|\bford\b|mustang|volkswagen|\bvw\b|tesla|fiat|\bopel|skoda|honda|nissan|volvo|\brac(?:e|ing|er)\b|coupe|sedan|\bsuv\w*|jeep|off-?road\w*|pick-?up|taxi|taksowk\w*|police|radiowoz\w*|\baut(?:o|a|em|ko|ka|kiem)\b|samochod\w*|terenow\w*|osobowk\w*|sportow\w*|bolid\w*|bryk[aei]\b|bryke|\bfur[aey]\b|kabriolet\w*|\bkombi\b|hatchback|limuzyn\w*|buggy|wyscig\w*|vehicle|pojazd|roadster|hot ?rod|muscle|rally/,
+    rx: /\bcars?\b|super ?car|hyper ?car|monster truck|bugatti|ferrari|lamborghini|porsche|mclaren|mercedes|\bbmw\b|\baudi\b|toyota|\bford\b|mustang|volkswagen|\bvw\b|tesla|fiat|\bopel|skoda|honda|nissan|volvo|\brac(?:e|ing|er)\b|coupe|sedan|\bsuv\w*|jeep|off-?road\w*|pick-?up|taxi|taksowk\w*|police|radiowoz\w*|\baut(?:o|a|em|ko|ka|kiem)\b|samochod\w*|terenow\w*|osobowk\w*|sportow\w*|bolid\w*|bryk[aei]\b|bryke|\bfur[aey]\b|kabriolet\w*|\bkombi\b|hatchback|limuzyn\w*|buggy|wyscig\w*|vehicle|pojazd|roadster|hot ?rod|muscle|rally|\blazik\w*|\brover/,
     title: 'Car',
     colors: [4, 0, 71],
   },
 ];
 const VEHICLES: Kind[] = ['car', 'truck', 'tank', 'excavator', 'crane'];
+/** what is built around an engine, a gearbox or an arm */
+const CARRIERS: Kind[] = [...VEHICLES, 'bulldozer', 'tractor', 'motorcycle', 'robot'];
 const CAR_STYLES: [RegExp, string, string, [number, number, number]?][] = [
   [/bugatti|chiron|veyron/, 'hyper', 'Two-tone hypercar', [1, 272, 71]],
   [/lamborghini|wedge/, 'super', 'Wedge supercar', [25, 0, 72]],
@@ -143,7 +185,7 @@ const CAR_STYLES: [RegExp, string, string, [number, number, number]?][] = [
   [/formula|formul[aey]|\bf ?1\b|bolid|open-?wheel/, 'formula', 'Formula car', [4, 15, 0]],
   [/\brac(?:e|ing|er)\b|wyscig|rally|rajdow/, 'race', 'Race car', [1, 15, 25]],
   [
-    /\bsuv\w*|g[- ]?klas\w*|g[- ]?(class|wagon)|land ?cruiser|jeep|off-?road|teren\w*|rover|4 ?x ?4|monster truck|buggy/,
+    /\bsuv\w*|g[- ]?klas\w*|g[- ]?(class|wagon)|land ?cruiser|jeep|off-?road|teren\w*|rover|\blazik|4 ?x ?4|monster truck|buggy/,
     'suv',
     'Off-road SUV',
     [288, 0, 19],
@@ -167,8 +209,14 @@ const LENGTH: Kind[] = ['house', 'bridge', 'ship'];
 const FIXED_SIZE =
   'The size of this kind of model follows from its tested chassis, so it cannot be made longer, smaller or larger. The real size is shown when it is ready.';
 
-/** Reads a request in English or Polish without any network access. */
-export function planOffline(text: string, seed = 1): BuildPlan {
+/** "lego technic", "z technica", "liftarms only", but not "technical" or "techniczny" */
+export const wantsTechnic = (text: string) => /\btechnic(?!al|z|n)\w{0,3}\b|\bliftarm/.test(fold(text));
+
+/**
+ * Reads a request in English or Polish without any network access. `technic`: only LEGO Technic may be used, because the mode is on;
+ * naming Technic in the request does the same.
+ */
+export function planOffline(text: string, seed = 1, technic = false): BuildPlan {
   const t =
     ' ' +
     fold(text)
@@ -182,9 +230,20 @@ export function planOffline(text: string, seed = 1): BuildPlan {
     const m = r.rx.exec(t);
     if (m && (!best || (m.index < best.i && !(best.r.kind === 'armour' || best.r.kind === 'mech')))) best = { r, i: m.index };
   }
-  // a gearbox named together with a vehicle is a wish for the vehicle, not the subject
-  if (best?.r.kind === 'gearbox' && !/(gear ?box|transmission|bieg\w*) (for|of|from|to|do|dla|z)\b/.test(t)) {
-    const v = RULES.find(r => VEHICLES.includes(r.kind) && r.rx.test(t));
+  technic ||= wantsTechnic(text);
+  // a gearbox or an engine named together with a vehicle is a wish for the vehicle, not the subject
+  if (
+    (best?.r.kind === 'gearbox' && !/(gear ?box|transmission|bieg\w*) (for|of|from|to|do|dla|z)\b/.test(t)) ||
+    (best?.r.kind === 'engine' && !/(engine|silnik\w*)( \w+)? (for|of|from|do|dla|od)\b/.test(t))
+  ) {
+    const v = RULES.find(r => CARRIERS.includes(r.kind) && r.rx.test(t));
+    if (v) best = { r: v, i: 0 };
+  }
+  // the arm of a digger is not the subject; a robot arm made of bricks is one of the robots
+  if (best?.r.kind === 'arm') {
+    const v = RULES.find(
+      r => (CARRIERS.includes(r.kind) && r.kind !== 'robot' && r.rx.test(t)) || (r.kind === 'robot' && !technic && /robot/.test(t)),
+    );
     if (v) best = { r: v, i: 0 };
   }
   // "off-road truck" is a truck, whichever word comes first
@@ -273,6 +332,7 @@ export function planOffline(text: string, seed = 1): BuildPlan {
   const asked = size !== 1;
   if (!SCALABLE.includes(kind)) size = 1;
   if (size !== 1) understood.push(size > 1 ? 'Larger than usual' : 'Smaller than usual');
+  const wanted = { kind, style };
   const p: BuildPlan = {
     kind,
     title,
@@ -302,7 +362,7 @@ export function planOffline(text: string, seed = 1): BuildPlan {
   const has = (rx: RegExp, f: string) => {
     if (rx.test(t)) p.features.push(f);
   };
-  has(/spoiler|wing\b|skrzydl/, 'spoiler');
+  has(/spoiler|\bwing\b|skrzydl/, 'spoiler');
   has(/stripe|\bpas(y|ki|ek|em|kiem|ami|kami)\b/, 'stripe');
   has(/chimney|komin/, 'chimney');
   has(/garden|ogrod|tree|drzew/, 'garden');
@@ -310,6 +370,18 @@ export function planOffline(text: string, seed = 1): BuildPlan {
   has(/off-?road|terenow/, 'offroad');
   has(/fast|szybk|speed/, 'fast');
   has(/strong|torque|siln[ay]|mocn/, 'torque');
+  // working tracks exist among the Technic designs only
+  const tracks = !technic && w.tracks && TRACKED.includes(kind);
+  if (technic || tracks || TECHNIC_ONLY.includes(kind)) {
+    technicFit(p);
+    if (p.kind === 'arm' && kind === 'robot') p.title = 'Mechanical arm';
+    if (kind === 'car' && real) p.title = p.style === 'suv' || p.style === 'pickup' ? 'Off-road SUV' : 'Supercar';
+    if (kind === 'truck') p.title = 'Dump truck';
+    technicWords(p, w, t, wanted);
+    if (tracks) limits.push('It is made of LEGO Technic, because working tracks are built from Technic parts.');
+    understood.unshift(`Subject: ${p.title.toLowerCase()}`);
+    return p;
+  }
   if (p.features.includes('offroad') || p.style === 'suv' || p.style === 'pickup') p.wheels = 'offroad';
   if (VEHICLES.includes(kind))
     runningGear(p, real && !w.drive && (p.style === 'suv' || p.style === 'pickup') ? { ...w, drive: real.drive[0] } : w);
@@ -320,8 +392,8 @@ export function planOffline(text: string, seed = 1): BuildPlan {
     );
   if (kind === 'mech' || kind === 'robot')
     limits.push('It moves on motor-driven wheels in its feet. Balanced walking on two legs is not simulated.');
-  if (kind === 'crane') limits.push('The boom raises and lowers loads directly. Rope winches are not simulated.');
-  if (kind === 'tank') limits.push('It runs on driven wheels. Rubber or chain tracks are not simulated.');
+  if (kind === 'crane') limits.push('The boom raises and lowers loads directly. A rope winch is not built in.');
+  if (kind === 'tank') limits.push('It runs on driven wheels. Ask for it as LEGO Technic to get working chain tracks.');
   understood.unshift(`Subject: ${real ? title[0].toLowerCase() + title.slice(1) : title.toLowerCase()}`);
   return p;
 }
@@ -396,7 +468,7 @@ function runningGear(p: BuildPlan, w: Wishes) {
   if (w.lights) no('Lights are clear and coloured parts. They do not shine.');
   if (w.winch) no('A winch is not built in.');
   if (w.trailer) no('A trailer is not built in.');
-  if (w.pneumatic) no('Pneumatic cylinders are not built in, and air pressure is not simulated.');
+  if (w.pneumatic || w.hydraulic) no('Pneumatic cylinders are not built in, and air pressure is not simulated.');
 }
 
 /** gives a car the proportions of a real one and says what follows the original and what does not */
@@ -430,7 +502,7 @@ const GEAR_FEATURES = ['independent', 'solid', 'rwd', 'fwd', 'soft', 'hard'];
 const GEAR_LINE = /^(Drive:|Suspension:|Soft shock|Hard shock|Motors?:|No suspension|Steering:)/;
 /** Applies a follow-up request such as "make it blue" or "two more floors" to an existing plan. */
 export function modifyPlan(old: BuildPlan, text: string): { plan: BuildPlan; changes: string[] } {
-  const n = planOffline(text, old.seed);
+  const n = planOffline(text, old.seed, old.technic);
   const t = fold(text);
   const p: BuildPlan = structuredClone(old);
   const changes: string[] = [];
@@ -467,7 +539,10 @@ export function modifyPlan(old: BuildPlan, text: string): { plan: BuildPlan; cha
     changes.push(`${n.length} studs long`);
   }
   const w = readWishes(t);
-  if ((old.kind === 'car' || old.kind === 'truck') && GEAR_WISHES.some(k => w[k] !== undefined)) {
+  if (
+    (old.kind === 'car' || old.kind === 'truck' || (old.technic && WHEELED.includes(old.kind))) &&
+    GEAR_WISHES.some(k => w[k] !== undefined)
+  ) {
     // the running gear as it is, with the new wishes on top
     const had = (f: string) => old.features.includes(f);
     const now: Wishes = had('independent')
@@ -480,7 +555,10 @@ export function modifyPlan(old: BuildPlan, text: string): { plan: BuildPlan; cha
     const q: BuildPlan = { ...p, features: p.features.filter(f => !GEAR_FEATURES.includes(f)), understood: [], limits: [] };
     // softer springs or another drive leave the kind of suspension as it is
     if (w.suspension === 'sprung' && now.suspension) delete w.suspension;
-    runningGear(q, { ...now, ...w });
+    if (old.technic) {
+      technicFit(q);
+      technicGear(q, { ...now, ...w });
+    } else runningGear(q, { ...now, ...w });
     p.features = q.features;
     if (q.features.includes('independent')) p.wheels = 'offroad';
     p.understood = p.understood.filter(u => !GEAR_LINE.test(u));
@@ -552,6 +630,11 @@ export const PLAN_SCHEMA = {
       enum: [...KINDS],
       description: 'Use a specific kind when it fits: those have working, tested mechanics. Use sculpture with shapes for anything else.',
     },
+    technic: {
+      type: 'boolean',
+      description:
+        'true when the request asks for LEGO Technic. Available for car, truck, tank, excavator, crane, robot, gearbox; the kinds bulldozer, tractor, motorcycle, arm (robot arm), engine (piston engine) and machine (pump jack) exist only as Technic. Technic excavators, cranes, tanks, robots and bulldozers run on working tracks and move their arms with linear actuators.',
+    },
     title: { type: 'string' },
     style: {
       type: 'string',
@@ -622,7 +705,7 @@ export const PLAN_SCHEMA = {
   },
 } as const;
 /** Checks a plan from outside; throws with a readable reason when it cannot be used. */
-export function checkPlan(j: any, colourOk: (c: number) => boolean, seed = 1): BuildPlan {
+export function checkPlan(j: any, colourOk: (c: number) => boolean, seed = 1, technic = false): BuildPlan {
   if (!j || typeof j !== 'object' || !KINDS.includes(j.kind)) throw new Error('The plan names no known kind of model.');
   const clamp = (v: any, a: number, b: number, d: number) => (Number.isFinite(+v) ? Math.max(a, Math.min(b, +v)) : d);
   const col = (v: any, d: number) => (Number.isInteger(v) && colourOk(v) ? v : d);
@@ -651,6 +734,20 @@ export function checkPlan(j: any, colourOk: (c: number) => boolean, seed = 1): B
     limits: strs(j.limits),
     source: 'claude',
   };
+  if (technic || j.technic === true || TECHNIC_ONLY.includes(p.kind)) {
+    const wanted = { kind: p.kind, style: p.style };
+    const own = p.understood;
+    p.understood = [];
+    technicFit(p);
+    const has = (f: string) => strs(j.features).includes(f);
+    const w: Wishes = {
+      ...(has('rwd') ? { drive: 'rear' } : has('fwd') ? { drive: 'front' } : {}),
+      ...(has('soft') ? { spring: 'soft' } : {}),
+    };
+    technicWords(p, w, '', wanted);
+    p.understood = [...new Set([...own, ...p.understood])];
+    return p;
+  }
   // the solid axle belongs to the sprung truck chassis; anywhere else the word would promise something that is not built
   if (p.kind !== 'truck' || !p.features.includes('independent')) p.features = p.features.filter(f => f !== 'solid');
   if (j.floors !== undefined) p.floors = Math.round(clamp(j.floors, 1, 30, 2));

@@ -4,6 +4,7 @@ import { findConnections } from '../../src/core/connect/connect.ts';
 import { fromFile, isConstructions, KINDS, makeTemplate, TEMPLATES, toFile } from '../../src/core/library/constructions.ts';
 import { Model } from '../../src/core/model/model.ts';
 import type { PartsLibrary } from '../../src/core/parts/library.ts';
+import { notTechnic } from '../../src/core/parts/technic.ts';
 import { assemble } from '../../src/core/sim/assemble.ts';
 import { buildTrains } from '../../src/core/sim/drivetrain.ts';
 import { rankTexts } from '../../src/core/text.ts';
@@ -19,7 +20,7 @@ beforeAll(async () => {
 
 describe('built-in constructions', () => {
   test.each(TEMPLATES.map(t => [t.id, t] as const))('%s holds together, turns and overlaps nowhere', async (id, t) => {
-    const p = makeTemplate(id)!;
+    const p = (await makeTemplate(id, L))!;
     expect(KINDS.some(k => k[0] === t.kind)).toBe(true);
     expect(await L.ensure(p.bricks.map(b => b.part))).toEqual([]);
     const ps = p.bricks.map((b, i) => ({ id: i, def: L.must(b.part), m: b.m }));
@@ -28,17 +29,29 @@ describe('built-in constructions', () => {
     expect(a.components).toHaveLength(1);
     expect(findClashes(ps, new Set(cs.map(c => pairKey(c.a, c.b))))).toHaveLength(0);
     expect(buildTrains(a).filter(x => x.locked)).toHaveLength(0);
-    expect(a.hinges.length).toBeGreaterThan(3);
-    // every motor or servo it brings has a control, on that very part
-    for (const c of p.controls) expect(L.must(p.bricks[c.index].part).name).toMatch(/motor/i);
-    const motors = ps.filter(x => /motor/i.test(x.def.name)).length;
-    expect(p.controls).toHaveLength(motors);
+    // something in it moves
+    expect(a.hinges.length).toBeGreaterThan(id.startsWith('tech-') ? 0 : 3);
+    // every motor or servo it brings has a control, on that very part; levers and cylinders may have one too
+    const operated = new Set(p.controls.map(c => c.index));
+    for (const x of ps) if (x.def.role.motor) expect(operated.has(x.id), x.def.name).toBe(true);
+    if (!id.startsWith('tech-')) for (const c of p.controls) expect(L.must(p.bricks[c.index].part).name).toMatch(/motor/i);
+    // the assemblies for LEGO Technic models contain nothing else
+    if (id.startsWith('tech-'))
+      expect([
+        ...notTechnic(
+          p.bricks.map(b => b.part),
+          L,
+        ).keys(),
+      ]).toEqual([]);
   });
 });
 
 describe('constructions in a file', () => {
-  const p = makeTemplate('road')!;
-  const c = { id: 'a', name: 'Podwozie „A”', about: '', made: 5, ...p };
+  let p: NonNullable<Awaited<ReturnType<typeof makeTemplate>>>, c: { id: string; name: string; about: string; made: number } & typeof p;
+  beforeAll(async () => {
+    p = (await makeTemplate('road', L))!;
+    c = { id: 'a', name: 'Podwozie „A”', about: '', made: 5, ...p };
+  });
   test('come back as they were', () => {
     const t = toFile([c]);
     expect(isConstructions(t)).toBe(true);
@@ -60,9 +73,9 @@ describe('constructions in a file', () => {
 });
 
 describe('adding a construction to a model', () => {
-  test('is one step, and its groups and controls do not mix with those already there', () => {
+  test('is one step, and its groups and controls do not mix with those already there', async () => {
     const m = new Model();
-    const p = makeTemplate('platform')!;
+    const p = (await makeTemplate('platform', L))!;
     const a = m.add(p.bricks, 'Add', p);
     const b = m.add(p.bricks, 'Add', p);
     expect(m.undoStack).toHaveLength(2);

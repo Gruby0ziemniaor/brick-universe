@@ -98,7 +98,7 @@ describe('improvements', () => {
     const r = await build(L, planOffline('off-road car'), {}, { rounds: 1 });
     const x = await improve(L, items(r), { settle });
     const p = x.list.find(i => i.kind === 'shocks')!;
-    expect(p.add.every(b => b.part === '41838')).toBe(true);
+    expect(p.add.every(b => b.part === '76138' && b.color === 71)).toBe(true);
     expect(p.after.press!).toBeGreaterThan(p.before.press! * 1.8);
     expect(p.after.press!).toBeLessThan(0.6);
     // the calculated speed through both differentials is the one it drives at

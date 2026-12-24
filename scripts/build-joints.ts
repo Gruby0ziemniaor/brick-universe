@@ -1,6 +1,6 @@
 /**
  * Joints that the parts database did not hold: balls and ball sockets of steering and suspension parts, and the pieces of parts
- * that bend or slide (universal joints, shock absorbers).
+ * that bend or slide (universal joints, shock absorbers, linear actuators, pneumatic cylinders).
  *   node scripts/build-joints.ts <ldraw dir> <shadow dir> [out file]
  * Balls and sockets come from the LDCad shadow library. The end sockets of steering links have no entry there; they are read
  * from the geometry of the LDraw file (see LINKS), and so is one pin that is described at one end only (see FIXED).
@@ -60,6 +60,11 @@ const CV: Record<string, 'M' | 'F'> = { '52730': 'F', '52731': 'M', '32494': 'M'
 
 /** parts whose record misses a connector: here the end that the LDraw file draws with a pin the shadow library does not describe */
 const FIXED: Record<string, Connector[]> = {
+  // the end web of a crankshaft: the hole for its axle, and the stub that carries the connecting rod (read from the LDraw file)
+  '2853': [
+    { k: 'c', g: 'F', p: [0, 0, -10], a: [0, 0, -1], x: [1, 0, 0], len: 10, s: [['A', 6, 10]], caps: 'one' },
+    { k: 'c', g: 'M', p: [-10, 0, 20], a: [0, 0, -1], x: [1, 0, 0], len: 30, s: [['A', 6, 30]], caps: 'one' },
+  ],
   '32556': [
     {
       k: 'c',
@@ -96,7 +101,7 @@ for (const [id, name] of names) {
   const seen = new Set<string>();
   const own = l.filter(c => !seen.has(JSON.stringify(c)) && seen.add(JSON.stringify(c)));
   if (own.length) con[id] = own;
-  if (/Shock Absorber .*(Complete|Extended|Extended Position, not)|Universal Joint .*\(Complete\)/.test(name)) {
+  if (/Shock Absorber .*(Complete|Extended|Extended Position, not)|Universal Joint .*\(Complete\)|(Linear Actuator|Pneumatic Cylinder) .*\((Contracted|Retracted|Extended)\)/.test(name)) {
     const t = [...(src(id + '.dat') ?? '').matchAll(/^\s*1\s+(\S+)\s+((?:\S+\s+){12})(.+)$/gm)].map(
       m =>
         [

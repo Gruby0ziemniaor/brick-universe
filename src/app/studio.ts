@@ -12,6 +12,7 @@ import { partsSource } from './partsource.ts';
 import { tr, type Lang } from './i18n/i18n.ts';
 import { kv, onProblem, openFiles, saveFile } from './storage.ts';
 import { Store } from './store.ts';
+import { isTechnic } from '../core/parts/technic.ts';
 import type { Currency } from '../core/pricing/estimate.ts';
 import { count } from '../core/text.ts';
 
@@ -40,6 +41,7 @@ export interface Settings {
   currency: Currency;
   language: 'auto' | Lang;
   /** ask before building when a description is vague */ ask: boolean;
+  /** new designs from the start screen: LEGO Technic only */ technic: boolean;
 }
 export const DEFAULTS: Settings = {
   theme: 'dark',
@@ -63,6 +65,7 @@ export const DEFAULTS: Settings = {
   currency: 'EUR',
   language: 'auto',
   ask: true,
+  technic: false,
 };
 export interface Toast {
   id: number;
@@ -83,6 +86,7 @@ export interface AppState {
   settings: Settings;
   projects: ProjectMeta[];
   gpuLost: boolean;
+  /** the open model may hold LEGO Technic only */ technic: boolean;
 }
 
 export const app = new Store<AppState>({
@@ -99,6 +103,7 @@ export const app = new Store<AppState>({
   settings: DEFAULTS,
   projects: [],
   gpuLost: false,
+  technic: false,
 });
 export const lib = new PartsLibrary(partsSource(document.baseURI));
 export const store = new ProjectStore(kv);
@@ -191,13 +196,49 @@ export const onModelChange = (f: () => void) => {
 };
 let timer = 0;
 export function touched() {
+  if (app.state.technic !== model.technic) app.set({ technic: model.technic });
   if (!app.state.dirty) app.set({ dirty: true });
   clearTimeout(timer);
   if (app.state.settings.autosave) timer = window.setTimeout(() => void save(), 1500);
   for (const f of changeListeners) f();
 }
+/** does this part belong to LEGO Technic? */
+export const technicPart = (id: string) => {
+  const k = lib.resolve(id);
+  return isTechnic(k ? lib.byId.get(k) : undefined);
+};
+/** Switches the open model to LEGO Technic only, or back. Parts that do not belong are taken out, after a question. */
+export async function setTechnic(on: boolean) {
+  const odd = on ? [...model.bricks.values()].filter(b => !technicPart(b.part)).length : 0;
+  if (
+    odd &&
+    !(await ask(
+      'Use LEGO Technic only?',
+      `${count(odd, 'part')} in this model ${odd === 1 ? 'is' : 'are'} not LEGO Technic and will be taken out. You can undo it.`,
+      'Take them out',
+    ))
+  )
+    return;
+  model.setTechnic(on);
+  if (on)
+    say(odd ? `LEGO Technic only. Taken out: ${count(odd, 'part')}` : 'LEGO Technic only: bricks and plates cannot get into this model');
+  else say('All parts are allowed again');
+}
 function setModel(m: Model) {
   model = m;
+  m.isTechnic = technicPart;
+  m.onRefused = l =>
+    say(
+      `Left out, because this model is LEGO Technic only: ${count(l.length, 'part')} (${[...new Set(l)].slice(0, 3).join(', ')})`,
+      'warn',
+    );
+  // a file from elsewhere can claim to be Technic and hold other parts
+  if (m.technic && [...m.bricks.values()].some(b => !technicPart(b.part))) {
+    m.technic = false;
+    const n = m.setTechnic(true);
+    say(`This model is LEGO Technic only. Parts that do not belong were taken out: ${n}`, 'warn');
+  }
+  app.set({ technic: m.technic });
   m.on(() => touched());
   refs.editor?.setModel(m);
   for (const f of changeListeners) f();

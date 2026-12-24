@@ -267,11 +267,50 @@ export function gearSwaps(ps: Placed[], cs: Connection[]): Swap[] {
   );
 }
 
-const SHOCK: Record<string, { other: string; hard: boolean }> = {
-  '41838': { other: '76138', hard: false },
-  '76138': { other: '41838', hard: true },
+/** the shock absorbers of one size with the other spring, and the colour that one is made in */
+export const SHOCK: Record<string, { other: string; color: number; hard: boolean }> = {
+  '41838': { other: '76537', color: 14, hard: false },
+  '73129': { other: '76537', color: 14, hard: false },
+  '76138': { other: '76537', color: 14, hard: false },
+  '76537': { other: '76138', color: 71, hard: true },
 };
 
+/** short mark that changes when parts are added, taken away, moved or recoloured */
+export function fingerprint(l: { part: string; color: number; m: Mat }[]) {
+  let h = 0;
+  for (const b of l) {
+    let k = 2166136261;
+    for (const c of `${b.part}|${b.color}|${b.m.slice(0, 3).map(v => Math.round(v))}`) k = Math.imul(k ^ c.charCodeAt(0), 16777619);
+    h = (h + (k >>> 0)) % 4294967296;
+  }
+  return `${l.length}-${h.toString(36)}`;
+}
+export interface State {
+  ps: Placed[];
+  cs: Connection[];
+  r: Report;
+  x: Metrics;
+}
+/** a model with its report and the numbers that proposals are judged by */
+export function measure(ps: Placed[], press?: number[] | null, cs = findConnections(ps)): State {
+  const r = analyse(ps, { conns: cs });
+  const d = mechanics(ps, r);
+  return {
+    ps,
+    cs,
+    r,
+    x: {
+      parts: ps.length,
+      mass: r.mass,
+      use: r.strength?.worst ?? null,
+      tip: r.stability?.stable ? r.stability.tip : r.stability ? 0 : null,
+      speed: d.drive?.speed ?? null,
+      pull: d.drive?.pull ?? null,
+      slope: d.slope?.deg ?? null,
+      press: press?.length ? Math.max(...press) : null,
+    },
+  };
+}
 export async function improve(
   lib: PartsLibrary,
   items: Item[],
@@ -284,33 +323,7 @@ export async function improve(
       const def = lib.get(b.part);
       return def ? [{ id: b.id, def, m: b.m }] : [];
     });
-  interface State {
-    ps: Placed[];
-    cs: Connection[];
-    r: Report;
-    x: Metrics;
-  }
-  const state = (l: Item[], press?: number[] | null): State => {
-    const ps = place(l),
-      cs = findConnections(ps);
-    const r = analyse(ps, { conns: cs });
-    const d = mechanics(ps, r);
-    return {
-      ps,
-      cs,
-      r,
-      x: {
-        parts: ps.length,
-        mass: r.mass,
-        use: r.strength?.worst ?? null,
-        tip: r.stability?.stable ? r.stability.tip : r.stability ? 0 : null,
-        speed: d.drive?.speed ?? null,
-        pull: d.drive?.pull ?? null,
-        slope: d.slope?.deg ?? null,
-        press: press?.length ? Math.max(...press) : null,
-      },
-    };
-  };
+  const state = (l: Item[], press?: number[] | null) => measure(place(l), press);
   o.progress?.(0.02, 'Measuring the model as it is');
   await lib.ensure([...BRACE.map(b => b[0]), ...Object.values(SHOCK).map(v => v.other)]);
   const base = state(items);
@@ -391,7 +404,7 @@ export async function improve(
       soft = shocks.every(b => !SHOCK[b.part].hard);
     const p = base.x.press;
     if ((hard && p < 0.2) || (soft && p > 0.55)) {
-      const add = shocks.map(({ id: _, ...b }) => ({ ...b, part: SHOCK[b.part].other }));
+      const add = shocks.map(({ id: _, ...b }) => ({ ...b, part: SHOCK[b.part].other, color: SHOCK[b.part].color }));
       const s = attempt(
         shocks.map(b => b.id),
         add,

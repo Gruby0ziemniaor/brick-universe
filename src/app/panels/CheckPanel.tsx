@@ -8,6 +8,7 @@ import { look } from '../better.ts';
 import { check, runCheck } from '../check.ts';
 import { Bar, Btn } from '../ui/kit.tsx';
 import { About, Better } from './Better.tsx';
+import { EngineeringReport } from './Engineering.tsx';
 import { Requirements } from './Requirements.tsx';
 import { findings, type Finding } from '../../core/analysis/findings.ts';
 
@@ -81,6 +82,7 @@ export function CheckPanel({ editor }: { editor: Editor }) {
           ))}
         </div>
       )}
+      <EngineeringReport editor={editor} show={show} />
       <Requirements />
       {r && !stale && <About editor={editor} show={show} />}
       <Better editor={editor} />

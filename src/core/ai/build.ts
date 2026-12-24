@@ -13,6 +13,7 @@ import type { V3 } from '../math.ts';
 import { generate } from './generators.ts';
 import { compose, COMPOSE_PARTS, type Composed } from './compose.ts';
 import { BRICKIFY_PARTS } from './brickify.ts';
+import { finishTechnic, technicDesign } from './machinery.ts';
 import type { Item, KitControl } from './kit.ts';
 import type { BuildPlan } from './plan.ts';
 
@@ -86,6 +87,8 @@ export async function build(
   };
   await step(0, plan.understood.join(', ') || plan.title);
   await step(1, `${plan.title}${plan.style !== 'standard' ? `, ${plan.style} style` : ''}`);
+  if (plan.refused) throw new Error(plan.refused);
+  if (plan.technic) return buildTechnic(lib, plan, { stop, step, log, hooks });
   let d = generate(plan);
   const ids = [...new Set([...BRICKIFY_PARTS, ...COMPOSE_PARTS, ...d.kit.items.map(i => i.part)])];
   await step(
@@ -168,4 +171,73 @@ export async function build(
     `${checks.parts} parts, ${(checks.mass / 1000).toFixed(2)} kg, busiest joint at ${Math.round(use * 100)}% of its strength at rest`,
   );
   return { items: r.items, groups: r.groups, controls: r.controls, checks, notes: [...d.notes, ...plan.limits], log };
+}
+
+/**
+ * A construction made of Technic parts alone. The design already holds its shape and its mechanics, so nothing is filled in: the pins
+ * are found from the holes that line up, and then the same checks follow as for every other model.
+ */
+async function buildTechnic(
+  lib: PartsLibrary,
+  plan: BuildPlan,
+  { stop, step, log, hooks }: { stop: () => void; step: (i: number, note: string) => Promise<void>; log: string[]; hooks: BuildHooks },
+): Promise<BuildResult> {
+  const k = technicDesign(plan);
+  const laid = k.items.length;
+  await step(2, `${new Set(k.items.map(i => i.part)).size} kinds of LEGO Technic parts, no bricks or plates`);
+  await finishTechnic(k, lib);
+  const ps = placed(lib, k.items);
+  const [a, b] = [0, 2].map(i => {
+    const v = ps.map(p => p.m[i] / 20);
+    return Math.round(Math.max(...v) - Math.min(...v)) + 1;
+  });
+  await step(3, `about ${a} by ${b} modules on the ground`);
+  const cs = findConnections(ps),
+    mech = assemble(ps, cs),
+    trains = buildTrains(mech);
+  const motors = k.controls.filter(c => ps[c.index].def.role.motor).length;
+  const list = (
+    [
+      [motors, 'motors'],
+      [mech.meshes.length, 'gear pairs'],
+      [mech.belts.length, 'chains or tracks'],
+      [mech.rams.length, 'linear actuators'],
+      [mech.pistons.length, 'pistons'],
+      [mech.shifts.length, 'driving rings'],
+      [mech.hinges.length, 'turning joints'],
+    ] as const
+  ).filter(([n]) => n);
+  await step(4, list.map(([n, what]) => `${what}: ${n}`).join(', '));
+  await step(5, `${cs.length} connections, ${k.items.length - laid} pins put into holes that line up`);
+  await step(6, `${ps.length} parts`);
+  for (let n = 0; n < k.items.length; n += Math.max(8, Math.ceil(k.items.length / 24))) {
+    stop();
+    hooks.preview?.(k.items.slice(0, n));
+    hooks.progress?.(n / k.items.length);
+    await new Promise(r => setTimeout(r, 0));
+  }
+  await step(7, `${ps.length} parts, ${cs.length} connections`);
+  const clashes = findClashes(ps, new Set(cs.map(c => pairKey(c.a, c.b)))).length;
+  stop();
+  const weak = selfWeight(ps, cs).interfaces;
+  const use = pull(weak),
+    w = weak[0];
+  await step(8, clashes ? `${clashes} parts overlap` : 'no part overlaps another, nothing to strengthen');
+  const checks: BuildChecks = {
+    parts: ps.length,
+    mass: ps.reduce((s, p) => s + p.def.mass, 0),
+    clashes,
+    pieces: mech.components.length,
+    motors,
+    gearsLocked: trains.filter(t => t.locked).length,
+    worstUse: use,
+    weakest: w ? `${ps[w.a].def.name} on ${ps[w.b].def.name}` : '',
+    leftOut: 0,
+    rounds: 1,
+  };
+  await step(
+    9,
+    `${checks.parts} parts, ${(checks.mass / 1000).toFixed(2)} kg, busiest joint at ${Math.round(use * 100)}% of its strength at rest`,
+  );
+  return { items: k.items, groups: k.groups, controls: k.controls, checks, notes: [...k.notes, ...plan.limits], log };
 }

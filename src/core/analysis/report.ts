@@ -2,10 +2,10 @@
 import type { Placed, Connection } from '../connect/connect.ts';
 import { findConnections } from '../connect/connect.ts';
 import { findClashes, pairKey, type Clash } from './collide.ts';
-import { selfWeight, supports } from './structure.ts';
+import { selfWeight, standing } from './structure.ts';
 import { assemble, type Mechanism } from '../sim/assemble.ts';
 import { buildTrains, evenRates } from '../sim/drivetrain.ts';
-import { aabb, xf, type V3 } from '../math.ts';
+import { aabb, axisAngle, cross, mul, unit, xf, type V3 } from '../math.ts';
 
 export interface MotorReport {
   brick: number;
@@ -16,6 +16,7 @@ export interface MotorReport {
 export interface Stability {
   stable: boolean;
   /** smallest tilt that makes the model fall over, degrees */ tip: number;
+  /** how far it leans because its feet are not at the same height, degrees */ lean: number;
   /** centre of mass above the ground, cm */ height: number;
   com: V3;
   hull: [number, number][];
@@ -43,7 +44,13 @@ export const hasPower = (ps: Placed[]) => ps.some(p => p.def.role.battery);
 
 export function stability(ps: Placed[]): Stability | null {
   if (!ps.length) return null;
-  const base = supports(ps);
+  const { on: base, lean, a: sx, b: sz } = standing(ps);
+  if (lean) {
+    // turned so that the plane it stands on is level again
+    const n = unit([-sx, 1, -sz]);
+    const R = axisAngle(unit(cross(n, [0, 1, 0])), Math.acos(n[1]));
+    ps = ps.map(p => ({ ...p, m: mul([0, 0, 0, ...R], p.m) }));
+  }
   let M = 0;
   const c: V3 = [0, 0, 0];
   for (const p of ps) {
@@ -78,7 +85,7 @@ export function stability(ps: Placed[]): Stability | null {
   }
   if (hull.length < 3) margin = Math.min(margin, 0);
   const h = Math.max(1, floor - c[1]);
-  return { stable: margin > 0.5, tip: Math.max(0, (Math.atan2(margin, h) * 180) / Math.PI), height: h * 0.04, com: c, hull };
+  return { stable: margin > 0.5, lean, tip: Math.max(0, (Math.atan2(margin, h) * 180) / Math.PI), height: h * 0.04, com: c, hull };
 }
 function convex(p: [number, number][]): [number, number][] {
   const s = [...p].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -106,13 +113,15 @@ export function motorReports(ps: Placed[], m: Mechanism): MotorReport[] {
       const outputs: MotorReport['outputs'] = [];
       if (!t.locked)
         for (const [h, r] of evenRates(t, mh)) {
-          if (h === mh || Math.abs(r) < 1e-6) continue;
+          if (Math.abs(r) < 1e-6) continue;
           const H = m.hinges[h];
           const a = m.islands[H.a].parts,
             b = m.islands[H.b].parts;
           // the side that turns is the smaller one, but a wheel turns even when the arm that holds it has fewer parts
           const rolls = (l: Placed[]) => l.length < 40 && l.some(p => p.def.role.wheel);
           const side = rolls(a) !== rolls(b) ? (rolls(a) ? a : b) : a.length < b.length ? a : b;
+          // its own shaft counts only when more than axles and gears sit on it
+          if (h === mh && side.every(p => p.def.role.axle || p.def.role.gear || p.def.role.bush || p.def.role.pin)) continue;
           outputs.push({ ratio: r, parts: side.map(p => p.id).filter(i => i >= 0) });
         }
       out.push({ brick, name: byId.get(brick)!.def.name, locked: t.locked, outputs });

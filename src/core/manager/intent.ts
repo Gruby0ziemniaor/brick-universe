@@ -1,5 +1,6 @@
 /** Turns a sentence (English or Polish) into calls of the manager's tools, without any network. */
 import { DISTANCE, testDef, type TestId } from '../lab/lab.ts';
+import { readChanges } from '../rebuild/changes.ts';
 import { fold } from '../text.ts';
 import { topicOf } from './topics.ts';
 export interface Call {
@@ -189,6 +190,20 @@ export function understand(text: string, c: Context): Call[] {
     )
   )
     return one('diagnose');
+  if (c.parts && /raport\w* (inzynier|konstrukc|techniczn)\w*|(engineering|technical) report|inzyniersk\w* raport/.test(t))
+    return one('engineering_report');
+  // a change with a clear aim is made on a copy: "wydłuż rozstaw osi", "fit bigger wheels"
+  if (
+    c.parts &&
+    !question &&
+    /\b(zmien\w*|zamien\w*|wymien\w*|wydluz\w*|przedluz\w*|skroc\w*|zwieksz\w*|zmniejsz\w*|podnies\w*|podwyzsz\w*|przerob\w*|przebuduj\w*|dodaj|daj|zamontuj\w*|zaloz\w*|wzmocni\w*|usztywni\w*|utwardz\w*|zmiekcz\w*|zrob|change|swap|replace|exchange|lengthen|shorten|extend|raise|lift|fit|add|give|turn|convert|reinforce|stiffen|make|increase|reduce)\b/.test(
+      t,
+    )
+  ) {
+    const l = readChanges(t).filter(x => c.plan || x.kind !== 'design');
+    if (l.some(x => x.kind !== 'reinforce') || (l.length && /\bram[aey]\b|podwozi\w*|frame|chassis/.test(t)))
+      return one('changed_version', { change: text.trim() });
+  }
   if (
     c.parts &&
     !/^(how|jak)\b/.test(t) &&

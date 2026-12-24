@@ -108,7 +108,7 @@ describe('where a held part fits', () => {
 
 describe('left, right and the springs', () => {
   it('a car carries more on the side a weight lies on', async () => {
-    const t = makeTemplate('trail-4x4')!;
+    const t = (await makeTemplate('trail-4x4', L))!;
     await L.ensure([...t.bricks.map(b => b.part), '84599']);
     const ps = t.bricks.map((b, i) => ({ id: i + 1, def: L.must(b.part), m: b.m }));
     const even = balance(ps, -1)!;
@@ -121,7 +121,7 @@ describe('left, right and the springs', () => {
     expect(cornerOf([150, 0, -200], b, 1)).toEqual({ front: false, side: 'right' });
   });
   it('the gauges show the load: a heavier car presses its springs in further, at all four wheels', async () => {
-    const t = makeTemplate('trail-4x4')!;
+    const t = (await makeTemplate('trail-4x4', L))!;
     await L.ensure(t.bricks.map(b => b.part));
     const ps = t.bricks.map((b, i) => ({ id: i + 1, def: L.must(b.part), m: b.m }));
     const low = Math.max(...ps.map(p => aabb(p.m, p.def.bd)[4]));
@@ -192,7 +192,7 @@ describe('a similar part in the same place', () => {
     expect(f('no-such-part')).toEqual([]);
   });
   it('keeps every neighbour and stays clear of the others', async () => {
-    const t = makeTemplate('trail-4x4')!;
+    const t = (await makeTemplate('trail-4x4', L))!;
     await L.ensure(t.bricks.map(b => b.part));
     const ix = new SceneIndex();
     t.bricks.forEach((b, i) => ix.add({ id: i + 1, def: L.must(b.part), m: b.m }));

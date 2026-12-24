@@ -2,7 +2,7 @@
 
 > Written by `npm run qa`. The source is one JSON file per bug in this folder. How to register one: [BUG_REPORT_TEMPLATE.md](../BUG_REPORT_TEMPLATE.md).
 
-37 bugs, 0 open.
+39 bugs, 2 open.
 
 ## BUG-001
 
@@ -1429,4 +1429,73 @@ History:
 - 2026-12-24 01:44 **reopened** by tester, version 1.1.0, source `da484011908430c9`: Executed again: still failing in LAB-21.
 - 2026-12-24 01:44 **fixed** by developer, version 1.1.0, source `a100b69ccaba6130`: Contact forces are cut down to what momentum, weight and driven plates can give in one step; the reports of tests without wedged pieces are unchanged.
 - 2026-12-24 01:45 **verified** by tester, version 1.1.0, source `a100b69ccaba6130`: Executed again: LAB-21 passed.
+
+## BUG-038
+
+**The grey shock absorber is twice as strong as the real one**
+
+- Severity: **Medium**
+- Status: **open**
+- Area: mechanics; cases SUS-08
+- Found: 2026-12-24 in version 1.1.1 (source `862e4fe50f448717`), Linux 6.18.44-fc-v5705
+
+Shock absorber 76138 (grey, the one used in most sets) had the strength of the yellow one, 1,135 g instead of about 530 g. Its LDraw name calls it stiff, builders and shops know it as the soft one. Cars built by the program sat on springs that hardly moved. The softer replacement the program proposed (41838) is in no set known to Rebrickable.
+
+Steps:
+
+1. Ask for an independent suspension
+2. Look at the shock absorbers in the test lab
+3. Compare with the measurements at Eurobricks, topics 41909 and 103445
+
+Expected: 76138 gives way completely under 430 to 650 g, 76537 under 1,050 to 1,350 g.
+
+Actual:
+
+```text
+76138 needs 1,135 g. Test: 'grey: expected 1135 to be less than 650'.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/parts/roles.ts:99`
+
+Recommended repair: Take the figures from the measurements by colour, and use only shock absorbers that are found in sets.
+
+History:
+
+- 2026-12-24 13:33 **open** by tester, version 1.1.1, source `862e4fe50f448717`: Found and reproduced.
+
+## BUG-039
+
+**The check says a standing car falls over when its front wheels are smaller**
+
+- Severity: **Medium**
+- Status: **open**
+- Area: mechanics; cases SUS-09
+- Found: 2026-12-24 in version 1.1.1 (source `862e4fe50f448717`), Linux 6.18.44-fc-v5705
+
+Only parts at the very lowest point counted as support. A model with wheels at slightly different heights was said to fall over, and its strength was calculated as if it hung on the lower axle. In reality it leans by one or two degrees and stands on all wheels.
+
+Steps:
+
+1. Build a cart whose front wheels end 12 LDU above the rear ones
+2. Open Check
+
+Expected: It stands and leans by 1.7 degrees.
+
+Actual:
+
+```text
+'Falls over: The centre of mass is outside the area it stands on.' Test: 'it has a wheel at every corner: expected false to be true'.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/analysis/report.ts:44`, `src/core/analysis/structure.ts:691`
+
+Recommended repair: Tilt the model about the edge it stands on until the next part touches the ground.
+
+History:
+
+- 2026-12-24 13:33 **open** by tester, version 1.1.1, source `862e4fe50f448717`: Found and reproduced.
 

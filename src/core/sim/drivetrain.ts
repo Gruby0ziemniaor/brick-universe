@@ -4,6 +4,7 @@
  * none when the gears lock each other.
  */
 import type { Mechanism } from './assemble.ts';
+import { shiftRow } from './drives.ts';
 
 export interface Train {
   hinges: number[];
@@ -53,7 +54,8 @@ export function nullspace(C: number[][], n: number): number[][] {
 export function buildTrains(m: Mechanism): Train[] {
   const p = m.hinges.map((_, i) => i);
   const find = (i: number): number => (p[i] === i ? i : (p[i] = find(p[i])));
-  for (const terms of [...m.meshes.map(g => g.terms), ...m.couplings, ...m.loops]) for (const [h] of terms) p[find(h)] = find(terms[0][0]);
+  const joints = [...m.couplings, ...m.shifts.map(shiftRow).filter(r => r !== null)];
+  for (const terms of [...m.meshes.map(g => g.terms), ...joints, ...m.loops]) for (const [h] of terms) p[find(h)] = find(terms[0][0]);
   const sets = new Map<number, number[]>();
   m.hinges.forEach((_, i) => {
     const r = find(i);
@@ -63,7 +65,7 @@ export function buildTrains(m: Mechanism): Train[] {
   for (const hs of sets.values()) {
     const motors = hs.filter(h => m.hinges[h].motor);
     const meshes = m.meshes.map((_, i) => i).filter(i => hs.includes(m.meshes[i].terms[0][0]));
-    const shafts = m.couplings.filter(t => hs.includes(t[0][0]));
+    const shafts = joints.filter(t => hs.includes(t[0][0]));
     if (!motors.length && !meshes.length && !shafts.length) continue;
     const loops = m.loops.filter(t => hs.includes(t[0][0]));
     const C = [...meshes.map(i => m.meshes[i].terms), ...shafts, ...loops].map(t => {
@@ -94,7 +96,8 @@ export function buildTrains(m: Mechanism): Train[] {
       M,
       dof,
       locked: dof === 0 || (motors.length > 0 && motors.every(h => N[hs.indexOf(h)].every(v => Math.abs(v) < 1e-9))),
-      worm: meshes.some(i => m.meshes[i].worm),
+      // the screw of an actuator holds what it carries, just as a worm gear does
+      worm: meshes.some(i => m.meshes[i].worm) || m.rams.some(r => hs.includes(r.turn)),
     });
   }
   return out;

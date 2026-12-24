@@ -4,6 +4,23 @@
  */
 import type { Connection, Placed } from '../connect/connect.ts';
 import type { PartDef } from '../parts/library.ts';
+import {
+  findBelts,
+  findLoops,
+  findPistons,
+  findRams,
+  findShifts,
+  openRams,
+  partOf,
+  pickPistons,
+  pieceId,
+  type Belt,
+  type Piston,
+  type Shift,
+  type Ram,
+  type Row,
+} from './drives.ts';
+export { partOf, pieceId };
 import { add, cross, dot, mul, mulS, norm, sub, unit, xd, xf, aabb, type Mat, type V3 } from '../math.ts';
 
 export interface Island {
@@ -79,6 +96,10 @@ export interface Mechanism {
   unresolved: [number, number][];
   /** independently floating groups of islands */
   components: number[][];
+  /** linear actuators and pneumatic cylinders that move something */ rams: Ram[];
+  /** chains and tracks around their wheels */ belts: Belt[];
+  /** pistons that follow a crankshaft */ pistons: Piston[];
+  /** driving rings that change the gears of a gearbox */ shifts: Shift[];
 }
 
 /** Friction torque in N·cm for connections that turn stiffly. Engineering estimates. */
@@ -161,8 +182,14 @@ export function mobilityLocks(
     const m = cross(mulS(p, S), u);
     return [u[0], u[1], u[2], m[0], m[1], m[2]];
   };
-  for (const h of hinges)
-    for (let i = 1; i < h.bodies.length; i++) E.push({ a: h.bodies[0], b: h.bodies[i], tw: [twist(h.p, unit(h.axis))], col: 0 });
+  // rates are counted from a body that is held in other places too: a pin that only passes through turns freely, and measured
+  // against it nothing on its line would ever seem to be locked
+  const uses = new Map<number, number>();
+  for (const x of [...hinges.flatMap(h => h.bodies), ...balls.flatMap(b => [b.a, b.b])]) uses.set(x, (uses.get(x) ?? 0) + 1);
+  for (const h of hinges) {
+    const hub = h.bodies.reduce((m, x) => (uses.get(x)! > uses.get(m)! ? x : m));
+    for (const x of h.bodies) if (x !== hub) E.push({ a: hub, b: x, tw: [twist(h.p, unit(h.axis))], col: 0 });
+  }
   for (const b of balls) E.push({ a: b.a, b: b.b, tw: [twist(b.p, [1, 0, 0]), twist(b.p, [0, 1, 0]), twist(b.p, [0, 0, 1])], col: 0 });
   const adj = new Map<number, number[]>();
   E.forEach((e, i) => {
@@ -306,10 +333,6 @@ function halvesOf(d: PartDef): { def: PartDef; m: Mat }[] {
   }
   return h;
 }
-/** pieces of a part that moves in itself get numbers below zero, so that they never meet those of real parts */
-export const pieceId = (part: number, k: number) => -(part * 8 + k);
-export const partOf = (id: number) => (id < 0 ? Math.floor(-id / 8) : id);
-
 /** Universal joints come as one part, but their two forks turn with different shafts. */
 function openJoints(ps: Placed[], conns: Connection[]) {
   const joints: { a: number; b: number; p: V3; axis: V3 }[] = [];
@@ -342,8 +365,14 @@ function eyes(p: Placed, cs: Connection[]) {
   return norm(sub(g.c.p, f.c.p)) < 30 || g.o === f.o ? null : { f, g };
 }
 
-export function assemble(all: Placed[], given: Connection[]): Mechanism {
-  const { ps, conns, joints } = openJoints(all, given);
+export function assemble(all: Placed[], given: Connection[], whole = new Set<number>()): Mechanism {
+  // links of tracks and the pistons of an engine follow the wheels and cranks that move them; no island holds them
+  const loops = findLoops(all, given),
+    picked = pickPistons(all);
+  const led = new Set([...loops.flat(2), ...picked.flatMap(k => [k.rod, k.piston])].map(p => p.id));
+  const free0 = led.size ? given.filter(c => !led.has(c.a) && !led.has(c.b)) : given;
+  const rams = openRams(led.size ? all.filter(p => !led.has(p.id)) : all, free0, whole);
+  const { ps, conns, joints } = openJoints(rams.ps, rams.conns);
   const ix = new Map(ps.map((p, i) => [p.id, i]));
   const U = new Union(ps.length);
   const link = conns.filter(c => ix.has(c.a) && ix.has(c.b));
@@ -545,6 +574,12 @@ export function assemble(all: Placed[], given: Connection[]): Mechanism {
     const built = norm(sub(g.c.p, f.c.p));
     spr.push({ part: id, a, b, pa: f.c.p, pb: g.c.p, k: sp.k, c: sp.c, rest: built + sp.preload, least: built - sp.travel });
   }
+  const mainHinges = hinges.length;
+  const at = new Map<number, Hinge[]>();
+  for (const h of hinges) for (const i of [h.a, h.b]) (at.get(i) ?? at.set(i, []).get(i)!).push(h);
+  const rate = (i: number, from: number, p: V3, a: V3): Row | null => relRate(i, from, p, a, hinges, at);
+  const { rams: moved, rigid } = findRams(all, rams.open, islandOf, i => islands[i].mass, hinges, rate);
+  if (rigid.length) return assemble(all, given, new Set([...whole, ...rigid]));
   const { struts, couplings, loose } = shafts(
     turning.map(q => ({ a: islandOf.get(q.a)!, b: islandOf.get(q.b)!, p: q.p })),
     islands,
@@ -569,6 +604,17 @@ export function assemble(all: Placed[], given: Connection[]): Mechanism {
   }
 
   const { meshes, unresolved } = findMeshes(ps, islandOf, hinges);
+  const { belts, rows } = findBelts(loops, ps, islandOf, hinges, gearAxis, rate);
+  const pistons = findPistons(picked, ps, islandOf, hinges, rate);
+  const shifts = findShifts(ps, islandOf, gearAxis, rate);
+  couplings.push(...moved.flatMap(r => r.rows), ...rows);
+  // what follows nothing is a part like any other
+  const kept = new Set([...belts.flatMap(b => b.links.flat()), ...pistons.flatMap(k => [k.rod, k.piston])].map(p => p.id));
+  for (const p of all)
+    if (led.has(p.id) && !kept.has(p.id)) {
+      islandOf.set(p.id, islands.length);
+      islands.push({ id: islands.length, parts: [p], mass: p.def.mass, com: xf(p.m, p.def.com) });
+    }
   const C = new Union(islands.length);
   for (const h of hinges) C.join(h.a, h.b);
   for (const b of balls) C.join(b.a, b.b);
@@ -590,12 +636,16 @@ export function assemble(all: Placed[], given: Connection[]): Mechanism {
     springs: spr,
     struts,
     couplings,
-    loops: lineLoops(hinges),
+    loops: lineLoops(hinges.slice(0, mainHinges)),
     meshes,
     unresolved,
     components: [...comp.values()].sort(
       (a, b) => b.reduce((s, i) => s + islands[i].parts.length, 0) - a.reduce((s, i) => s + islands[i].parts.length, 0),
     ),
+    rams: moved,
+    belts,
+    pistons,
+    shifts,
   };
 }
 

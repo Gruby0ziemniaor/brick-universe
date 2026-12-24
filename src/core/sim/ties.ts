@@ -5,7 +5,8 @@
 import { clashThreshold, overlapVolume } from '../analysis/collide.ts';
 import type { Placed } from '../connect/connect.ts';
 import { add, cross, dot, mul, mulS, norm, rotAbout, sub, unit, xf, type Mat, type V3 } from '../math.ts';
-import { pieceId, type Mechanism } from './assemble.ts';
+import type { Mechanism } from './assemble.ts';
+import { beltShape, isRodPiece, partOf, pieceId, pistonShape, type Belt, SHIFT, type Piston, type Shift } from './drives.ts';
 
 export interface TiePart {
   /** the part itself, or one piece of it under a number of its own */ id: number;
@@ -23,6 +24,10 @@ export interface Tie {
   /** number in mech.springs */ spring?: number;
   /** a link between two balls, which keeps its length */ rod?: true;
   /** its rotation about the line from pa to pb, as a sum of hinge angles */ terms: [hinge: number, coef: number][];
+  /** number in mech.rams: a linear actuator or a pneumatic cylinder */ ram?: number;
+  /** a track or chain: `terms` tell how far it has run, LDU; both ends are the body that carries its wheels */ belt?: Belt;
+  /** a driving ring; `angle` is how far it has moved along its shaft, LDU */ shift?: Shift;
+  /** a piston and its connecting rod; `terms` tell how far the crank has turned */ piston?: Piston;
 }
 const isCoil = (name: string) => /Spring/.test(name) && !/Holder|without Spring/.test(name);
 
@@ -64,7 +69,61 @@ export function tiesOf(mech: Mechanism, parts: Placed[]): Tie[] {
       terms: s.terms,
       ...(s.rod ? { rod: s.rod } : {}),
     })),
+    ...mech.rams.map((r, i) => {
+      const own = [r.body, r.screw, r.rod].flatMap(k => mech.islands[k].parts.map(p => ({ p, end: (k === r.rod ? 1 : 0) as 0 | 1 })));
+      return {
+        a: r.a,
+        b: r.b,
+        pa: r.pa,
+        pb: r.pb,
+        parts: own.flatMap(({ p, end }) => {
+          if (partOf(p.id) !== r.part) return piecesOf(p).map(q => ({ id: q.id, m: q.m, end, span: [0, 0] as [number, number] }));
+          if (p.id < 0) return []; // the housing stands for the whole part
+          const real = by.get(r.part)!;
+          return piecesOf(real).map((q, k) => ({
+            id: q.id,
+            m: q.m,
+            end: (real.def.pieces && isRodPiece(real.def.pieces[k]) ? 1 : 0) as 0 | 1,
+            span: [0, 0] as [number, number],
+          }));
+        }),
+        ram: i,
+        terms: [],
+      };
+    }),
+    ...mech.belts.map(b => ({
+      a: b.carrier,
+      b: b.carrier,
+      pa: b.wheels[0].c,
+      pb: add(b.wheels[0].c, [0, 0, 1]),
+      parts: b.links.flat().map(p => ({ id: p.id, m: p.m, end: 0 as const, span: [0, 0] as [number, number] })),
+      belt: b,
+      terms: b.travel,
+    })),
+    ...mech.pistons.map(k => ({
+      a: k.block,
+      b: k.block,
+      pa: k.c,
+      pb: add(k.c, k.bore),
+      parts: [k.rod, k.piston].map(p => ({ id: p.id, m: p.m, end: 0 as const, span: [0, 0] as [number, number] })),
+      piston: k,
+      terms: k.turn,
+    })),
+    ...mech.shifts.map(s => {
+      const c = xf(s.ring.m, [0, 0, 0]);
+      const parts = [{ id: s.ring.id, m: s.ring.m, end: 0 as const, span: [0, 0] as [number, number] }];
+      return { a: s.island, b: s.island, pa: c, pb: add(c, s.axis), parts, shift: s, terms: [] };
+    }),
   ];
+}
+/** every part that is in no island because it follows others, and those whose islands hold only a stand-in */
+export function apart(mech: Mechanism): Set<number> {
+  return new Set([
+    ...mech.springs.map(s => s.part),
+    ...mech.rams.map(r => r.part),
+    ...mech.belts.flatMap(b => b.links.flat().map(p => p.id)),
+    ...mech.pistons.flatMap(k => [k.rod.id, k.piston.id]),
+  ]);
 }
 
 /** two points, each fixed to one of the bodies, that cannot come closer than `least` LDU; all in the model frame */
@@ -109,8 +168,14 @@ export function foldStops(t: Tie, held: [Placed[], Placed[]], all: Map<number, P
   });
 }
 
+/** how far a tie has run or turned, from the angles of the hinges it follows */
+export const tieAngle = (t: Tie, hinges: ArrayLike<number>) =>
+  t.shift ? (t.shift.at - t.shift.built) * SHIFT : t.terms.reduce((q, [i, k]) => q + k * hinges[i], 0);
 /** Where the pieces are when the second end has moved to `pb`, seen from the island that holds the first end. */
 export function tieShape(t: Tie, pb: V3, angle: number): { id: number; m: Mat }[] {
+  if (t.belt) return beltShape(t.belt, angle);
+  if (t.piston) return pistonShape(t.piston, angle);
+  if (t.shift) return t.parts.map(p => ({ id: p.id, m: [...add([p.m[0], p.m[1], p.m[2]], mulS(t.shift!.axis, angle)), ...p.m.slice(3)] }));
   const u = unit(sub(t.pb, t.pa)),
     v = unit(sub(pb, t.pa));
   const more = norm(sub(pb, t.pa)) - norm(sub(t.pb, t.pa));

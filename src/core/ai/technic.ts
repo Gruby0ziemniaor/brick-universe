@@ -14,6 +14,8 @@ const XN = neg(X),
 
 /** wheel with holes for the three pins of a spindle, and its balloon tyre */
 export const ROCK: WheelSpec = { rim: '56908', tyre: '45982', r: 102, w: 96 };
+/** wide road wheel that fits the same spindle */
+export const ROAD: WheelSpec = { rim: '15038', tyre: '44771', r: 86, w: 88, inset: 3 };
 
 /** distances of the wishbone axle, in LDU from the middle of the car and the wheel centre */
 const PIVOT = 60, // hinge of both arms
@@ -23,6 +25,8 @@ const PIVOT = 60, // hinge of both arms
   LINK = 60, // inner ball of the tie rod, sideways and lengthwise
   LEVER = 40, // ball of the knuckle, lengthwise
   SHOCK = 110;
+/** the grey one with the soft spring and the yellow one, twice as hard; both are found in more than fifty sets */
+export const SHOCKS = { soft: '76138', hard: '76537' };
 /** how far a wheel goes up until the shock absorber is pressed in completely */
 const TRAVEL = 30;
 /** play between a pin and its hole that the design may use up */
@@ -43,13 +47,15 @@ export interface AxleSpec {
   drive: boolean;
   /** the tie rods hang on a moving link; otherwise they hold the wheels straight */
   steer: boolean;
-  /** shock absorber: 41838 soft, 76138 hard */
+  /** shock absorber, see SHOCKS */
   shock?: string;
   shocks?: 1 | 2;
   spec?: WheelSpec;
   rim?: number;
   frame?: number;
   color?: number;
+  /** the towers stand two holes lower, for cars whose bonnet has to pass over them */
+  low?: boolean;
 }
 
 /**
@@ -70,7 +76,7 @@ export function wishboneAxle(k: Kit, o: AxleSpec) {
   for (const s of [-1, 1])
     k.within(at(0, 0, 0, s > 0 ? undefined : turn(X, XN)), () => {
       for (const z of [-40, 40]) {
-        k.put('73507', c, PIVOT, -80, z, basis(XN, Z, Y));
+        k.put('73507', c, PIVOT, o.low ? -40 : -80, z, basis(XN, Z, Y));
         k.pin([50, 0, z], X);
         for (const y of [-20, 20]) {
           k.axle(2, [PIVOT, y, z * 0.75], Z);
@@ -91,7 +97,17 @@ export function wishboneAxle(k: Kit, o: AxleSpec) {
       const u: V3 = [d[0] / len, d[1] / len, 0];
       for (const z of o.shocks === 1 ? [s * 20] : [-20, 20]) {
         const p = (len - SHOCK) / 2;
-        k.put(o.shock ?? '76138', 71, eye[0] + u[0] * p, eye[1] + u[1] * p, z, [u[1], u[0], 0, -u[0], u[1], 0, 0, 0, 1]);
+        k.put(o.shock ?? SHOCKS.hard, (o.shock ?? SHOCKS.hard) === SHOCKS.hard ? 14 : 71, eye[0] + u[0] * p, eye[1] + u[1] * p, z, [
+          u[1],
+          u[0],
+          0,
+          -u[0],
+          u[1],
+          0,
+          0,
+          0,
+          1,
+        ]);
       }
       k.put('32556', 71, ...TOP, turn(X, Z));
       k.put('32556', 71, ...eye, turn(X, Z));
@@ -101,7 +117,8 @@ export function wishboneAxle(k: Kit, o: AxleSpec) {
       k.put('32496', 0, ...ball, rm(hub, axisAngle(Z, Math.PI / 3)));
       const out: V3 = [Math.cos(toe), 0, -Math.sin(s * toe)];
       const hold: V3 = [ball[0] + out[0] * 50, ball[1], out[2] * 50];
-      k.put(w.rim, o.rim ?? 71, ...hold, hub);
+      const inset = w.inset ?? 0;
+      k.put(w.rim, o.rim ?? 71, hold[0] - out[0] * inset, hold[1], hold[2] - out[2] * inset, hub);
       k.put(w.tyre, 256, ...hold, hub);
       if (o.drive) {
         // half shaft: gear in the differential, joint, axle, and the ball that turns in the wheel hub

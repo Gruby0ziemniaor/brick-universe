@@ -18,6 +18,8 @@ export interface Wishes {
   winch?: boolean;
   trailer?: boolean;
   pneumatic?: boolean;
+  /** hydraulic cylinders */ hydraulic?: boolean;
+  /** runs on tracks */ tracks?: boolean;
   /** in studs */ length?: number;
   width?: number;
   height?: number;
@@ -90,7 +92,7 @@ export function readWishes(t: string): Wishes {
   else if (/independent\w* (\w+ )?suspen|niezalezn\w*/.test(t)) w.suspension = 'independent';
   else if (/suspension|zawieszeni\w*|zawiesz\w*|shock absorber|amortyz\w*|resor\w*|sprezyn\w*|springs?\b/.test(t)) w.suspension = 'sprung';
   if (
-    /(soft|comfortable|plush)\w* (suspension|springs|shock)|miekk\w* (zawiesz|amortyz|sprezyn|resor)|(zawieszeni\w*|amortyz\w*|sprezyn\w*|resor\w*) (na |sa |jest |bardziej )?(miekk|miekc)/.test(
+    /(soft|comfortable|plush)\w* (suspension|springs|shock)|mi(?:ekk|eksz)\w* (zawiesz|amortyz|sprezyn|resor)|(zawieszeni\w*|amortyz\w*|sprezyn\w*|resor\w*) (na |sa |jest |bardziej )?(miekk|miekc)/.test(
       t,
     )
   )
@@ -116,7 +118,9 @@ export function readWishes(t: string): Wishes {
   if (/(opening|open) (doors?|hood|bonnet|trunk)|doors? (that )?open|otwieran\w*|otwiera(ne|ja|jac)/.test(t)) w.opening = true;
   if (/\b(lights|headlights|led)\b|swiatl\w*|reflektor\w*/.test(t)) w.lights = true;
   if (/\bwinch|wyciagark\w*|wciagark\w*/.test(t)) w.winch = true;
-  if (/pneumat\w*|silownik\w*/.test(t)) w.pneumatic = true;
+  if (/pneumat\w*/.test(t)) w.pneumatic = true;
+  if (/hydraul\w*|silownik\w*/.test(t)) w.hydraulic = true;
+  if (/gasienic\w*|\btrack(s|ed)\b|crawler|caterpillar/.test(t)) w.tracks = true;
   if (/trailer|naczep\w*|przyczep(a|y|e|ka|k\w*)\b/.test(t)) w.trailer = true;
 
   w.width = measure(t, WIDE);

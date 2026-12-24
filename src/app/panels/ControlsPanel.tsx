@@ -2,29 +2,40 @@
 import { useMemo } from 'react';
 import { Crosshair, Gamepad2, Keyboard, Wand2 } from 'lucide-react';
 import type { Editor } from '../editor/editor.ts';
-import { channel, channelsOf, keymap, keyName, SOURCES, suggestControls } from '../../core/control/control.ts';
+import { channel, channelsOf, keymap, keyName, OPERATED, operated, SOURCES, suggestControls } from '../../core/control/control.ts';
 import { app, dialog, lib, model } from '../studio.ts';
 import { useStore } from '../store.ts';
 import { tr } from '../i18n/i18n.ts';
 import type { ControlBinding } from '../../core/model/model.ts';
+import type { PartRole } from '../../core/parts/roles.ts';
+import { count } from '../../core/text.ts';
 import { Btn, Check, IB, Num, Seg } from '../ui/kit.tsx';
 
 export const motorsOf = () =>
   [...model.bricks.values()].flatMap(b => {
     const d = lib.get(b.part);
-    return d?.role.motor ? [{ id: b.id, name: d.name.replace(/^Electric\s+/, ''), servo: !!d.role.motor.servo }] : [];
+    const kind = operated(d?.role);
+    return kind ? [{ id: b.id, kind, name: d!.name.replace(/^Electric\s+/, ''), servo: !!d!.role.motor?.servo }] : [];
   });
 export function ControlsPanel({ editor }: { editor: Editor }) {
   const version = useStore(editor.st, s => s.version),
     custom = useStore(app, s => s.settings.bindings);
   const motors = useMemo(motorsOf, [version, editor]);
   const keys = keymap(custom);
-  const power = useMemo(() => [...model.bricks.values()].some(b => lib.get(b.part)?.role.battery), [version]);
+  const [power, pump] = useMemo(() => {
+    const has = (f: (r: PartRole) => unknown) => [...model.bricks.values()].some(b => f(lib.get(b.part)?.role ?? {}));
+    return [has(r => r.battery), has(r => r.pump)];
+  }, [version]);
   const set = (id: number, p: Partial<ControlBinding>) => {
     const l = model.controls;
     const old = l.find(c => c.brick === id);
     const m = motors.find(x => x.id === id)!;
-    const base: ControlBinding = old ?? { brick: id, name: m.servo ? 'Steering' : 'Motor', mode: m.servo ? 'servo' : 'speed', speed: 1 };
+    const base: ControlBinding = old ?? {
+      brick: id,
+      name: m.servo ? 'Steering' : OPERATED[m.kind],
+      mode: m.servo ? 'servo' : 'speed',
+      speed: 1,
+    };
     const n = { ...base, ...p };
     model.setControls(old ? l.map(c => (c === old ? n : c)) : [...l, n]);
   };
@@ -40,15 +51,22 @@ export function ControlsPanel({ editor }: { editor: Editor }) {
   const free = motors.filter(m => !model.controls.some(c => c.brick === m.id));
   return (
     <div className="pane" style={{ padding: 0 }}>
-      {!power && (
+      {!power && motors.some(m => m.kind === 'motor') && (
         <div className="sec">
           <div className="note warn">The motors have no power. Add a battery box or a hub to the model.</div>
+        </div>
+      )}
+      {!pump && motors.some(m => m.kind === 'cylinder') && (
+        <div className="sec">
+          <div className="note warn">The pneumatic cylinders have no air. Add a pump to the model.</div>
         </div>
       )}
       {free.length > 0 && (
         <div className="sec">
           <Btn v="pri full" icon={<Wand2 size={14} />} onClick={() => model.setControls(suggestControls(motors, model.controls))}>
-            Set up {free.length} motor{free.length > 1 ? 's' : ''} for me
+            {free.every(m => m.kind === 'motor')
+              ? `Set up ${count(free.length, 'motor')} for me`
+              : `Set up ${count(free.length, 'control')} for me`}
           </Btn>
         </div>
       )}
@@ -63,7 +81,7 @@ export function ControlsPanel({ editor }: { editor: Editor }) {
                 style={{ margin: '-5px 0 -5px -9px', flex: 1, maxWidth: 'none' }}
                 aria-label="Motor name"
                 key={c?.name}
-                defaultValue={tr(c?.name ?? (m.servo ? 'Steering' : 'Motor'))}
+                defaultValue={tr(c?.name ?? (m.servo ? 'Steering' : OPERATED[m.kind]))}
                 onKeyDown={e => {
                   e.stopPropagation();
                   if (e.key === 'Enter') e.currentTarget.blur();
@@ -116,7 +134,12 @@ export function ControlsPanel({ editor }: { editor: Editor }) {
                 })}
               </div>
             )}
-            <div className="row between wrap">
+            {m.kind === 'lever' && (
+              <p className="muted small" style={{ margin: 0 }}>
+                Each press moves the driving ring one place: one gear, neutral, the other gear.
+              </p>
+            )}
+            <div className="row between wrap" hidden={m.kind !== 'motor'}>
               <Seg
                 value={c?.mode ?? (m.servo ? 'servo' : 'speed')}
                 options={[

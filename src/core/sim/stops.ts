@@ -30,7 +30,7 @@ const meets = (a: Box, b: Box, s = 0.8) =>
 const union = (l: Box[]): Box => [0, 1, 2, 3, 4, 5].map(i => (i < 3 ? Math.min(...l.map(b => b[i])) : Math.max(...l.map(b => b[i]))));
 
 /** a wheel, a gear or an axle that turns about its own centre line looks the same at every angle, and so does what is hidden inside a wheel */
-function round(l: Placed[], p: V3, axis: V3): boolean {
+export function round(l: Placed[], p: V3, axis: V3): boolean {
   const far = (q: Placed) => {
     const b = aabb(q.m, q.def.bb);
     let m = 0;

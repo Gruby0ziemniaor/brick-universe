@@ -2,7 +2,7 @@
 import { useEffect, useReducer, useState } from 'react';
 import type { Editor } from '../editor/editor.ts';
 import { family, swaps, type Swap } from '../../core/connect/swap.ts';
-import { lib, model, thumbs } from '../studio.ts';
+import { lib, model, technicPart, thumbs } from '../studio.ts';
 import { useStore } from '../store.ts';
 import { tr } from '../i18n/i18n.ts';
 
@@ -17,7 +17,9 @@ export function Swaps({ editor, id }: { editor: Editor; id: number }) {
     let dead = false;
     setL(null);
     const t = setTimeout(async () => {
-      const from = family(lib, b.part).map(r => r.id);
+      const from = family(lib, b.part)
+        .map(r => r.id)
+        .filter(p => !model.technic || technicPart(p));
       try {
         await lib.ensure(from);
       } catch {

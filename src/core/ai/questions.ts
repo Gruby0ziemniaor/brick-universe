@@ -4,6 +4,7 @@
  */
 import { fold } from '../text.ts';
 import { planOffline, type BuildPlan } from './plan.ts';
+import { WHEELED } from './technicplan.ts';
 import { readWishes } from './wishes.ts';
 
 export interface Question {
@@ -52,13 +53,52 @@ const SIZE: Question = {
   ],
 };
 
-export function questionsFor(text: string): Question[] {
-  const p: BuildPlan = planOffline(text);
+const TECHNIC: Question = {
+  id: 'subject',
+  text: 'I did not recognise the subject. What should it be?',
+  options: [
+    { label: 'A supercar', add: 'supercar' },
+    { label: 'An off-road car', add: 'off-road 4x4' },
+    { label: 'A truck', add: 'truck' },
+    { label: 'An excavator', add: 'excavator' },
+    { label: 'A crane', add: 'crane' },
+    { label: 'A bulldozer', add: 'bulldozer' },
+    { label: 'A tractor', add: 'tractor' },
+    { label: 'A motorcycle', add: 'motorcycle' },
+    { label: 'A robot', add: 'robot' },
+    { label: 'A robot arm', add: 'robot arm' },
+    { label: 'A gearbox', add: 'gearbox' },
+    { label: 'A piston engine', add: 'piston engine' },
+    { label: 'A pump jack', add: 'pump jack' },
+  ],
+};
+
+export function questionsFor(text: string, technic = false): Question[] {
+  const p: BuildPlan = planOffline(text, 1, technic);
   const t = fold(text);
   const w = readWishes(t);
   const coloured = p.understood.some(u => u.startsWith('Colours'));
   const words = t.split(/[^\p{L}\p{N}]+/u).filter(x => x.length > 2).length;
   const out: Question[] = [];
+  if (p.technic) {
+    if (p.kind === 'sculpture') return [TECHNIC];
+    if (p.refused) return [];
+    const plain = p.kind === 'car' && !/super|sport|race|racing|wyscig|rajd|suv|teren|off-?road|pick-?up|4 ?x ?4|formul|jeep|lazik/.test(t);
+    if (plain)
+      out.push({
+        id: 'style',
+        text: 'What kind of car?',
+        options: [
+          { label: 'Supercar', add: 'supercar' },
+          { label: 'Off-road car', add: 'off-road 4x4' },
+          { label: 'Race car', add: 'race car' },
+          { label: 'Pickup', add: 'pickup' },
+        ],
+      });
+    if (WHEELED.includes(p.kind) && !w.drive && words < 5) out.push(DRIVE);
+    if (!coloured && words < 5 && !['engine', 'gearbox', 'machine'].includes(p.kind)) out.push(COLOUR);
+    return out;
+  }
   if (p.kind === 'sculpture')
     return [
       {

@@ -6,7 +6,7 @@
  * Units: newtons, centimetres, grams for mass.
  */
 import type { Connection, JointKind, Placed } from '../connect/connect.ts';
-import { add, cross, dot, mulS, sub, xf, type V3 } from '../math.ts';
+import { aabb, add, cross, dot, mulS, sub, xf, type V3 } from '../math.ts';
 
 /**
  * Holding strength per connection. Pull is along the connector axis, shear across it (N).
@@ -687,26 +687,101 @@ export function interfaces(joints: JointLoad[]): Interface[] {
     }))
     .sort((x, y) => y.use - x.use);
 }
-/** What a model stands on: its tyres, or everything that reaches the lowest point. */
-export function supports(ps: Placed[]): Set<number> {
-  const low = (p: Placed) => {
-    let y = -Infinity;
-    const b = p.def.bd;
-    for (const x of [b[0], b[3]]) for (const yy of [b[1], b[4]]) for (const z of [b[2], b[5]]) y = Math.max(y, xf(p.m, [x, yy, z])[1]);
-    return y;
-  };
-  let floor = -Infinity;
-  const ys = ps.map(p => {
-    const y = low(p);
-    if (y > floor) floor = y;
-    return y;
-  });
-  const out = new Set<number>();
-  ps.forEach((p, i) => {
-    if (ys[i] > floor - 2) out.add(p.id);
-  });
-  return out;
+/** the lowest points of a part: the corners of its outline, or the tread of an upright wheel */
+function feet(p: Placed): V3[] {
+  const b = aabb(p.m, p.def.bd);
+  const w = [b[3] - b[0], b[4] - b[1], b[5] - b[2]];
+  const flat = Math.min(w[0], w[2]);
+  if ((p.def.role.wheel === 'tyre' || p.def.role.wheel === 'complete') && w[1] > 0.8 * Math.max(w[0], w[2]) && flat < w[1]) {
+    const r = w[1] / 2,
+      c = [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2];
+    const across = w[0] < w[2];
+    return [-9, -6, -4, -2, 0, 2, 4, 6, 9].flatMap(d => {
+      const y = c[1] + r * Math.cos((d * Math.PI) / 180),
+        s = r * Math.sin((d * Math.PI) / 180);
+      return [-1, 1].map((e): V3 => (across ? [c[0] + (e * w[0]) / 2, y, c[2] + s] : [c[0] + s, y, c[2] + (e * w[2]) / 2]));
+    });
+  }
+  const o = p.def.bd;
+  const l: V3[] = [];
+  for (const x of [o[0], o[3]]) for (const y of [o[1], o[4]]) for (const z of [o[2], o[5]]) l.push(xf(p.m, [x, y, z]));
+  return l;
 }
+/** more than this is not leaning any more but falling over, degrees */
+const LEAN = 8;
+/**
+ * How a model comes to rest on level ground: on its tyres, or on whatever reaches lowest. When its feet are not all at the same
+ * height it leans until its weight lies between three of them. The plane it then stands on is y = a x + b z + d in the model frame.
+ */
+export function standing(ps: Placed[]): { on: Set<number>; lean: number; a: number; b: number } {
+  const all = ps.map(feet);
+  const floor = all.reduce((m, l) => l.reduce((k, q) => Math.max(k, q[1]), m), -Infinity);
+  const touch = (a: number, b: number, d: number) => {
+    const on = new Set<number>();
+    ps.forEach((p, i) => {
+      if (all[i].some(q => q[1] > a * q[0] + b * q[2] + d - 2)) on.add(p.id);
+    });
+    return on;
+  };
+  const flat = { on: touch(0, 0, floor), lean: 0, a: 0, b: 0 };
+  let M = 0,
+    cx = 0,
+    cz = 0;
+  for (const p of ps) {
+    const q = xf(p.m, p.def.com);
+    M += p.def.mass;
+    cx += q[0] * p.def.mass;
+    cz += q[2] * p.def.mass;
+  }
+  if (!M) return flat;
+  cx /= M;
+  cz /= M;
+  // three feet that carry the weight between them, starting from three that are far away and far too high
+  const F = 1e5;
+  let t: V3[] = [
+    [cx - F, -F, cz - F],
+    [cx + F, -F, cz - F],
+    [cx, -F, cz + F],
+  ];
+  const near = all.flat().filter(q => q[1] > floor - 400);
+  const inside = (l: V3[]) => {
+    const s = l.map((p, i) => {
+      const q = l[(i + 1) % 3];
+      return (q[0] - p[0]) * (cz - p[2]) - (q[2] - p[2]) * (cx - p[0]);
+    });
+    return s.every(v => v >= -1e-6) || s.every(v => v <= 1e-6);
+  };
+  for (let turn = 0; turn < 60; turn++) {
+    const [p, q, r] = t;
+    const u = [q[0] - p[0], q[2] - p[2], q[1] - p[1]],
+      v = [r[0] - p[0], r[2] - p[2], r[1] - p[1]];
+    const det = u[0] * v[1] - u[1] * v[0];
+    if (Math.abs(det) < 1e-9) break;
+    const a = (u[2] * v[1] - u[1] * v[2]) / det,
+      b = (u[0] * v[2] - u[2] * v[0]) / det,
+      d = p[1] - a * p[0] - b * p[2];
+    let far = 0.05,
+      hit: V3 | null = null;
+    for (const w of near) {
+      const h = w[1] - (a * w[0] + b * w[2] + d);
+      if (h > far) {
+        far = h;
+        hit = w;
+      }
+    }
+    if (!hit) {
+      const lean = (Math.atan(Math.hypot(a, b)) * 180) / Math.PI;
+      return lean < 0.05 || lean > LEAN ? flat : { on: touch(a, b, d), lean, a, b };
+    }
+    const next = [0, 1, 2].map(i => t.map((w, k) => (k === i ? hit! : w))).filter(inside);
+    if (!next.length) break;
+    t = next.length === 1 ? next[0] : next.sort((x, y) => area(y) - area(x))[0];
+  }
+  return flat;
+}
+const area = (l: V3[]) => Math.abs((l[1][0] - l[0][0]) * (l[2][2] - l[0][2]) - (l[1][2] - l[0][2]) * (l[2][0] - l[0][0]));
+/** What a model stands on: its tyres, or everything that reaches the ground. */
+export const supports = (ps: Placed[]): Set<number> => standing(ps).on;
 /** Joint loads of a model standing still under its own weight. */
 export function selfWeight(ps: Placed[], conns: Connection[]): { result: StructureResult; interfaces: Interface[] } {
   const s = new Structure(ps, conns, { ground: supports(ps) });

@@ -5,7 +5,7 @@ import type { Engine } from '../render/engine.ts';
 import { BrickLayer, mat4, TO_WORLD } from '../render/bricks.ts';
 import { initPhysics, LDU, Simulation, qrot, type Body, type Construct, type Link, type Quat } from '../core/sim/simulation.ts';
 import { partOf } from '../core/sim/assemble.ts';
-import { piecesOf, tieShape } from '../core/sim/ties.ts';
+import { apart, piecesOf, tieShape } from '../core/sim/ties.ts';
 import { findConnections, type Connection, type Placed } from '../core/connect/connect.ts';
 import type { Brick, ControlBinding } from '../core/model/model.ts';
 import type { PartDef, PartsLibrary } from '../core/parts/library.ts';
@@ -144,10 +144,8 @@ export class Arena {
   /** gives every part that is drawn, and every moving piece of one, its place in the picture */
   private stock(k: Construct, col: Map<number, number>) {
     const real = new Map(k.parts.map(p => [p.id, p]));
-    const all = [
-      ...k.mech.islands.flatMap(i => i.parts),
-      ...k.mech.springs.map(s => real.get(s.part)!), // held at both ends, so in no island
-    ];
+    const loose = apart(k.mech); // shock absorbers, actuators, tracks and pistons: in no island, or only a stand-in is
+    const all = [...k.mech.islands.flatMap(i => i.parts).filter(p => !loose.has(partOf(p.id))), ...[...loose].map(i => real.get(i)!)];
     for (const p of all)
       for (const q of piecesOf(p))
         this.layer.set(q.id, q.def, q.color === 16 ? col.get(partOf(p.id))! : q.color, [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]);

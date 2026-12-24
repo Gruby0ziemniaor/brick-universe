@@ -1,5 +1,6 @@
 /** Constructions a person keeps for other projects, and the built-in ones. Each is stored on its own. */
 import {
+  allTechnic,
   fromFile,
   isConstructions,
   KINDS,
@@ -15,7 +16,7 @@ import { count, rankTexts } from '../core/text.ts';
 import { tr } from './i18n/i18n.ts';
 import { inClaude } from './claudepage.ts';
 import { offscreen } from '../render/offscreen.ts';
-import { app, askText, create, lib, refs, say, settle } from './studio.ts';
+import { app, askText, create, lib, model, refs, say, settle } from './studio.ts';
 import { kv, openFiles, saveFile } from './storage.ts';
 import { Store } from './store.ts';
 
@@ -56,7 +57,7 @@ const drawn = new Map<string, Promise<string | undefined>>();
 /** the picture of a built-in construction, drawn when it is first looked at */
 export const templatePicture = (id: string) => {
   let p = drawn.get(id);
-  if (!p) drawn.set(id, (p = picture(makeTemplate(id)!)));
+  if (!p) drawn.set(id, (p = makeTemplate(id, lib).then(p => picture(p!))));
   return p;
 };
 
@@ -165,19 +166,21 @@ export interface Entry {
   about: string;
   kind: string;
   own?: Construction;
-  parts: () => Parts;
+  parts: () => Promise<Parts>;
 }
 /** everything on the shelf that has these words, one's own first */
 export function findConstructions(q: string): Entry[] {
-  const all: Entry[] = [
-    ...shelf.state.list.map(c => ({ id: c.id, name: c.name, about: c.about, kind: 'My constructions', own: c, parts: () => c })),
+  const every: Entry[] = [
+    ...shelf.state.list.map(c => ({ id: c.id, name: c.name, about: c.about, kind: 'My constructions', own: c, parts: async () => c })),
     ...TEMPLATES.map(t => ({
       id: t.id,
       name: t.name,
       about: t.about,
       kind: KINDS.find(k => k[0] === t.kind)![1],
-      parts: () => makeTemplate(t.id)!,
+      parts: async () => (await makeTemplate(t.id, lib))!,
     })),
   ];
+  // a model of LEGO Technic only is offered nothing it would refuse
+  const all = every.filter(e => !model.technic || (e.own ? allTechnic(e.own, lib) : TEMPLATES.find(t => t.id === e.id)?.technic));
   return rankTexts(all, q, e => [[e.kind, tr(e.kind)].join(' '), [e.name, tr(e.name)].join(' '), [e.about, tr(e.about)].join(' ')]);
 }

@@ -78,7 +78,7 @@ export const TOPICS: Topic[] = [
     id: 'physics',
     rx: /physics|simulat\w*|accurate|realistic|fizyk\w*|symulacj\w*/,
     title: 'How the simulation works',
-    text: 'Parts joined without play act as one rigid body with their real mass and shape; axles, hinges and springs move. Gears are tied by their tooth counts. After a blow the program works out the load on every joint and opens the ones that cannot take it. Bending of single parts, rope winches, rubber tracks and thrust in air are not simulated, and joint strengths are engineering estimates.',
+    text: 'Parts joined without play act as one rigid body with their real mass and shape; axles, hinges and springs move. Gears are tied by their tooth counts. After a blow the program works out the load on every joint and opens the ones that cannot take it. Chain tracks, linear actuators, pneumatic cylinders, pistons and driving rings work as well. Bending of single parts, rope winches, rubber belts and thrust in air are not simulated, and joint strengths are engineering estimates.',
   },
 ];
 /** words of these topics turn up in questions about the others */

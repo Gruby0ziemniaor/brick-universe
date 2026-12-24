@@ -60,7 +60,7 @@ export function About({ editor, show }: { editor: Editor; show: (f: Finding) => 
 }
 
 /** the numbers that differ, and which way is better: 1 more, -1 less, 0 a matter of taste */
-const ROWS: [keyof Metrics, string, (v: number) => string, 1 | -1 | 0][] = [
+export const ROWS: [keyof Metrics, string, (v: number) => string, 1 | -1 | 0][] = [
   ['parts', 'Parts', v => v.toLocaleString('en'), -1],
   ['mass', 'Weight', grams, -1],
   ['use', 'Load on the weakest joint', v => Math.round(v * 100) + '%', -1],
@@ -70,36 +70,44 @@ const ROWS: [keyof Metrics, string, (v: number) => string, 1 | -1 | 0][] = [
   ['slope', 'Steepest climb', v => v.toFixed(0) + '°', 1],
   ['press', 'Springs pressed in at rest', v => Math.round(v * 100) + '%', 0],
 ];
-function Compare({ p }: { p: Improvement }) {
-  const rows = ROWS.flatMap(([k, name, f, good]) => {
-    const a = p.before[k],
-      b = p.after[k];
-    if (a === null || b === null) return [];
-    const same = f(a) === f(b);
-    const mark = same || !good ? '' : (b - a) * good > 0 ? 'var(--ok)' : 'var(--warn)';
-    return [{ k, name, a: f(a), b: f(b), same, mark }];
-  });
+export interface Row {
+  k: string;
+  name: string;
+  f: (v: number) => string;
+  good: 1 | -1 | 0;
+  a: number | null;
+  b: number | null;
+}
+export function CompareTable({ rows, now }: { rows: Row[]; now: string }) {
   return (
     <table className="compare" data-testid="compare">
       <thead>
         <tr>
           <th />
           <th>Original</th>
-          <th>Improved</th>
+          <th>{now}</th>
         </tr>
       </thead>
       <tbody>
-        {rows.map(r => (
-          <tr key={r.k} className={r.same ? 'soft' : ''}>
-            <td>{r.name}</td>
-            <td>{r.a}</td>
-            <td style={r.mark ? { color: r.mark, fontWeight: 650 } : undefined}>{r.b}</td>
-          </tr>
-        ))}
+        {rows.flatMap(r => {
+          if (r.a === null || r.b === null) return [];
+          const same = r.f(r.a) === r.f(r.b);
+          const mark = same || !r.good ? '' : (r.b - r.a) * r.good > 0 ? 'var(--ok)' : 'var(--warn)';
+          return [
+            <tr key={r.k} className={same ? 'soft' : ''}>
+              <td>{r.name}</td>
+              <td>{r.f(r.a)}</td>
+              <td style={mark ? { color: mark, fontWeight: 650 } : undefined}>{r.f(r.b)}</td>
+            </tr>,
+          ];
+        })}
       </tbody>
     </table>
   );
 }
+const Compare = ({ p }: { p: Improvement }) => (
+  <CompareTable now="Improved" rows={ROWS.map(([k, name, f, good]) => ({ k, name, f, good, a: p.before[k], b: p.after[k] }))} />
+);
 export function Better({ editor }: { editor: Editor }) {
   const s = useStore(better, x => x),
     version = useStore(editor.st, x => x.version);

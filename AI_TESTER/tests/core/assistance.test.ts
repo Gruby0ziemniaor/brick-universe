@@ -20,7 +20,7 @@ beforeAll(async () => {
 /** everything that can be built from ready pieces, by name */
 const machines = async (): Promise<[string, Placed[]][]> => {
   const out: [string, Placed[]][] = [];
-  for (const t of TEMPLATES) out.push([t.id, await put(L, makeTemplate(t.id)!.bricks)]);
+  for (const t of TEMPLATES) out.push([t.id, await put(L, (await makeTemplate(t.id, L))!.bricks)]);
   for (const n of [...MODELS, 'offroad']) out.push([n, await put(L, saved(n).items)]);
   return out;
 };
@@ -48,7 +48,7 @@ describe('ready constructions', () => {
   it('[MEC-09] every chassis drives forwards at the speed its gears give, and backwards as fast', async () => {
     const got: Record<string, number> = {};
     for (const t of TEMPLATES.filter(t => t.kind === 'chassis' && t.id !== 'skid')) {
-      const m = makeTemplate(t.id)!;
+      const m = (await makeTemplate(t.id, L))!;
       const ps = await put(L, m.bricks);
       const s = new Simulation();
       floor(s);
@@ -82,7 +82,7 @@ describe('ready constructions', () => {
   }, 240_000);
 
   it('[SUS-06] a truck chassis stands on all four tyres when one of them is in a hole', async () => {
-    const m = makeTemplate('trail-solid')!;
+    const m = (await makeTemplate('trail-solid', L))!;
     const ps = await put(L, m.bricks);
     const tyres = ps.filter(p => p.def.role.wheel === 'tyre');
     expect(tyres.length).toBe(4);
