@@ -22,7 +22,10 @@ const PIVOT = 60, // hinge of both arms
   ARM = 100, // hinge to ball
   EYE = 80, // hinge to the lower eye of the shock absorber
   TOP: V3 = [100, -80, 0], // its upper eye
-  LINK = 60, // inner ball of the tie rod, sideways and lengthwise
+  // inner ball of the tie rod, sideways and lengthwise. It is far enough from the corner of the frame to swing past it, and with the
+  // ball of the knuckle it makes a triangle of 80, 60 and 100, which is exactly the length of the rod
+  LINK_X = 80,
+  LINK_Z = 100,
   LEVER = 40, // ball of the knuckle, lengthwise
   SHOCK = 110;
 /** the grey one with the soft spring and the yellow one, twice as hard; both are found in more than fifty sets */
@@ -79,9 +82,10 @@ export function wishboneAxle(k: Kit, o: AxleSpec) {
     w = o.spec ?? ROCK;
   const tilt = axisAngle(Z, DROOP);
   const ball: V3 = [PIVOT + ARM * Math.cos(DROOP), ARM * Math.sin(DROOP), 0];
-  // the tie rod is a little short for the straight way, so both wheels point inwards by about a degree
-  const reach = ball[0] - Math.sqrt((100 + 2 * PLAY) ** 2 - (LINK - LEVER) ** 2 - ball[1] ** 2) - LINK;
-  const toe = Math.asin(reach / LEVER);
+  // what the tie rod is too short or too long for beyond the play of its two balls turns the wheels in or out
+  const straight = Math.hypot(ball[0] - LINK_X, ball[1], LINK_Z - LEVER);
+  const rod = Math.max(100 - 2 * PLAY, Math.min(100 + 2 * PLAY, straight));
+  const toe = Math.asin((ball[0] - LINK_X - Math.sqrt(rod ** 2 - (LINK_Z - LEVER) ** 2 - ball[1] ** 2)) / LEVER);
 
   k.put('64179', c, 0, 0, 0);
   for (const s of [-1, 1])
@@ -150,11 +154,11 @@ export function wishboneAxle(k: Kit, o: AxleSpec) {
   }
   for (const z of [-20, 20]) for (const y of [-60, -100]) k.beam(7, [0, y, z], X, Z, c);
   // tie rods between the balls of a cross link and the uprights
-  k.beam(7, [0, 0, -80], X, Z, o.steer ? 71 : c);
+  k.beam(9, [0, 0, -80], X, Z, o.steer ? 71 : c);
   if (!o.steer) for (const x of [-20, 20]) k.pin([x, 0, -70], Z);
   for (const s of [-1, 1]) {
-    k.put('6628', 71, s * LINK, 0, -70, turn(X, ZN));
-    const from: V3 = [s * LINK, 0, -LINK];
+    k.put('6628', 71, s * LINK_X, 0, -90, turn(X, Z));
+    const from: V3 = [s * LINK_X, 0, -LINK_Z];
     const to: V3 = [s * (ball[0] - LEVER * Math.sin(toe)), ball[1], -LEVER * Math.cos(toe)];
     const v: V3 = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
     const l = Math.hypot(...v);

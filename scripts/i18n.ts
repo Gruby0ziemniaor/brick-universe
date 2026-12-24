@@ -244,6 +244,8 @@ const COMPOSED = new Set([
   '{0} to be pushed in between others.',
   'Wanted list saved. {0} no BrickLink colour and cannot be listed.',
   'Shafts turned by the motors, without load: {0}{1}',
+  'I can work on the open project:',
+  '{0} of {1} instead of {2}.{3}',
   // needs.ts, every form of "Parts: at most 500"
   'at most',
   'at least',
@@ -254,8 +256,20 @@ export async function missing(): Promise<[string, string][]> {
   const { NOUNS, PL, polish } = await import('../src/app/i18n/pl.ts');
   polish();
   const known = new Set(PL.map(x => x[0]));
+  // a text without an entry of its own can still be put together from others; no English word may be left in it then
+  const words = (s: string) => s.replace(/\{[^}]*\}/g, ' ').match(/\p{L}{2,}/gu) ?? [];
+  const polishWords = new Set(PL.flatMap(([, pl]) => words(pl.replace(/[{}|]/g, ' '))).map(w => w.toLowerCase()));
+  const english = new Set(PL.flatMap(([en]) => words(en)).filter(w => w === w.toLowerCase() && !polishWords.has(w)));
+  const whole = (t: string) => tr(t) !== t && !words(tr(t.replace(/\{\d+\}/g, '7'))).some(w => english.has(w.toLowerCase()));
   return [...collect()].filter(
-    ([t]) => !known.has(t) && !KNOWN.has(t) && !(t in NOUNS) && !COMPOSED.has(t) && !SAME.test(t) && tr(t) === t,
+    ([t]) =>
+      !known.has(t) &&
+      !KNOWN.has(t) &&
+      !(t in NOUNS) &&
+      !COMPOSED.has(t.replace(/(?<=^I can work on the open project:).*/, '')) &&
+      !SAME.test(t) &&
+      !/Never state/.test(t) &&
+      !whole(t),
   );
 }
 if (process.argv[1]?.endsWith('i18n.ts')) {

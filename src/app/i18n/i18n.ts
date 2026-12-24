@@ -9,6 +9,7 @@ interface Rule {
   /** which place each captured piece belongs to */ at: number[];
   to: string;
   size: number;
+  /** its own words hold a colon */ colon: boolean;
 }
 let exact = new Map<string, string>(),
   loose = new Map<string, string>(),
@@ -65,7 +66,7 @@ export function load(
           return '([^]*?)';
         })
         .join('');
-      rules.push({ rx: new RegExp(`^${src}$`), at, to, size: en.replace(/\{\d+\}/g, '').length });
+      rules.push({ rx: new RegExp(`^${src}$`), at, to, size: en.replace(/\{\d+\}/g, '').length, colon: en.includes(':') });
     } else {
       exact.set(en, to);
       if (!loose.has(en.toLowerCase())) loose.set(en.toLowerCase(), to);
@@ -93,7 +94,7 @@ function word(s: string): string | null {
   return null;
 }
 const CUT = /((?<=[.!?:])\s+(?=[A-Z“(\d-]))/;
-const SENTENCES = /[.!?] +[A-Z“(\d]/;
+const SENTENCES = /[.!?]\s+[A-Z“(\d]/;
 /** `strict`: what stands for {0} may not run over the end of a sentence */
 function whole(s: string, depth: number, strict = false): string | null {
   const w = word(s);
@@ -103,7 +104,13 @@ function whole(s: string, depth: number, strict = false): string | null {
     for (const r of rules) {
       const m = r.rx.exec(t);
       // a rule of few fixed letters, such as “{0} of {1}”, must not take a heading together with the sentence behind it
-      if (m && !(strict && m.slice(1).some(x => SENTENCES.test(x) || (r.size < 9 && (/: [A-Z]/.test(x) || / .*:$/.test(s))))))
+      if (
+        m &&
+        !(
+          strict &&
+          m.slice(1).some(x => SENTENCES.test(x) || (r.size < 9 && (/: [A-Z]/.test(x) || (!r.colon && /: /.test(x)) || / .*:$/.test(s))))
+        )
+      )
         return { r, m };
     }
   };

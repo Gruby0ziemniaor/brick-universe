@@ -80,7 +80,25 @@ Saving writes a temporary file, then renames it. Loading validates every field. 
 
 ## LEGO Technic only
 
-The mode is a property of the model (`Model.technic`). `Model.commit` takes every part that is not Technic out of a change, so neither the editor, a file, the clipboard nor the AI can bring one in. `src/core/parts/technic.ts` decides what belongs: the official LDraw name, and for wheels, motors and hoses the Technic sets that contain the part. Vehicles and machines of this mode are planned in `technicplan.ts` and put together in `technic.ts`, `machines.ts` and `machinery.ts`; a subject without a tested design is refused.
+The mode is a property of the model (`Model.technic`). `Model.commit` takes every part that is not Technic out of a change, so neither the editor, a file, the clipboard nor the AI can bring one in. `src/core/parts/technic.ts` decides what belongs: the official LDraw name, and for wheels, motors and hoses the Technic sets that contain the part. Machines of this mode are planned in `technicplan.ts`; a subject that no tested system fits is refused.
+
+### A design is a choice of systems
+
+`design.ts` describes a machine by what it stands on, what works on top, its body, suspension, drive, gearbox and steering. `settle` applies the rules of what goes with what and writes down why something was left out; `draw` places the parts with the functions of `machines.ts`, `rigs.ts`, `wheeled.ts` and `works.ts`. `everyDesign` lists every combination, and the tests build them all.
+
+### The team of engineers
+
+`src/core/engineer/develop.ts` is the coordinator. It takes the plan through fifteen steps, asks each engineer (`agents.ts`, `suspension.ts`) for a decision with its reasons, builds the variants worth comparing and calls the trials.
+
+- `trials.ts` runs the design in the same simulation as the world: standing, driving, steering, gears, arms, bumps, slope, tilting. A trial returns measurements and a verdict. Nothing else may say "simulated".
+- When a trial fails, `develop.ts` changes the design by a known remedy, but never what the person asked for, and tries again. It keeps the better one.
+- `brain/lessons.ts` remembers which design held and which did not. A pattern is "verified" only after trials that passed; everything else is a hypothesis.
+- `explain.ts` reads the finished model, not the plan: it follows the shafts and joints that are really there.
+- The result is a `Study` (`team.ts`), saved with the project and checked when a file is read.
+
+These steps are rules and calculations in the program. They need no key and no network. With a Claude key, Claude may choose the design; it then goes through the same rules and trials.
+
+An open machine is changed by `src/app/remake.ts`: the sentence is read as a change of its design, everything else stays, and the version before is kept as a project of its own.
 
 A set is known by its parts list. The program has no file of the LEGO Group of any set and says so. A model of a set is one of four things, and its panel names which: a digital model from the LDraw Official Model Repository that comes with the program, a file made by a builder (.io, .ldr, .mpd), a model the person builds from the list, or a design of the program's own. All are counted against the list.
 
@@ -96,9 +114,10 @@ The only addresses in the program besides the services are links a person opens 
 - **A real vehicle:** an entry in `src/core/ai/vehicles.ts`, with the page its numbers come from.
 - **Newer sets:** download the CSV files from rebrickable.com/downloads and run `node scripts/build-sets.ts <folder> <date> <ldraw>`.
 - **A newer parts library:** `node scripts/build-parts.ts <ldraw> <shadow library> <out> <earlier parts>`, then `build-joints.ts`, `build-sets.ts` and `build-models.ts`, in this order. Parts that were there before keep their shape and connectors, so that saved projects stay as they are. Connection points that the shadow library lacks are in `scripts/connectors`.
-- **A text:** English in the code, Polish in `src/app/i18n/pl-app.ts` or `pl-core.ts`.
+- **A text:** English in the code, Polish in one of the files `src/app/i18n/pl-*.ts`. `node scripts/i18n.ts` names every text without one.
 - **A note of the knowledge base:** an entry in `src/core/brain/brain.ts`, Polish in `src/app/i18n/pl-brain.ts`. People add their own in the program and exchange them as files.
 - **An assembly made of Technic:** an entry in `src/core/library/modules.ts`. The tests build it, look for overlaps and for bricks, and run its motor.
+- **A system for machines of Technic:** a value in `design.ts`, its rules in `settle`, its parts in `rigs.ts` or `wheeled.ts`, and words for it in `technicplan.ts`. The tests build every combination with it.
 - **A lab test:** an entry in `src/core/lab/lab.ts`. The screen builds itself from it.
 - **A tool for the manager:** an entry in `src/app/manager.ts`. Claude and the offline rules share it.
 - **Real hardware:** motors listen to named channels in `src/core/control/control.ts`. A driver would read the same channel values. None exists yet.

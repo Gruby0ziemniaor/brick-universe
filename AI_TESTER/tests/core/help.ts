@@ -5,6 +5,7 @@ import { PartsLibrary } from '../../../src/core/parts/library.ts';
 import { findConnections, type Connection, type Placed } from '../../../src/core/connect/connect.ts';
 import { findClashes, overlappingPairs, overlapVolume, pairCounts, pairKey } from '../../../src/core/analysis/collide.ts';
 import { initPhysics, qrot, Simulation, SURFACES, type Construct } from '../../../src/core/sim/simulation.ts';
+import { piecesOf } from '../../../src/core/sim/ties.ts';
 import { aabb } from '../../../src/core/math.ts';
 
 const ROOT = new URL('../../../', import.meta.url);
@@ -92,10 +93,26 @@ export const random = (seed: number) => () => {
 /**
  * Parts of different moving pieces of one machine that are inside each other right now, measured in their real shape.
  * `least` in LDU³: a 1 x 1 plate has about 1,900. Parts that hold each other, such as a pin in its hole, do not count.
+ * Shock absorbers and actuators are taken apart into tube and rod, each where it is now: drawn out they are longer than pressed in.
  */
 export function inside(s: Simulation, c: Construct, least = 600): string[] {
-  const now = c.parts.flatMap(p => {
-    const w = s.pose(c, p);
+  const link = new Map(c.links.flatMap(l => l.t.parts.map(q => [q.id, l] as const)));
+  const shape = new Map(c.links.flatMap(l => s.linkShape(l).map(q => [q.id, q.m] as const)));
+  /** the part that a piece belongs to */
+  const whole = new Map<number, number>();
+  const all = c.parts.flatMap(p => {
+    const l = link.get(p.id);
+    if (!l || !p.def.pieces) return [{ p, w: s.pose(c, p) }];
+    // the frame of the body at the first end of the link, in which its pieces are given
+    const near = c.parts.find(q => c.partBody.get(q.id)?.body === l.a && !c.partBody.get(q.id)?.shaft);
+    if (!near) return [{ p, w: s.pose(c, p) }];
+    return piecesOf(p).map(q => {
+      whole.set(q.id, p.id);
+      const m = shape.get(q.id) ?? q.m;
+      return { p: { ...p, id: q.id, def: q.def, m }, w: s.pose(c, { ...near, m }) };
+    });
+  });
+  const now = all.flatMap(({ p, w }) => {
     if (!w) return [];
     const f = [1, -1, -1];
     const e = [0, 1, 2].map(j =>
@@ -107,10 +124,11 @@ export function inside(s: Simulation, c: Construct, least = 600): string[] {
     return [{ ...p, m: [...w.p.map((v, i) => (v * f[i]) / 0.04), ...[0, 1, 2].flatMap(i => [0, 1, 2].map(j => e[j][i] * f[i] * f[j]))] }];
   });
   const held = new Set(c.conns.map(k => pairKey(k.a, k.b)));
-  const body = (id: number) => c.partBody.get(id)?.body;
+  const own = (id: number) => whole.get(id) ?? id;
+  const body = (id: number) => (link.has(id) ? link.get(id) : c.partBody.get(id)?.body);
   const out: string[] = [];
   for (const [a, b] of overlappingPairs(now)) {
-    if (body(a.id) === body(b.id) || held.has(pairKey(a.id, b.id)) || (a.def.role.gear && b.def.role.gear)) continue;
+    if (body(a.id) === body(b.id) || held.has(pairKey(own(a.id), own(b.id))) || (a.def.role.gear && b.def.role.gear)) continue;
     const v = overlapVolume(a, b, least * 4);
     if (v > least) out.push(`${a.def.name} in ${b.def.name}: ${Math.round(v)}`);
   }

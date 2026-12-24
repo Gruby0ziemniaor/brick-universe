@@ -40,7 +40,7 @@ export interface Design {
 }
 export const MODES = ['engineering', 'creative', 'extreme'] as const;
 export type Mode = (typeof MODES)[number];
-export const LIMITS = { storeys: [2, 8], bays: [3, 16], stations: [1, 4] } as const;
+export const LIMITS = { storeys: [2, 8], bays: [3, 16], stations: [1, 8] } as const;
 
 /** the rigs that stand on a turntable */
 export const TURNING: Rig[] = ['digger', 'gripper', 'crane', 'cutter', 'gun'];

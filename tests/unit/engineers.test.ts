@@ -42,6 +42,8 @@ describe('understanding everyday Polish', () => {
     ['maszyna do drążenia tuneli', { rig: 'cutter' }],
     ['bolid formuły 1', { body: 'formula' }],
     ['autobus', { body: 'bus' }],
+    ['pompa kiwakowa', { bench: 'pumpjack' }],
+    ['szyb naftowy', { bench: 'pumpjack' }],
     ['pojazd opancerzony', { base: 'wheels', rig: 'gun' }],
     ['ciężarówka z trzema osiami', { body: 'truck', tandem: true }],
     ['supersamochód z pięciobiegową automatyczną skrzynią', { body: 'super', speeds: 5, auto: true }],

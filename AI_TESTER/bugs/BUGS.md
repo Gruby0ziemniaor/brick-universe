@@ -2,7 +2,7 @@
 
 > Written by `npm run qa`. The source is one JSON file per bug in this folder. How to register one: [BUG_REPORT_TEMPLATE.md](../BUG_REPORT_TEMPLATE.md).
 
-55 bugs, 0 open.
+57 bugs, 2 open.
 
 ## BUG-001
 
@@ -2107,4 +2107,76 @@ History:
 
 - 2026-12-24 19:51 **open** by tester, version 1.3.0, source `414975904fa1a911`: Found while the set models of 1.3.0 were tried in the world. Written down after the repair.
 - 2026-12-24 20:33 **verified** by tester, version 1.3.0, source `7d04a1cf5cb4ec7b`: Executed again: TEC-18 passed.
+
+## BUG-056
+
+**At full steering lock the towball pin of the steering link goes into the frame**
+
+- Severity: **Medium**
+- Status: **fixed**
+- Area: engineers; cases ENG-02
+- Found: 2026-12-24 in version 1.4.0 (source `091e721a7c7bf684`), Linux 6.18.44-fc-v5705
+
+In every Technic car with double wishbones, since version 1.1.0, the inner ball of the tie rod sat beside the corner of the 7 x 5 frame. When the link moved sideways to full lock, the pin passed through the edge of the frame, by about 2 LDU (0.8 mm) in depth and 872 LDU³ in volume. Links that form a closed chain are not stopped by the frame in the simulation, so the car drove as if nothing were in the way. A builder would feel the steering stop early.
+
+Steps:
+
+1. Build "supersamochód z pięciobiegową automatyczną skrzynią" in LEGO TECHNIC ONLY
+2. World, steer all the way to one side
+3. Compare the place of the towball pin 6628 with the frame 64179
+
+Expected: Nothing touches the frame between one end of the steering and the other.
+
+Actual:
+
+```text
+Technic Beam 7 x 5 with Open Center 5 x 3 in Technic Pin Towball with Friction: 872 LDU³ (the limit is 600; a 1 x 1 plate has 1,900).
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/ai/technic.ts:16`
+
+Recommended repair: Move the inner balls out and in front of the frame. With 80 LDU to the side and 100 LDU forward the tie rod of 100 LDU fits exactly (triangle 3-4-5).
+
+History:
+
+- 2026-12-24 23:50 **open** by tester, version 1.4.0, source `091e721a7c7bf684`: Found and reproduced.
+- 2026-12-24 23:50 **fixed** by developer, version 1.4.0, source `091e721a7c7bf684`: The inner balls of the tie rods moved from 60/60 to 80/100 LDU, in front of a longer steering beam. The rod fits exactly now, so the wheels stand straight. In all 47 kinds of machines with moving pieces nothing passes through another at full lock.
+
+## BUG-057
+
+**Some Polish sentences are half English, and the check of the translations did not see it**
+
+- Severity: **Medium**
+- Status: **fixed**
+- Area: engineers; cases ENG-12
+- Found: 2026-12-24 in version 1.4.0 (source `091e721a7c7bf684`), Linux 6.18.44-fc-v5705
+
+A text without an entry of its own is put together from the entries of its pieces. The check of the translations only looked whether anything had changed, so a text like "Radius z about 43 cm" counted as translated. Eight such texts belong to the new engineers, five others were in 1.3.0 already: the buttons Open the original and Open the report, Motor mounts, Parts of piston engines, and the name of the motor mount. In reports of several lines a short rule could also take two lines at once.
+
+Steps:
+
+1. Set the program to Polish
+2. Build "supersamochód z trzybiegową skrzynią" in LEGO TECHNIC ONLY
+3. Unfold every decision of the engineers
+
+Expected: No English word is left.
+
+Actual:
+
+```text
+Radius z about 43 cm. Miękkie sprężyny z przodu, hard ones z tyłu. 7 z 7 trials passed.
+```
+
+Evidence: the output above
+
+Suspected place: `scripts/i18n.ts:270`, `src/app/i18n/i18n.ts:100`
+
+Recommended repair: Let the check look for English words in the finished Polish text, add the missing entries, and do not let a rule run over the end of a line.
+
+History:
+
+- 2026-12-24 23:50 **open** by tester, version 1.4.0, source `091e721a7c7bf684`: Found and reproduced.
+- 2026-12-24 23:50 **fixed** by developer, version 1.4.0, source `091e721a7c7bf684`: scripts/i18n.ts looks for English words in the finished text. All 13 texts are translated, and rules stop at the end of a line. 1,180 texts of 24 machines were looked through.
 

@@ -2,7 +2,7 @@
 
 > Written from `cases.json` by `npm run qa -- check`. Change the cases there.
 
-251 cases: 63 critical, 138 high, 46 medium, 4 low. 245 run automatically, 6 are done by hand.
+265 cases: 69 critical, 146 high, 46 medium, 4 low. 259 run automatically, 6 are done by hand.
 
 One case: `npm run qa -- run PHY-03`. One area: `npm run qa -- run physics`. The present result of each case is in [TEST_RESULTS.md](TEST_RESULTS.md).
 
@@ -2745,3 +2745,163 @@ Priority **high**, normal.
 Expected: The shock absorbers push the wheels down until they carry the car. The springs are those of the parts list. Wheel hubs turn in their bearings and are driven by their shafts.
 
 Automatic: `unit:shock absorbers that a file has in pieces >`, `unit:wheel hubs turn in their bearings`, `unit:a tile or a small rim on its pin stays there`, `unit:steering links and push rods hold at both ends`, `unit:a link that points a little past its ball`, `unit:the engineering report tries the suspension of a set model`
+
+## The AI as a team of LEGO Technic engineers (`engineers`)
+
+### ENG-01 Every combination of systems makes a sound machine
+
+Priority **critical**, normal.
+
+1. Build every design the AI can choose: carrier, body or platform, tool, suspension, gearbox, drive, number of stations
+2. Look at parts, connections and moving pieces
+
+Expected: Only LEGO Technic parts, no part inside another, one piece, every moving piece is stiff in itself and turns only where it should.
+
+Automatic: `unit:every combination of systems`
+
+### ENG-02 Ten tasks of rising difficulty, from an engine to a factory
+
+Priority **critical**, normal.
+
+1. Give the AI ten tasks in Polish, each harder than the one before
+2. Build each one, turn every motor both ways, drive the vehicles
+
+Expected: Technic only, no clashes, one piece, nothing breaks, every motor moves something, no moving piece passes through another, vehicles drive.
+
+Automatic: `[ENG-02]`
+
+### ENG-03 A conversation in everyday Polish changes one machine
+
+Priority **critical**, normal.
+
+1. Zrób mi terenówkę
+2. Chcę, żeby miał skrętną tylną oś.
+3. Dodaj mu skrzynię biegów
+4. Zbuduj most
+
+Expected: Each sentence changes only what it is about, the versions before are kept, a new subject starts a new model.
+
+Automatic: `unit:understanding everyday Polish`, `unit:a conversation about one machine`, `e2e:a conversation in Polish changes one machine step by step`
+
+### ENG-04 Creative, Engineering and Extreme detail
+
+Priority **high**, normal.
+
+1. Build a car in Engineering
+2. Switch to Extreme detail and design it again
+3. Switch back
+
+Expected: The project stays the same one. What was asked for is kept in every mode; back in Engineering it is the first car again.
+
+Automatic: `unit:modes >`, `e2e:the mode can be switched without losing the project`
+
+### ENG-05 What the engineers report is what a tester measures
+
+Priority **critical**, normal.
+
+1. Let the AI try out a vehicle
+2. Measure the same way in a simulation of your own
+
+Expected: Both distances agree to within 15%.
+
+Automatic: `[ENG-05]`
+
+### ENG-06 Nothing is called tried out without a trial that went well
+
+Priority **critical**, normal.
+
+1. Design with and without trials
+2. Read every reason, result and note of the knowledge base
+
+Expected: "Simulated" and "verified" stand only where a trial ran and passed.
+
+Automatic: `[ENG-06]`, `unit:the team of engineers > without a simulation nothing is called tried out`, `unit:learning from trials`
+
+### ENG-07 A design can be stopped in the middle of its trials
+
+Priority **high**, normal.
+
+1. Start a large design with trials
+2. Stop it
+
+Expected: It stops within three seconds and leaves the open model as it was.
+
+Automatic: `[ENG-07]`, `unit:the team of engineers > stops when it is told to`
+
+### ENG-08 The figures of the explanation are true
+
+Priority **high**, normal.
+
+1. Read the speed in the explanation
+2. Measure it on the road
+
+Expected: They agree.
+
+Automatic: `[ENG-08]`, `unit:the team of engineers > explains the machine in plain words and with numbers`
+
+### ENG-09 A hall of more than 3,000 parts
+
+Priority **high**, performance.
+
+1. Fabryka z ośmioma stanowiskami
+2. Save and open it
+
+Expected: Designed in less than 30 seconds, saved and opened again without a change.
+
+Automatic: `[ENG-09]`
+
+### ENG-10 A report of trials that was changed in the file
+
+Priority **high**, security.
+
+1. Change the results of the trials in a project file
+2. Open it
+
+Expected: The report is dropped, the model stays.
+
+Automatic: `[ENG-10]`, `unit:the team of engineers > the study survives a file`
+
+### ENG-11 What is not built is said openly
+
+Priority **critical**, normal.
+
+1. Ask for MacPherson struts, a multi-link suspension, pneumatic cylinders on a digger, a road roller, a backhoe loader, a truck with six speeds
+
+Expected: The AI builds the nearest thing and says what it left out and why, or refuses. It never shows it as if it were there.
+
+Automatic: `[ENG-11]`, `unit:learning from trials > suspensions that are not built are marked as such`, `unit:understanding everyday Polish > says openly when only the nearest machine can be built`
+
+### ENG-12 The engineers speak Polish
+
+Priority **high**, normal.
+
+1. Set the program to Polish
+2. Build a car with a gearbox with trials
+3. Open every decision, then the explanation in plain words and with numbers
+
+Expected: No English word is left.
+
+Automatic: `[ENG-12]`
+
+### ENG-13 The panel shows what the engineers did
+
+Priority **high**, normal.
+
+1. Build a car with a gearbox with trials
+2. Read trials, decisions, compared designs and the explanation
+3. Remove a part by hand
+
+Expected: All trials are listed with their results, and after a change by hand the panel says that they belong to the design as it was.
+
+Automatic: `e2e:a car with a gearbox is tried out before it is shown`, `unit:the team of engineers`
+
+### ENG-14 One lever for a whole gearbox
+
+Priority **high**, normal.
+
+1. Build a gearbox with six speeds
+2. Go through the speeds with one lever, then let it shift by itself
+
+Expected: Every speed turns the output as its teeth say. The program says that it is the one who shifts, not a mechanism.
+
+Automatic: `unit:one lever for a whole gearbox`

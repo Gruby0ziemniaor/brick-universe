@@ -4,7 +4,7 @@ Brick Universe to niezależny program do budowania z prawdziwych części. LEGO�
 
 ## Instalacja w Windows
 
-1. Uruchom `Brick-Universe-Setup-1.3.0.exe`.
+1. Uruchom `Brick-Universe-Setup-1.4.0.exe`.
 2. Instalator nie jest podpisany, więc Windows może pokazać okno „System Windows ochronił ten komputer”. Wybierz **Więcej informacji**, potem **Uruchom mimo to**.
 3. Wybierz folder. Skróty pojawią się na pulpicie i w menu Start.
 
@@ -26,7 +26,27 @@ Gdy opis nie rozstrzyga najważniejszego wyboru, program najpierw zada kilka kr�
 
 Napisz „LEGO Technic” w opisie, na przykład: „Zbuduj mi koparkę LEGO Technic z napędem gąsienicowym i obrotową kabiną”. Program sam włączy tryb **TYLKO LEGO TECHNIC**. Możesz go też włączyć przełącznikiem u góry po lewej. W tym trybie zwykłe klocki i płytki nie wejdą do modelu: ani z biblioteki, ani z AI.
 
-AI umie tak zbudować: supersamochód, wyścigówkę, terenówkę, pickupa, wywrotkę, traktor, motocykl, koparkę, dźwig, spychacz, czołg, robota, mechaniczne ramię, silnik tłokowy, skrzynię z trzema biegami i pompę kiwakową. Przy innym temacie powie wprost, że nie ma sprawdzonego projektu.
+AI nie wybiera z listy gotowych modeli, tylko składa maszynę ze sprawdzonych układów: podwozie na kołach, gąsienice, stojak, wieża, most albo linia produkcyjna, do tego osprzęt, nadwozie, zawieszenie, napęd i skrzynia biegów. Umie więc zbudować między innymi supersamochód, bolid, terenówkę, pickupa, ciężarówkę, autobus, traktor, motocykl, koparkę, dźwig, spychacz, ładowarkę, wózek widłowy, wiertnicę do tuneli, czołg, most, wieżę i fabrykę z robotami. Gdy czegoś nie ma, buduje to, co najbliższe, i mówi, czego brakuje, albo odmawia.
+
+## Rozmawiaj z AI jak z konstruktorem
+
+W trybie Technic w karcie **AI buduje** po prostu pisz, co ma się zmienić:
+
+1. „Zrób mi wielkiego terenowego potwora.”
+2. „Chcę, żeby miał skrętną tylną oś.”
+3. „Dodaj mu skrzynię biegów.”
+
+Każde zdanie zmienia tylko to, o czym mówi. Poprzednia wersja zostaje jako osobny projekt. Napisz „Zbuduj mi coś, czego jeszcze nie ma w bibliotece”, a AI wymyśli nowe połączenie układów.
+
+**Tryby pracy** przełączysz w każdej chwili, projekt zostaje ten sam:
+
+- **Kreatywny:** najpierw nietypowa mechanika i kolory, próby są krótkie.
+- **Inżynierski:** tylko to, co potrzebne, i jak najmocniej.
+- **Ekstremalny detal:** tyle działających mechanizmów, ile do siebie pasuje, i więcej porównanych projektów. Trwa najdłużej.
+
+**Próby w symulacji.** Po zbudowaniu AI stawia maszynę na podłodze, jedzie, skręca, zmienia biegi, rusza ramionami, przejeżdża przez wyboje. Gdy coś zawiedzie, poprawia projekt i próbuje jeszcze raz. Poniżej zobaczysz wynik każdej próby, decyzje poszczególnych inżynierów z powodami i porównane warianty. „Sprawdzone w symulacji” stoi tylko tam, gdzie próba naprawdę się odbyła. Próby możesz wyłączyć, wtedy projekt powstaje szybciej.
+
+**Jak to działa** opowiada o otwartej maszynie: którędy idzie napęd, jak pracuje zawieszenie i skręt, co jest najważniejsze, co można poprawić i czego projekt nie umie. Prostymi słowami albo z liczbami.
 
 ## Rozłóż konstrukcję
 
@@ -84,5 +104,5 @@ W **Laboratorium** jest 16 prób: upadek, zderzenie ze ścianą z rozbiegu od 5 
 ## O czym warto wiedzieć
 
 - Wytrzymałość połączeń to szacunki inżynierskie, nie dane producenta. Laboratorium dobrze porównuje modele, ale nie daje gwarancji dla prawdziwych klocków.
-- Działają gąsienice z ogniw, siłowniki liniowe i pneumatyczne, tłoki i skrzynia biegów. Nie działają jeszcze: listwy zębate, wciągarki z liną, gumowe paski, zawieszenie MacPhersona i wielowahaczowe oraz zmiana wysokości zawieszenia w czasie jazdy. Same części można układać. Wężyków i kabli program nie układa.
+- Działają gąsienice z ogniw, siłowniki liniowe i pneumatyczne, tłoki i skrzynie biegów. Samochód może mieć do pięciu biegów, sześć ma tylko osobny model skrzyni. Biegi zmienia dźwignia albo sam program, tak jak robi to sterownik, a nie mechanizm. Wózek widłowy podnosi widły na ramionach, nie na maszcie. Silnik tłokowy ma zawsze cztery cylindry w rzędzie. Nie działają jeszcze: listwy zębate, wciągarki z liną, gumowe paski, zawieszenie MacPhersona i wielowahaczowe oraz zmiana wysokości zawieszenia w czasie jazdy. Same części można układać. Wężyków i kabli program nie układa.
 - Bez karty graficznej program działa, ale wolno.

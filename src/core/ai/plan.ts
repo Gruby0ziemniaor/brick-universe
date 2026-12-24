@@ -131,7 +131,7 @@ const RULES: Rule[] = [
   },
   {
     kind: 'machine',
-    rx: /pump ?-?jack|nodding donkey|oil pump|kiwon\w*|pomp\w* (naftow\w*|olejow\w*)|(industrial|factory) machine(?!ry)|maszyn\w* przemyslow\w*/,
+    rx: /pump ?-?jack|nodding donkey|oil pump|kiwon\w*|pomp\w* (naftow\w*|olejow\w*|kiwak\w*|(do )?rop[ya]\w*)|szyb\w* naftow\w*|(industrial|factory) machine(?!ry)|maszyn\w* przemyslow\w*/,
     title: 'Pump jack',
     colors: [14, 0, 4],
   },
@@ -790,7 +790,7 @@ export const PLAN_SCHEMA = {
         tandem: { type: 'boolean', description: 'A second driven rear axle, for trucks and under turntables.' },
         storeys: { type: 'integer', description: 'Height of a tower, 2 to 8.' },
         bays: { type: 'integer', description: 'Length of a bridge, 3 to 16 bays of 12 studs.' },
-        stations: { type: 'integer', description: 'Stations of a production line, 1 to 4.' },
+        stations: { type: 'integer', description: 'Stations of a production line, 1 to 8.' },
       },
     },
     features: {

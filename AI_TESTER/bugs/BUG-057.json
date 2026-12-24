@@ -1,0 +1,49 @@
+{
+ "id": "BUG-057",
+ "title": "Some Polish sentences are half English, and the check of the translations did not see it",
+ "severity": "Medium",
+ "status": "fixed",
+ "area": "engineers",
+ "cases": [
+  "ENG-12"
+ ],
+ "description": "A text without an entry of its own is put together from the entries of its pieces. The check of the translations only looked whether anything had changed, so a text like \"Radius z about 43 cm\" counted as translated. Eight such texts belong to the new engineers, five others were in 1.3.0 already: the buttons Open the original and Open the report, Motor mounts, Parts of piston engines, and the name of the motor mount. In reports of several lines a short rule could also take two lines at once.",
+ "steps": [
+  "Set the program to Polish",
+  "Build \"supersamochód z trzybiegową skrzynią\" in LEGO TECHNIC ONLY",
+  "Unfold every decision of the engineers"
+ ],
+ "expected": "No English word is left.",
+ "actual": "Radius z about 43 cm. Miękkie sprężyny z przodu, hard ones z tyłu. 7 z 7 trials passed.",
+ "evidence": [],
+ "suspect": [
+  "scripts/i18n.ts:270",
+  "src/app/i18n/i18n.ts:100"
+ ],
+ "recommendation": "Let the check look for English words in the finished Polish text, add the missing entries, and do not let a rule run over the end of a line.",
+ "found": {
+  "time": "2026-12-24T23:50:55.153Z",
+  "version": "1.4.0",
+  "hash": "091e721a7c7bf684",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-24T23:50:55.301Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.4.0",
+   "hash": "091e721a7c7bf684",
+   "note": "Found in the work for 1.4.0 and written down after the repair. ENG-12 failed before it."
+  },
+  {
+   "time": "2026-12-24T23:50:56.415Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.4.0",
+   "hash": "091e721a7c7bf684",
+   "note": "scripts/i18n.ts looks for English words in the finished text. All 13 texts are translated, and rules stop at the end of a line. 1,429 texts of 25 machines were looked through."
+  }
+ ]
+}

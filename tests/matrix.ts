@@ -2,8 +2,6 @@
  * Draws designs of the grammar and checks every one the hard way. The whole matrix is split over three test files, which run at
  * the same time; together they cover every combination of base, tool, body, drive, steering, axles and gearbox, and every size.
  */
-import { beforeAll, describe, expect, it } from 'vitest';
-import { lib } from './lib.ts';
 import type { PartsLibrary } from '../src/core/parts/library.ts';
 import { notTechnic } from '../src/core/parts/technic.ts';
 import { draw, everyDesign, LIMITS, settle, signature, type Design } from '../src/core/ai/design.ts';
@@ -60,23 +58,7 @@ export async function faults(L: PartsLibrary, d: Design): Promise<string[]> {
   return out;
 }
 
-/** one third of all designs */
-export function matrix(part: number, of = 3) {
-  describe(`every combination of systems, part ${part + 1} of ${of}`, () => {
-    let L: PartsLibrary;
-    beforeAll(async () => {
-      L = await lib();
-    });
-    const all = [...new Map([...everyDesign(), ...sizes()].map(d => [signature(d), d])).values()];
-    it.each(all.filter((_, i) => i % of === part).map(d => [signature(d), d] as const))(
-      '%s is sound',
-      async (_, d) => expect(await faults(L, d)).toEqual([]),
-      30000,
-    );
-    if (!part)
-      it('covers more than two hundred designs, each of them different', () => {
-        expect(all.length).toBeGreaterThan(200);
-        expect(new Set(all.map(signature)).size).toBe(all.length);
-      });
-  });
-}
+/** every design the AI can choose, each once, with the larger bridges, towers and lines */
+export const designs = [...new Map([...everyDesign(), ...sizes()].map(d => [signature(d), d])).values()];
+/** the share of one test file, so that three of them can run beside each other */
+export const share = (part: number, of = 3) => designs.filter((_, i) => i % of === part).map(d => [signature(d), d] as const);

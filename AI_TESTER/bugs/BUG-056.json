@@ -1,0 +1,48 @@
+{
+ "id": "BUG-056",
+ "title": "At full steering lock the towball pin of the steering link goes into the frame",
+ "severity": "Medium",
+ "status": "fixed",
+ "area": "engineers",
+ "cases": [
+  "ENG-02"
+ ],
+ "description": "In every Technic car with double wishbones, since version 1.1.0, the inner ball of the tie rod sat beside the corner of the 7 x 5 frame. When the link moved sideways to full lock, the pin passed through the edge of the frame, by about 2 LDU (0.8 mm) in depth and 872 LDU³ in volume. Links that form a closed chain are not stopped by the frame in the simulation, so the car drove as if nothing were in the way. A builder would feel the steering stop early.",
+ "steps": [
+  "Build \"supersamochód z pięciobiegową automatyczną skrzynią\" in LEGO TECHNIC ONLY",
+  "World, steer all the way to one side",
+  "Compare the place of the towball pin 6628 with the frame 64179"
+ ],
+ "expected": "Nothing touches the frame between one end of the steering and the other.",
+ "actual": "Technic Beam 7 x 5 with Open Center 5 x 3 in Technic Pin Towball with Friction: 872 LDU³ (the limit is 600; a 1 x 1 plate has 1,900).",
+ "evidence": [],
+ "suspect": [
+  "src/core/ai/technic.ts:16"
+ ],
+ "recommendation": "Move the inner balls out and in front of the frame. With 80 LDU to the side and 100 LDU forward the tie rod of 100 LDU fits exactly (triangle 3-4-5).",
+ "found": {
+  "time": "2026-12-24T23:50:54.293Z",
+  "version": "1.4.0",
+  "hash": "091e721a7c7bf684",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-24T23:50:54.453Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.4.0",
+   "hash": "091e721a7c7bf684",
+   "note": "Found in the work for 1.4.0 (commit 179f90e) and written down after the repair. ENG-02 was run against that commit too: it fails there."
+  },
+  {
+   "time": "2026-12-24T23:50:55.861Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.4.0",
+   "hash": "091e721a7c7bf684",
+   "note": "The inner balls of the tie rods moved from 60/60 to 80/100 LDU, in front of a longer steering beam. The rod fits exactly now, so the wheels stand straight. In 47 designs, with every motor run both ways for about a second, no two pieces overlap by more than 900 LDU³, half of a 1 x 1 plate."
+  }
+ ]
+}

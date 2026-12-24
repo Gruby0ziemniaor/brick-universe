@@ -26,7 +26,8 @@
   "code": "Source code",
   "sets": "Official sets, real vehicles and ready constructions",
   "language": "Polish and English",
-  "technic": "LEGO Technic only, engineering and knowledge"
+  "technic": "LEGO Technic only, engineering and knowledge",
+  "engineers": "The AI as a team of LEGO Technic engineers"
  },
  "modules": {
   "src/core/sim": [
@@ -36,7 +37,8 @@
    "world",
    "lab",
    "performance",
-   "stability"
+   "stability",
+   "engineers"
   ],
   "src/core/analysis": [
    "physics",
@@ -66,7 +68,8 @@
   ],
   "src/core/control": [
    "vehicles",
-   "world"
+   "world",
+   "engineers"
   ],
   "src/core/parts": [
    "library",
@@ -97,7 +100,8 @@
    "vehicles",
    "sets",
    "language",
-   "technic"
+   "technic",
+   "engineers"
   ],
   "src/core/manager": [
    "manager",
@@ -163,7 +167,8 @@
   ],
   "src/app/panels/AiPanel.tsx": [
    "ai",
-   "visual"
+   "visual",
+   "engineers"
   ],
   "src/app/panels/ManagerPanel.tsx": [
    "manager",
@@ -211,7 +216,8 @@
    "visual"
   ],
   "src/app/ai.ts": [
-   "ai"
+   "ai",
+   "engineers"
   ],
   "src/app/check.ts": [
    "editor"
@@ -232,7 +238,8 @@
   "src/app/core.worker.ts": [
    "ai",
    "lab",
-   "editor"
+   "editor",
+   "engineers"
   ],
   "src/app/customparts.ts": [
    "library",
@@ -381,7 +388,8 @@
   "src/core/brain": [
    "technic",
    "manager",
-   "language"
+   "language",
+   "engineers"
   ],
   "src/core/rebuild": [
    "technic",
@@ -390,7 +398,8 @@
   ],
   "src/app/remake.ts": [
    "technic",
-   "ai"
+   "ai",
+   "engineers"
   ],
   "src/app/engineering.ts": [
    "technic",
@@ -422,6 +431,21 @@
    "library",
    "snapping",
    "technic"
+  ],
+  "src/core/engineer": [
+   "engineers",
+   "ai",
+   "language",
+   "technic"
+  ],
+  "src/app/explaining.ts": [
+   "engineers",
+   "language"
+  ],
+  "src/app/panels/Team.tsx": [
+   "engineers",
+   "visual",
+   "language"
   ]
  },
  "cases": [
@@ -4208,6 +4232,231 @@
    "expected": "No errors.",
    "auto": [
     "[TSC-01]"
+   ]
+  },
+  {
+   "id": "ENG-01",
+   "area": "engineers",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Every combination of systems makes a sound machine",
+   "steps": [
+    "Build every design the AI can choose: carrier, body or platform, tool, suspension, gearbox, drive, number of stations",
+    "Look at parts, connections and moving pieces"
+   ],
+   "expected": "Only LEGO Technic parts, no part inside another, one piece, every moving piece is stiff in itself and turns only where it should.",
+   "auto": [
+    "unit:every combination of systems"
+   ]
+  },
+  {
+   "id": "ENG-02",
+   "area": "engineers",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Ten tasks of rising difficulty, from an engine to a factory",
+   "steps": [
+    "Give the AI ten tasks in Polish, each harder than the one before",
+    "Build each one, turn every motor both ways, drive the vehicles"
+   ],
+   "expected": "Technic only, no clashes, one piece, nothing breaks, every motor moves something, no moving piece passes through another, vehicles drive.",
+   "auto": [
+    "[ENG-02]"
+   ]
+  },
+  {
+   "id": "ENG-03",
+   "area": "engineers",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "A conversation in everyday Polish changes one machine",
+   "steps": [
+    "Zrób mi terenówkę",
+    "Chcę, żeby miał skrętną tylną oś.",
+    "Dodaj mu skrzynię biegów",
+    "Zbuduj most"
+   ],
+   "expected": "Each sentence changes only what it is about, the versions before are kept, a new subject starts a new model.",
+   "auto": [
+    "unit:understanding everyday Polish",
+    "unit:a conversation about one machine",
+    "e2e:a conversation in Polish changes one machine step by step"
+   ]
+  },
+  {
+   "id": "ENG-04",
+   "area": "engineers",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Creative, Engineering and Extreme detail",
+   "steps": [
+    "Build a car in Engineering",
+    "Switch to Extreme detail and design it again",
+    "Switch back"
+   ],
+   "expected": "The project stays the same one. What was asked for is kept in every mode; back in Engineering it is the first car again.",
+   "auto": [
+    "unit:modes >",
+    "e2e:the mode can be switched without losing the project"
+   ]
+  },
+  {
+   "id": "ENG-05",
+   "area": "engineers",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "What the engineers report is what a tester measures",
+   "steps": [
+    "Let the AI try out a vehicle",
+    "Measure the same way in a simulation of your own"
+   ],
+   "expected": "Both distances agree to within 15%.",
+   "auto": [
+    "[ENG-05]"
+   ]
+  },
+  {
+   "id": "ENG-06",
+   "area": "engineers",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Nothing is called tried out without a trial that went well",
+   "steps": [
+    "Design with and without trials",
+    "Read every reason, result and note of the knowledge base"
+   ],
+   "expected": "\"Simulated\" and \"verified\" stand only where a trial ran and passed.",
+   "auto": [
+    "[ENG-06]",
+    "unit:the team of engineers > without a simulation nothing is called tried out",
+    "unit:learning from trials"
+   ]
+  },
+  {
+   "id": "ENG-07",
+   "area": "engineers",
+   "priority": "high",
+   "kind": "normal",
+   "title": "A design can be stopped in the middle of its trials",
+   "steps": [
+    "Start a large design with trials",
+    "Stop it"
+   ],
+   "expected": "It stops within three seconds and leaves the open model as it was.",
+   "auto": [
+    "[ENG-07]",
+    "unit:the team of engineers > stops when it is told to"
+   ]
+  },
+  {
+   "id": "ENG-08",
+   "area": "engineers",
+   "priority": "high",
+   "kind": "normal",
+   "title": "The figures of the explanation are true",
+   "steps": [
+    "Read the speed in the explanation",
+    "Measure it on the road"
+   ],
+   "expected": "They agree.",
+   "auto": [
+    "[ENG-08]",
+    "unit:the team of engineers > explains the machine in plain words and with numbers"
+   ]
+  },
+  {
+   "id": "ENG-09",
+   "area": "engineers",
+   "priority": "high",
+   "kind": "performance",
+   "title": "A hall of more than 3,000 parts",
+   "steps": [
+    "Fabryka z ośmioma stanowiskami",
+    "Save and open it"
+   ],
+   "expected": "Designed in less than 30 seconds, saved and opened again without a change.",
+   "auto": [
+    "[ENG-09]"
+   ]
+  },
+  {
+   "id": "ENG-10",
+   "area": "engineers",
+   "priority": "high",
+   "kind": "security",
+   "title": "A report of trials that was changed in the file",
+   "steps": [
+    "Change the results of the trials in a project file",
+    "Open it"
+   ],
+   "expected": "The report is dropped, the model stays.",
+   "auto": [
+    "[ENG-10]",
+    "unit:the team of engineers > the study survives a file"
+   ]
+  },
+  {
+   "id": "ENG-11",
+   "area": "engineers",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "What is not built is said openly",
+   "steps": [
+    "Ask for MacPherson struts, a multi-link suspension, pneumatic cylinders on a digger, a road roller, a backhoe loader, a truck with six speeds"
+   ],
+   "expected": "The AI builds the nearest thing and says what it left out and why, or refuses. It never shows it as if it were there.",
+   "auto": [
+    "[ENG-11]",
+    "unit:learning from trials > suspensions that are not built are marked as such",
+    "unit:understanding everyday Polish > says openly when only the nearest machine can be built"
+   ]
+  },
+  {
+   "id": "ENG-12",
+   "area": "engineers",
+   "priority": "high",
+   "kind": "normal",
+   "title": "The engineers speak Polish",
+   "steps": [
+    "Set the program to Polish",
+    "Build a car with a gearbox with trials",
+    "Open every decision, then the explanation in plain words and with numbers"
+   ],
+   "expected": "No English word is left.",
+   "auto": [
+    "[ENG-12]"
+   ]
+  },
+  {
+   "id": "ENG-13",
+   "area": "engineers",
+   "priority": "high",
+   "kind": "normal",
+   "title": "The panel shows what the engineers did",
+   "steps": [
+    "Build a car with a gearbox with trials",
+    "Read trials, decisions, compared designs and the explanation",
+    "Remove a part by hand"
+   ],
+   "expected": "All trials are listed with their results, and after a change by hand the panel says that they belong to the design as it was.",
+   "auto": [
+    "e2e:a car with a gearbox is tried out before it is shown",
+    "unit:the team of engineers"
+   ]
+  },
+  {
+   "id": "ENG-14",
+   "area": "engineers",
+   "priority": "high",
+   "kind": "normal",
+   "title": "One lever for a whole gearbox",
+   "steps": [
+    "Build a gearbox with six speeds",
+    "Go through the speeds with one lever, then let it shift by itself"
+   ],
+   "expected": "Every speed turns the output as its teeth say. The program says that it is the one who shifts, not a mechanism.",
+   "auto": [
+    "unit:one lever for a whole gearbox"
    ]
   }
  ]

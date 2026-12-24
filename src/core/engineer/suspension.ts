@@ -121,8 +121,8 @@ export interface SpringChoice {
 export const SPRING_NAMES: Record<string, string> = {
   'soft soft': 'Soft springs on every axle',
   'hard hard': 'Hard springs on every axle',
-  'soft hard': 'Soft springs in front, hard ones at the back',
-  'hard soft': 'Hard springs in front, soft ones at the back',
+  'soft hard': 'Soft springs in front and hard ones at the back',
+  'hard soft': 'Hard springs in front and soft ones at the back',
 };
 /** every set of springs for this load per wheel, best first; behind a swinging axle there are none */
 export function springSets(springs: Record<SpringKind, Spring>, front: number, rear: number | null, aims: Aims): SpringChoice[] {

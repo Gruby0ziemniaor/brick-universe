@@ -61,6 +61,15 @@ src/core/  ◄────┴─────────┘     everything that 
 | `src/core/ai/plan.ts`, `src/core/ai/wishes.ts` | wish (English, Polish) to plan | misunderstood wishes |
 | `src/core/ai/questions.ts` | what is asked before building | questions |
 | `src/core/ai/vehicles.ts` | real vehicles with dimensions and their sources | wrong proportions |
+| `src/core/ai/design.ts` | a machine as a choice of systems; the rules of what goes with what | wrong or missing systems in a machine of Technic |
+| `src/core/ai/technicplan.ts` | words to a design of Technic, modes, changes | misunderstood wishes in LEGO TECHNIC ONLY |
+| `src/core/ai/machines.ts`, `src/core/ai/rigs.ts`, `src/core/ai/wheeled.ts`, `src/core/ai/works.ts`, `src/core/ai/studless.ts` | the parts of each system, placed without studs | clashes, loose pieces |
+| `src/core/engineer/develop.ts`, `src/core/engineer/agents.ts`, `src/core/engineer/suspension.ts` | the team of engineers: steps, decisions, variants, repairs | wrong or missing reasons |
+| `src/core/engineer/trials.ts` | the trials in the simulation after a design | verdicts of the trials |
+| `src/core/engineer/explain.ts`, `src/core/engineer/facts.ts` | How it works, read from the finished model | wrong explanation |
+| `src/core/brain/lessons.ts` | what earlier trials taught | designs that repeat a mistake |
+| `src/core/control/automatic.ts` | the program shifts gears | automatic gearbox |
+| `src/app/remake.ts`, `src/app/explaining.ts` | a sentence changes the open machine; opens the explanation | conversation |
 | `src/core/ai/technic.ts` | wishbones, solid axle, differentials, steering | running gear |
 | `src/core/ai/generators.ts`, `src/core/ai/compose.ts`, `src/core/ai/brickify.ts`, `src/core/ai/kit.ts`, `src/core/ai/build.ts` | plan to bricks | bad models |
 | `src/core/manager/intent.ts`, `src/core/manager/mechanics.ts`, `src/core/manager/topics.ts` | AI Manager: understanding and calculating | wrong answers |

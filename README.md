@@ -8,7 +8,7 @@ Brick Universe is an independent program. LEGO® is a trademark of the LEGO Grou
 
 ## Install on Windows
 
-1. Run `Brick-Universe-Setup-1.3.0.exe`.
+1. Run `Brick-Universe-Setup-1.4.0.exe`.
 2. The installer is not signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
 3. Choose the folder. Shortcuts appear on the desktop and in the Start menu, and `.brick` files open with the program.
 
@@ -26,7 +26,8 @@ The same program also runs as a private page in Claude, with nothing to install.
 |---|---|
 | **Projects** | Create, open, rename, duplicate, delete with undo, sort into folders, import and export, go back to earlier versions, continue an unfinished AI build |
 | **Build** | Search 22,634 parts, place them with snapping at real studs, holes, axles and pins, rotate, paint, copy, mirror, line up, measure, undo. The panel shows what fits on a part and what could replace it. Groups work as layers |
-| **LEGO TECHNIC ONLY** | A mode in which no brick or plate gets into the model, from the library, by hand or from the AI. The AI builds cars, a tipper, tractor, motorcycle, excavator, crane, bulldozer, tank, robot, arm, piston engine, gearbox and pump jack from Technic parts alone |
+| **LEGO TECHNIC ONLY** | A mode in which no brick or plate gets into the model, from the library, by hand or from the AI. The AI joins tested systems of Technic parts into cars, trucks, tractors, diggers, cranes, loaders, forklifts, tanks, robots, bridges, towers and production lines |
+| **Team of engineers** | Compares designs, tries them out in the simulation, improves what fails, and gives the reasons for its decisions. A conversation in Polish or English changes the open machine; every version is kept. Three modes: Creative, Engineering, Extreme detail. **How it works** explains the machine in plain words or with numbers |
 | **Disassemble** | One button takes a model apart into named assemblies, all at once or step by step, and puts it back together. An assembly can be looked at alone, exchanged or saved |
 | **Engineering report** | Follows shafts and gears, presses the suspension down, turns the steering, and says what is in order and what is not |
 | **Changed copy** | Describe a change: the original stays, a second version is made, and both are compared |
