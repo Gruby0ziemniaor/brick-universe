@@ -2,7 +2,7 @@
 
 > Written by `npm run qa -- report` from executed tests only. Do not edit by hand.
 
-Program version **1.2.0**, source `bd29f831ff9dfddc`, 2026-12-24 15:59 UTC, Linux 6.18.44-fc-v5705, Node v22.24.0, 4 processor cores.
+Program version **1.2.0**, source `bd29f831ff9dfddc`, 2026-12-24 16:03 UTC, Linux 6.18.44-fc-v5705, Node v22.24.0, 4 processor cores.
 
 ## Verdict
 
@@ -71,7 +71,7 @@ Behind these cases are 0 automated tests that ran with this source: 0 passed, 0 
 | [BUG-041](bugs/BUGS.md#bug-041) | Medium | fixed | The button for taking a model apart covers the view buttons in a middle-sized window | MNU-02 |
 | [BUG-044](bugs/BUGS.md#bug-044) | Medium | fixed | The panel of a changed copy speaks English in the Polish program | TEC-08, LNG-01 |
 | [BUG-045](bugs/BUGS.md#bug-045) | Medium | fixed | A longer wheelbase is reported for a machine on tracks | TEC-08 |
-| [BUG-036](bugs/BUGS.md#bug-036) | Low | reopened | The manager answers partly in English and does not understand three Polish questions | LNG-06 |
+| [BUG-036](bugs/BUGS.md#bug-036) | Low | fixed | The manager answers partly in English and does not understand three Polish questions | LNG-06 |
 | [BUG-042](bugs/BUGS.md#bug-042) | Low | fixed | A link to the building instructions at lego.com is not on the list of known addresses | SEC-14 |
 
 Repaired and verified by running the tests again: BUG-001 (High), BUG-002 (Medium), BUG-003 (High), BUG-004 (Medium), BUG-005 (High), BUG-006 (High), BUG-007 (Medium), BUG-008 (Medium), BUG-009 (Low), BUG-010 (Low), BUG-011 (Low), BUG-012 (Low), BUG-013 (High), BUG-014 (Medium), BUG-015 (Low), BUG-016 (Low), BUG-017 (Low), BUG-018 (Low), BUG-021 (Medium), BUG-022 (High), BUG-023 (High), BUG-024 (Medium), BUG-025 (Medium), BUG-026 (Critical), BUG-028 (High), BUG-029 (High), BUG-030 (Medium), BUG-031 (Medium), BUG-032 (Medium), BUG-033 (Low), BUG-034 (Low), BUG-035 (Low), BUG-037 (Medium), BUG-038 (Medium), BUG-039 (Medium), BUG-040 (High).

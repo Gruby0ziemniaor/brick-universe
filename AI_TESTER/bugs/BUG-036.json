@@ -2,7 +2,7 @@
  "id": "BUG-036",
  "title": "The manager answers partly in English and does not understand three Polish questions",
  "severity": "Low",
- "status": "reopened",
+ "status": "fixed",
  "area": "language",
  "cases": [
   "LNG-06"
@@ -83,6 +83,14 @@
    "version": "1.2.0-beta.1",
    "hash": "64cdab1a00868658",
    "note": "Executed again: still failing in LNG-06."
+  },
+  {
+   "time": "2026-12-24T16:03:26.002Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.2.0",
+   "hash": "bd29f831ff9dfddc",
+   "note": "A title followed by a colon is translated like one followed by a full stop. All questions of LNG-06 were asked again in Polish: no English word is left."
   }
  ]
 }

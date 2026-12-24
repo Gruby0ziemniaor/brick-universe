@@ -2615,7 +2615,7 @@ Priority **high**, normal.
 
 Expected: Good ones open part by part; the others are refused with a reason.
 
-Automatic: `unit:digital models >`, `e2e:a digital model from BrickLink Studio opens`
+Automatic: `unit:digital models >`, `e2e:a digital model from BrickLink Studio opens`, `e2e:a model from a file can be changed`
 
 ### TEC-08 A changed version never touches the original
 
@@ -2626,7 +2626,7 @@ Priority **critical**, normal.
 
 Expected: The change is a project of its own with a comparison; the original is the same to the last part.
 
-Automatic: `e2e:a changed version is a project of its own`, `unit:changing a finished model >`, `unit:what a sentence asks to change >`
+Automatic: `e2e:a changed version is a project of its own`, `unit:changing a finished model >`, `unit:what a sentence asks to change >`, `unit:what the changes say >`, `e2e:a model from a file can be changed`
 
 ### TEC-09 The engineering report finds faults and admits what it did not test
 

@@ -185,7 +185,14 @@ describe('what the changes say', () => {
   });
   it('is Polish from the first word to the last', async () => {
     const { items, o } = await model('czerwony samochód sportowy');
-    for (const w of ['koła terenowe', 'twardsze zawieszenie', 'mocniejszy silnik', 'inne zawieszenie', 'skróć rozstaw osi o 1 moduł', 'zrób inne nadwozie'])
+    for (const w of [
+      'koła terenowe',
+      'twardsze zawieszenie',
+      'mocniejszy silnik',
+      'inne zawieszenie',
+      'skróć rozstaw osi o 1 moduł',
+      'zrób inne nadwozie',
+    ])
       await rebuild(L, items, readChanges(w), o);
     polish();
     expect(said.length).toBeGreaterThan(8);

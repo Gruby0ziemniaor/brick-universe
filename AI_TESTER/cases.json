@@ -3122,7 +3122,8 @@
    "expected": "Good ones open part by part; the others are refused with a reason.",
    "auto": [
     "unit:digital models >",
-    "e2e:a digital model from BrickLink Studio opens"
+    "e2e:a digital model from BrickLink Studio opens",
+    "e2e:a model from a file can be changed"
    ]
   },
   {
@@ -3140,7 +3141,8 @@
     "e2e:a changed version is a project of its own",
     "unit:changing a finished model >",
     "unit:what a sentence asks to change >",
-    "unit:what the changes say >"
+    "unit:what the changes say >",
+    "e2e:a model from a file can be changed"
    ]
   },
   {

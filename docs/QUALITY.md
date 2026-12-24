@@ -1,4 +1,4 @@
-# Quality report, version 1.1.1
+# Quality report, version 1.2.0
 
 Measured on 24 December 2026 on the code that is inside the installer. The measurements come from the independent test package in [AI_TESTER](../AI_TESTER/README.md). Its full report is [AI_TESTER/TEST_RESULTS.md](../AI_TESTER/TEST_RESULTS.md).
 
@@ -19,17 +19,31 @@ Measured on 24 December 2026 on the code that is inside the installer. The measu
 
 `npm run qa -- full` repeats all of it.
 
-Version 1.1.1 brings the list of official sets up to date (23 December 2026, 29,001 sets) and was tested completely again. Two things were found on the way and corrected before the build: the source files now write True and False instead of t and f, which would have counted spare pieces as pieces of the model, and a search with a year put sets of other years first.
+## The eleven checks of the Technic upgrade
 
-What the earlier full runs of 1.1.0 and a look at the pictures had shown:
+| | Check | How it was tested |
+|---|---|---|
+| 1 | LEGO TECHNIC ONLY never lets a brick in | Bricks and plates tried from the library, by hand, in a file and in a request to the AI; every part of 14 machines looked up in its official name and in real Technic sets |
+| 2 | The AI makes vehicles of Technic alone | 14 requests in Polish, built and examined part by part |
+| 3 | The right mechanical elements are used | The machines are driven in the simulation: wheels, tracks, steering, turntable, actuators, gearbox, pistons |
+| 4 | Sets can be searched | By number, name, year, kind, vehicle and element number |
+| 5 | Parts lists are imported correctly | Counted against the source, spare pieces apart; what the program lacks is named |
+| 6 | Digital models open | .io of BrickLink Studio, .ldr and .mpd, compared with the list of the set |
+| 7 | The model comes apart | All at once and step by step, with names of the assemblies |
+| 8 | Assemblies can be taken off and put back | The model is the same afterwards, down to the last number |
+| 9 | Imported models can be changed | A .ldr file is opened, a part taken out by hand and put back, and its wheelbase made longer by a sentence on a copy; the original is compared before and after |
+| 10 | Fit is checked | Before an assembly is added, and in the engineering report |
+| 11 | Large models stay usable | See Speed below |
 
-- First run: three checks failed because they were out of date, not because of the program. AIC-05 did not expect the questions that the program now asks before it builds, IOX-06 pressed a button by a name that several buttons now share, and SEC-14 did not know the web pages from which the sizes of real vehicles were taken (links a person can open; the program does not load them by itself).
-- A look at a release picture showed an English word in a Polish report (BUG-035). New checks now compare every word of the Polish texts with the English ones, in all lab reports and in the answers to 42 questions to the manager. They found more (BUG-036).
-- A picture from the second run showed a crash with 2.8 million newtons (BUG-037). The physics engine had reported forces between wedged pieces that it had not applied.
+## What the tester found before the release
 
-The program was not changed after the last full run.
+- Small and long linear actuators were missing from the parts lists of 42100 and others, although the program has them (BUG-043).
+- Screws slipped in the simulation, so a boom hardly lifted (BUG-020). Models with worm gears get more solver steps now.
+- A machine on tracks was given a "longer wheelbase" (BUG-045). The program refuses now.
+- The panel of changed copies spoke English (BUG-044), and one button covered others in a middle-sized window (BUG-041).
+- Before the first test version: Technic machines on tracks turned left when right was pressed (BUG-040), the grey shock absorber was twice as strong as the real one (BUG-038), and the report said a car falls over because its front wheels are smaller (BUG-039).
 
-## Repaired since 1.0.2
+## Repaired in 1.1
 
 Eighteen faults, BUG-020 to BUG-037. Most of them came in with the new functions and were found before the release. Each was tested again after its repair.
 
@@ -71,7 +85,7 @@ Six rounds through all screens left the number of shapes in graphics memory unch
 
 ## Installer
 
-The installer of 1.1.1 was unpacked and compared: the program code inside it is, byte for byte, the code of the Linux build that passed the five desktop tests. It was **not installed**. The installer is made the same way as that of 1.0.0, which was checked under Wine: it installs, creates both shortcuts and connects `.brick` files; uninstalling removes the program and keeps the projects.
+The installer of 1.2.0 was unpacked and compared: the program code inside it is, byte for byte, the code of the Linux build that passed the five desktop tests. It was **not installed**. The installer is made the same way as that of 1.0.0, which was checked under Wine: it installs, creates both shortcuts and connects `.brick` files; uninstalling removes the program and keeps the projects.
 
 ## Not tested
 

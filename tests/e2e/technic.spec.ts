@@ -116,6 +116,39 @@ test('a digital model from BrickLink Studio opens and is counted against the lis
   await expect(p.getByTestId('explode-panel')).toBeVisible();
 });
 
+test('a model from a file can be changed like one’s own: by hand, and by words on a copy', async ({ page: p }) => {
+  test.setTimeout(150_000);
+  await home(p);
+  const m = JSON.parse(readFileSync('tests/models/offroad.json', 'utf8')).items as { part: string; color: number; m: number[] }[];
+  const ldr = ['0 Somebody’s car', ...m.map(b => `1 ${b.color} ${b.m.join(' ')} ${b.part}.dat`)].join('\r\n');
+  await pickFile(p, () => p.getByRole('button', { name: 'Import' }).click(), 'car.ldr', Buffer.from(ldr));
+  await expect.poll(() => count(p), { timeout: 30_000 }).toBe(m.length);
+  // by hand: one part out, and back with undo
+  await p.evaluate(() => {
+    const a = (window as any).__app;
+    a.editor.select([[...a.model.bricks.keys()].at(-1)]);
+  });
+  await p.keyboard.press('Delete');
+  await expect.poll(() => count(p)).toBe(m.length - 1);
+  await p.keyboard.press('Control+z');
+  await expect.poll(() => count(p)).toBe(m.length);
+  await saved(p);
+  const was = JSON.stringify(await bricks(p));
+  // by words: the file has no design of this program behind it, so parts are exchanged
+  await p.getByRole('tab', { name: 'AI build' }).click();
+  await p.getByRole('radio', { name: 'Changed copy' }).click();
+  const box = p.getByTestId('remake');
+  await box.getByLabel('Describe the change').fill('wydłuż rozstaw osi o 2 moduły');
+  await box.getByRole('button', { name: 'Make a changed version' }).click();
+  const o = p.getByTestId('origin');
+  await expect(o).toBeVisible({ timeout: 120_000 });
+  await expect(o.locator('[data-done=true]')).toHaveCount(1);
+  await expect(o.locator('[data-done=true]')).toContainText(/Longer wheelbase\s*From [\d.]+ cm to [\d.]+ cm/);
+  expect(JSON.stringify(await bricks(p))).not.toBe(was);
+  await o.getByRole('button', { name: 'Open the original' }).click();
+  await expect.poll(async () => JSON.stringify(await bricks(p))).toBe(was);
+});
+
 test('a changed version is a project of its own, compared with the original', async ({ page: p }) => {
   test.setTimeout(150_000);
   await fresh(p);

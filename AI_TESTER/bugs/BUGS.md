@@ -1363,7 +1363,7 @@ History:
 **The manager answers partly in English and does not understand three Polish questions**
 
 - Severity: **Low**
-- Status: **reopened**
+- Status: **fixed**
 - Area: language; cases LNG-06
 - Found: 2026-12-24 in version 1.1.0 (source `bba1bbe724ba22ed`), Linux 6.18.44-fc-v5705
 
@@ -1397,6 +1397,7 @@ History:
 - 2026-12-24 01:13 **fixed** by developer, version 1.1.0, source `a100b69ccaba6130`: The answers were right; the test waited only 150 s for a crash that took 150.4 s beside two other tests. It now waits longer.
 - 2026-12-24 01:43 **verified** by tester, version 1.1.0, source `a100b69ccaba6130`: Executed again: LNG-06 passed.
 - 2026-12-24 15:22 **reopened** by tester, version 1.2.0-beta.1, source `64cdab1a00868658`: Executed again: still failing in LNG-06.
+- 2026-12-24 16:03 **fixed** by developer, version 1.2.0, source `bd29f831ff9dfddc`: A title followed by a colon is translated like one followed by a full stop. All questions of LNG-06 were asked again in Polish: no English word is left.
 
 ## BUG-037
 

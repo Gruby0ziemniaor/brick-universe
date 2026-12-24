@@ -74,7 +74,7 @@ A tracked excavator has no wheels and no wheelbase. The change moved 242 parts a
 - Look at: `src/core/rebuild/rebuild.ts:248`
 - Suggestion: Refuse when no front and rear axle with wheels is found.
 
-## BUG-036 (Low, reopened): The manager answers partly in English and does not understand three Polish questions
+## BUG-036 (Low, fixed): The manager answers partly in English and does not understand three Polish questions
 
 The answer about the cost begins "szacunkowo at", and the lists of parts in the answers have English names and colours, although the program has Polish ones. "Jaką ma siłę ciągu?" and "podsumuj projekt" are not understood, and "pokaż słabe punkty" looks for a part of that name.
 
@@ -82,7 +82,6 @@ The answer about the cost begins "szacunkowo at", and the lists of parts in the 
 - Expected: Whole answers in Polish.
 - Look at: `src/app/i18n/pl-core.ts:80`, `src/core/manager/intent.ts:270`
 - Suggestion: Translate the sentence as a whole; let the lines of a list use the names of parts and colours.
-- Last try: Executed again: still failing in LNG-06.
 
 ## BUG-042 (Low, fixed): A link to the building instructions at lego.com is not on the list of known addresses
 
