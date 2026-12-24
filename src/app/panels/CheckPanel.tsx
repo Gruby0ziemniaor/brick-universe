@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import { CircleCheck, CircleX, RefreshCw, TriangleAlert, Info } from 'lucide-react';
 import type { Editor } from '../editor/editor.ts';
-import { model } from '../studio.ts';
+import { app, model } from '../studio.ts';
 import { useStore } from '../store.ts';
 import { look } from '../better.ts';
 import { check, runCheck } from '../check.ts';
@@ -11,6 +11,7 @@ import { About, Better } from './Better.tsx';
 import { EngineeringReport } from './Engineering.tsx';
 import { Requirements } from './Requirements.tsx';
 import { findings, type Finding } from '../../core/analysis/findings.ts';
+import { fromFile } from '../../core/project/project.ts';
 
 const ICON = {
   ok: <CircleCheck size={17} color="var(--ok)" />,
@@ -77,7 +78,7 @@ export function CheckPanel({ editor }: { editor: Editor }) {
       </div>
       {r && (
         <div className="sec col" style={{ gap: 12, opacity: stale ? 0.6 : 1 }} data-testid="findings">
-          {findings(r).map(f => (
+          {findings(r, fromFile(app.state.project)).map(f => (
             <FindingRow key={f.title} f={f} show={show} />
           ))}
         </div>

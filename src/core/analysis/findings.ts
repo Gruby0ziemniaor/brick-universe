@@ -8,14 +8,17 @@ export interface Finding {
   fix?: string;
 }
 const n = (k: number, one: string, many = one + 's') => `${k.toLocaleString('en')} ${k === 1 ? one : many}`;
-export function findings(r: Report): Finding[] {
+/** `file`: somebody drew the model in a file, so parts can stand a little beside their place */
+export function findings(r: Report, file = false): Finding[] {
   const f: Finding[] = [];
   if (!r.parts) return f;
   if (r.clashes.length)
     f.push({
-      level: 'bad',
+      level: file ? 'warn' : 'bad',
       title: `${n(r.clashes.length, 'overlap')} between parts`,
-      text: 'These parts occupy the same space, so the model cannot be built like this.',
+      text: file
+        ? 'These parts occupy the same space. In a model that somebody drew by hand, parts often stand a little beside their place.'
+        : 'These parts occupy the same space, so the model cannot be built like this.',
       ids: [...new Set(r.clashes.slice(0, 200).flatMap(c => [c.a, c.b]))],
       fix: 'Move or remove one part of each pair.',
     });

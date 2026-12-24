@@ -59,6 +59,7 @@ Zestawów możesz szukać po numerze, nazwie, temacie, roku i numerze elementu, 
 - Modele zbudowali według instrukcji ludzie z biblioteki LDraw. To nie są pliki Grupy LEGO. Przy każdym stoi nazwisko autora i to, ile części zestawu jest w modelu.
 - Nie ma w nich naklejek, a wężyków i kabli często brakuje.
 - Części, których autor z niczym nie połączył, w Świecie i w Laboratorium trzymają się na swoich miejscach. Program o tym mówi.
+- Amortyzatory naprawdę pracują: 8880 i 42115 stoją na swoich sprężynach, a panel po prawej pokazuje ugięcie przy każdym kole. Te modele nie mają silników, więc przesuwasz je myszą. Wysunięte do połowy siłowniki stoją w miejscu.
 - Duże modele z tysiącami części mogą jeździć wolniej niż w rzeczywistości. Prędkość widać po prawej.
 - **42173 nie ma takiego modelu.** Można go budować z listy części.
 

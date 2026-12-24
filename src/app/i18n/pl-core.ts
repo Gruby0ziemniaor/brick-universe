@@ -474,6 +474,7 @@ Tyre and rim. The tyre grips the ground; its size also changes speed and pulling
 A part of the machine that moves as one piece. => Część maszyny, która porusza się jako całość.
 One layer of the build. => Jedna warstwa budowli.
 {0} between parts => {0} części
+These parts occupy the same space. In a model that somebody drew by hand, parts often stand a little beside their place. => Te części zajmują to samo miejsce. W modelu rysowanym ręcznie części często stoją trochę obok swojego miejsca.
 These parts occupy the same space, so the model cannot be built like this. => Te części zajmują to samo miejsce, więc takiego modelu nie da się zbudować.
 Move or remove one part of each pair. => Przesuń lub usuń jedną część z każdej pary.
 No overlaps => Nic na siebie nie nachodzi

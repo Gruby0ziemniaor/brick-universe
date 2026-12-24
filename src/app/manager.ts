@@ -12,6 +12,7 @@ import { requests } from './requests.ts';
 import { loadPrices, prices } from './prices.ts';
 import { VERDICT, verdict } from '../core/analysis/engineer.ts';
 import { findings } from '../core/analysis/findings.ts';
+import { fromFile } from '../core/project/project.ts';
 import { answer, gearPair, mechanics } from '../core/manager/mechanics.ts';
 import { TOPICS } from '../core/manager/topics.ts';
 import { understand, type Call } from '../core/manager/intent.ts';
@@ -163,7 +164,7 @@ export const TOOLS: Tool[] = [
       const r = await report();
       const l = bricks();
       const P = app.state.project!;
-      const f = findings(r);
+      const f = findings(r, fromFile(app.state.project));
       const bad = f.filter(x => x.level === 'bad'),
         warn = f.filter(x => x.level === 'warn');
       const s = r.size;
@@ -221,7 +222,7 @@ export const TOOLS: Tool[] = [
     run: async i => {
       if (!model.bricks.size) return EMPTY;
       const r = await report();
-      const f = findings(r);
+      const f = findings(r, fromFile(app.state.project));
       const p = f.filter(x => x.level === 'bad' || x.level === 'warn');
       if (i.show && p[0]?.ids) await mark(p.flatMap(x => x.ids ?? []).slice(0, 400));
       const a: Action[] = [];

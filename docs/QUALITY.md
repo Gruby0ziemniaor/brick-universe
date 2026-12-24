@@ -106,7 +106,9 @@ The installer of 1.2.0 was unpacked and compared: the program code inside it is,
 - Joint strengths, tyre grip, water and wind are estimates. The lab compares designs well, but its numbers are not guarantees for real bricks.
 - Universal joints run evenly in the simulation; real ones speed up and slow down a little within each turn.
 - The part library is that of LDraw of 29 November 2026. It lacks about 2 % of the pieces in sets (measured on every ninth set above 200 pieces; 2.2 % for 2023, 1.4 % for 2026). The program counts and names them.
-- The 278 models of official sets were made by hand by their builders. Of 161,479 parts, 1,040 (0.6 %) are joined to nothing in the files, and 1,877 pairs of parts overlap more than they should. The Check panel shows this for each model. In the world and in the lab the loose parts are held where they are.
+- The 278 models of official sets were made by hand by their builders. Of 161,611 parts, 1,040 (0.6 %) are joined to nothing in the files, and 1,849 pairs of parts overlap more than they should. The Check panel shows this for each model. In the world and in the lab the loose parts are held where they are.
+- Set down in the world, 256 of the 278 set models stand still in one piece, measured over 1.25 seconds. In 15 one or more joints give way, mostly plates that hang on a few studs; the others rise on their springs, roll, or have a small part that shakes. Of 175 steering links and push rods 150 hold at both ends; the rest stand too far from their ball in the file. The rear suspension of 42000 does not work for that reason.
+- Linear actuators and pneumatic cylinders that a file draws half pulled out stand still.
 - Models above 900 parts collide with rougher shapes, exact to half a centimetre.
 - In the Polish interface most names of printed and rare parts are still English (about 19,000 of 20,800). Of the parts in the 278 set models, 98 % have a Polish name.
 - A crash that breaks a model of 2,000 parts into hundreds of pieces is worked out slowly: on the test computer 4 seconds took up to two and a half minutes. The replay runs at normal speed.
