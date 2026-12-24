@@ -25,7 +25,8 @@ export function pluralPl(n: number): 0 | 1 | 2 {
     h = a % 100;
   return a === 1 ? 0 : t >= 2 && t <= 4 && (h < 12 || h > 14) ? 1 : 2;
 }
-const numberOf = (s: string) => parseFloat(s.replace(/,(?=\d{3})/g, ''));
+/** the number a text ends with: “Check the connections: 1,449” */
+const numberOf = (s: string) => parseFloat(/\d[\d.,]*(?=\D*$)/.exec(s)?.[0].replace(/,(?=\d{3})/g, '') ?? '');
 /** 1,957.5 becomes 1 957,5 */
 export const digits = (s: string) =>
   s.replace(/(?<![\d.])(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+\.\d+)(?!\.?\d)/g, m => m.replace(/,/g, '\u00a0').replace('.', ','));

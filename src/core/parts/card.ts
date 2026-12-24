@@ -55,7 +55,7 @@ export function mechanics(def: PartDef): [string, string][] {
   if (r.pin) out.push(['In a hole', r.pin === 'friction' ? 'Holds with friction' : 'Turns freely']);
   if (r.bush) out.push(['On a shaft', 'Holds it in place']);
   if (r.motor) out.push(['Motor, about', `${r.motor.stall} N·cm, ${r.motor.rpm} rpm`]);
-  if (r.battery) out.push(['Power', 'Gives power to motors']);
+  if (r.battery) out.push(['In a machine', 'Gives power to motors']);
   if (r.spring) {
     out.push(['Spring, about', `${round(r.spring.k)} N/cm`]);
     out.push(['Travel', `${round(r.spring.travel * 0.04)} cm`]);

@@ -5,6 +5,7 @@
 import type { PartsLibrary } from '../parts/library.ts';
 import type { Group } from '../model/model.ts';
 import { findConnections, type Connection, type Placed } from '../connect/connect.ts';
+import { count } from '../text.ts';
 import { findClashes, pairKey } from '../analysis/collide.ts';
 import { selfWeight, type Interface } from '../analysis/structure.ts';
 import { assemble } from '../sim/assemble.ts';
@@ -85,8 +86,8 @@ export async function build(
     await new Promise(r => setTimeout(r, 0));
     stop();
   };
-  await step(0, plan.understood.join(', ') || plan.title);
-  await step(1, `${plan.title}${plan.style !== 'standard' ? `, ${plan.style} style` : ''}`);
+  await step(0, plan.understood.join('. ') || plan.title);
+  await step(1, `${plan.title}${plan.style !== 'standard' && !plan.technic ? `, ${plan.style} style` : ''}`);
   if (plan.refused) throw new Error(plan.refused);
   if (plan.technic) return buildTechnic(lib, plan, { stop, step, log, hooks });
   let d = generate(plan);
@@ -198,16 +199,16 @@ async function buildTechnic(
   const motors = k.controls.filter(c => ps[c.index].def.role.motor).length;
   const list = (
     [
-      [motors, 'motors'],
-      [mech.meshes.length, 'gear pairs'],
-      [mech.belts.length, 'chains or tracks'],
-      [mech.rams.length, 'linear actuators'],
-      [mech.pistons.length, 'pistons'],
-      [mech.shifts.length, 'driving rings'],
-      [mech.hinges.length, 'turning joints'],
-    ] as const
+      [motors, 'motor'],
+      [mech.meshes.length, 'gear pair'],
+      [mech.belts.length, 'chain or track', 'chains or tracks'],
+      [mech.rams.length, 'linear actuator'],
+      [mech.pistons.length, 'piston'],
+      [mech.shifts.length, 'driving ring'],
+      [mech.hinges.length, 'turning joint'],
+    ] as [number, string, string?][]
   ).filter(([n]) => n);
-  await step(4, list.map(([n, what]) => `${what}: ${n}`).join(', '));
+  await step(4, list.map(([n, one, many]) => count(n, one, many)).join(', '));
   await step(5, `${cs.length} connections, ${k.items.length - laid} pins put into holes that line up`);
   await step(6, `${ps.length} parts`);
   for (let n = 0; n < k.items.length; n += Math.max(8, Math.ceil(k.items.length / 24))) {
@@ -222,7 +223,7 @@ async function buildTechnic(
   const weak = selfWeight(ps, cs).interfaces;
   const use = pull(weak),
     w = weak[0];
-  await step(8, clashes ? `${clashes} parts overlap` : 'no part overlaps another, nothing to strengthen');
+  await step(8, clashes ? `${clashes} parts overlap` : 'No part overlaps another, nothing to strengthen');
   const checks: BuildChecks = {
     parts: ps.length,
     mass: ps.reduce((s, p) => s + p.def.mass, 0),

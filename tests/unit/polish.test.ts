@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { missing } from '../../scripts/i18n.ts';
+import { collect, missing } from '../../scripts/i18n.ts';
 import { choose, digits, load, pluralPl, tr } from '../../src/app/i18n/i18n.ts';
 import { PL, polish } from '../../src/app/i18n/pl.ts';
 import { lib } from '../lib.ts';
@@ -10,6 +10,21 @@ describe('Polish', () => {
   afterEach(() => load('en'));
   it('knows every text of the program', async () => {
     expect((await missing()).map(x => x[0])).toEqual([]);
+  });
+  it('leaves no text half in English', () => {
+    // credits and file headers, words for the language model, and texts that are joined from forms tested below
+    const known =
+      /LDraw Parts Library|^0 |never state|part\{1\}|part type\{1\}|^\{\d\} (fewer|not attached|in this design|from unofficial|to be pushed)|\{0\} no BrickLink|^Found in the library: \{0\}|Postage is not included\. Most|^I can work on the open project|^Four values|^\{0\} It says which parts/i;
+    const half = [...collect().keys()].filter(en => {
+      const words = (s: string) => s.replace(/\{\d+\}/g, ' § ').split(/\s+/);
+      const w = words(en),
+        pl = ` ${words(tr(en)).join(' ')} `;
+      return w.some((_, i) => {
+        const x = w.slice(i, i + 3);
+        return x.length === 3 && x.every(y => /^[A-Za-z’'-]{2,}[,.:]?$/.test(y)) && pl.includes(` ${x.join(' ')} `);
+      });
+    });
+    expect(half.filter(x => !known.test(x))).toEqual([]);
   });
   it('has one translation for each text', () => {
     const m = new Map<string, string>();

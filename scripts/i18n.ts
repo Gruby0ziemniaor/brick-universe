@@ -153,7 +153,7 @@ export function collect(): Map<string, string> {
       }
       if (
         ts.isCallExpression(n) &&
-        /^(querySelector\w*|closest|matches|getItem|setItem|addEventListener|removeEventListener|getElementById|createElement|setAttribute|getContext|includes|startsWith|endsWith|test|split|replace|join|localeCompare|set|get|has|call|on|mark)$/.test(
+        /^(querySelector\w*|closest|matches|getItem|setItem|addEventListener|removeEventListener|getElementById|createElement|setAttribute|getContext|includes|startsWith|endsWith|test|split|replace|join|localeCompare|set|get|has|call|on|mark|body|crossAxle)$/.test(
           ts.isPropertyAccessExpression(n.expression) ? n.expression.name.text : n.expression.getText(),
         )
       ) {

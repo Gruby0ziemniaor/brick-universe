@@ -4,7 +4,7 @@ Brick Universe to niezależny program do budowania z prawdziwych części. LEGO�
 
 ## Instalacja w Windows
 
-1. Uruchom `Brick-Universe-Setup-1.1.1.exe`.
+1. Uruchom `Brick-Universe-Setup-1.2.0-beta.1.exe`.
 2. Instalator nie jest podpisany, więc Windows może pokazać okno „System Windows ochronił ten komputer”. Wybierz **Więcej informacji**, potem **Uruchom mimo to**.
 3. Wybierz folder. Skróty pojawią się na pulpicie i w menu Start.
 
@@ -22,9 +22,23 @@ Na stronie startowej napisz, co chcesz zbudować, na przykład:
 
 Gdy opis nie rozstrzyga najważniejszego wyboru, program najpierw zada kilka krótkich pytań. Po budowie wypisze, co zrozumiał i czego nie potrafi zrobić.
 
+## Tylko LEGO Technic
+
+Napisz „LEGO Technic” w opisie, na przykład: „Zbuduj mi koparkę LEGO Technic z napędem gąsienicowym i obrotową kabiną”. Program sam włączy tryb **TYLKO LEGO TECHNIC**. Możesz go też włączyć przełącznikiem u góry po lewej. W tym trybie zwykłe klocki i płytki nie wejdą do modelu: ani z biblioteki, ani z AI.
+
+AI umie tak zbudować: supersamochód, wyścigówkę, terenówkę, pickupa, wywrotkę, traktor, motocykl, koparkę, dźwig, spychacz, czołg, robota, mechaniczne ramię, silnik tłokowy, skrzynię z trzema biegami i pompę kiwakową. Przy innym temacie powie wprost, że nie ma sprawdzonego projektu.
+
 ## Rozłóż konstrukcję
 
-Otwórz model i naciśnij **ROZŁÓŻ KONSTRUKCJĘ** pod widokiem. Zespoły rozsuną się i dostaną nazwy: karoseria, podwozie, zawieszenie, układ kierowniczy, silnik, napęd, koła. Po prawej wybierzesz, które z nich mają się rozłożyć, a które ukryć. **ZŁÓŻ KONSTRUKCJĘ** składa model z powrotem. Sam model się przy tym nie zmienia.
+Otwórz model i naciśnij **ROZŁÓŻ KONSTRUKCJĘ NA ZESPOŁY** pod widokiem. Zespoły rozsuną się i dostaną nazwy, na przykład: podwozie, zawieszenie, napęd, wysięgnik. Po prawej wybierzesz, które z nich mają się rozłożyć, a które ukryć. **Krok po kroku** zdejmuje zespół po zespole i zakłada je z powrotem. Kliknięty zespół możesz obejrzeć osobno, wymienić albo zapisać do innych modeli. **ZŁÓŻ KONSTRUKCJĘ** składa model. Sam model się przy tym nie zmienia.
+
+## Zmień model, a oryginał zostaw
+
+W karcie **AI buduje** wybierz **Zmieniona kopia** i napisz, co zmienić, na przykład „dodaj napęd na cztery koła i zwiększ prześwit”. Powstaje osobny projekt, a program porównuje obie wersje.
+
+## Raport inżynierski
+
+W karcie **Kontrola** naciśnij **Zrób raport inżynierski**. Program prześledzi wałki i zębatki, ugnie zawieszenie, skręci koła i napisze, co jest w porządku, a co wymaga poprawy.
 
 ## Znajdź zestaw, pojazd albo konstrukcję
 
@@ -33,6 +47,10 @@ Przycisk z lupą na pudełku, u góry po prawej:
 - **Oficjalne zestawy:** 29 001 zestawów, w tym 21 435 z listą części, na przykład 42115 albo 42173. Części można rozłożyć na podłodze albo porównać z własnym modelem.
 - **Prawdziwe pojazdy:** 35 samochodów z wymiarami i podanym źródłem. Program zaprojektuje model o tych proporcjach.
 - **Konstrukcje:** gotowe podwozia, zawieszenia i przekładnie, oraz Twoje własne.
+
+Zestawów możesz szukać po numerze, nazwie, temacie, roku i numerze elementu, a filtry zawężą listę do Technic albo jednego rodzaju pojazdów. **Buduj z jego części** otwiera pusty model z listą części zestawu i liczy, co już jest na miejscu. **Otwórz model z pliku** wczytuje pliki ze Studio (.io) i innych programów LDraw (.ldr, .mpd) i mówi, jak bardzo są kompletne. Plików `.io` zablokowanych hasłem program nie otworzy.
+
+**O tej części** pokazuje kartę: numery, wymiary, wagę, lata, kolory, mechanikę, pasujące części i zestawy, w których jest.
 
 Program zna **części** oficjalnego zestawu, ale nie wie, **jak są połączone**. Nie ma sprawdzonych plików 3D gotowych zestawów, więc ich nie pokazuje. Lista zestawów jest z 23 grudnia 2026. Baza klocków jest starsza (czerwiec 2022), dlatego w nowych zestawach niektórych części brakuje: około 4% w zestawach z 2023 roku i około 9% w zestawach z 2026. Program podaje, których, i nie wstawia zamiast nich innych.
 
@@ -55,5 +73,5 @@ W **Laboratorium** jest 16 prób: upadek, zderzenie ze ścianą z rozbiegu od 5 
 ## O czym warto wiedzieć
 
 - Wytrzymałość połączeń to szacunki inżynierskie, nie dane producenta. Laboratorium dobrze porównuje modele, ale nie daje gwarancji dla prawdziwych klocków.
-- Nie działają jeszcze: listwy zębate, wciągarki, gąsienice, pneumatyka, zawieszenie MacPhersona i wielowahaczowe oraz zmiana wysokości zawieszenia w czasie jazdy. Same części można układać.
+- Działają gąsienice z ogniw, siłowniki liniowe i pneumatyczne, tłoki i skrzynia biegów. Nie działają jeszcze: listwy zębate, wciągarki z liną, gumowe paski, zawieszenie MacPhersona i wielowahaczowe oraz zmiana wysokości zawieszenia w czasie jazdy. Same części można układać. Wężyków i kabli program nie układa.
 - Bez karty graficznej program działa, ale wolno.

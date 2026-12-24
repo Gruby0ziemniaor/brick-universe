@@ -24,7 +24,7 @@ export type Area =
   | 'body';
 export const AREAS: [Area, string][] = [
   ['chassis', 'Chassis'],
-  ['strength', 'Strength'],
+  ['strength', 'Strength and stiffness'],
   ['suspension', 'Suspension'],
   ['steering', 'Steering'],
   ['gears', 'Gears'],
