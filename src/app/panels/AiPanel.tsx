@@ -1,15 +1,18 @@
 /** Describe a model, watch it being built, change or continue it. */
 import { useEffect, useState } from 'react';
-import { Check, CircleStop, Dices, Pencil, Play, Sparkles, TriangleAlert } from 'lucide-react';
-import { another, answer, clarify, construct, job, resume, STAGES, stop, syncJob } from '../ai.ts';
+import { Check as Tick, CircleStop, Dices, GraduationCap, Pencil, Play, Sparkles, TriangleAlert } from 'lucide-react';
+import { another, answer, clarify, construct, follows, job, resume, rework, stagesOf, stop, syncJob } from '../ai.ts';
 import { app, dialog, model, patchSettings } from '../studio.ts';
 import { useStore } from '../store.ts';
-import { Bar, Btn, Seg } from '../ui/kit.tsx';
+import { Bar, Btn, Check, Seg } from '../ui/kit.tsx';
 import { TECHNIC_IDEAS, TechnicMode } from '../ui/Technic.tsx';
 import { Swatch } from './Inspector.tsx';
 import { OriginBox, RemakeBox } from './Remake.tsx';
 import type { Editor } from '../editor/editor.ts';
 import { Requirements } from './Requirements.tsx';
+import { Team } from './Team.tsx';
+import { untouched } from '../explaining.ts';
+import { MODES, type Mode } from '../../core/ai/design.ts';
 import { notesOfPlan } from '../../core/brain/brain.ts';
 import { count } from '../../core/text.ts';
 
@@ -34,6 +37,7 @@ function Stages() {
   const j = useStore(job, s => s);
   const [, tick] = useState(0);
   const live = j.state === 'running' || j.state === 'planning';
+  const stages = stagesOf(j.plan);
   useEffect(() => {
     if (!live) return;
     const t = setInterval(() => tick(n => n + 1), 500);
@@ -45,13 +49,13 @@ function Stages() {
         <b>{j.plan?.title ?? 'Reading your request'}</b>
         {live && <span className="muted small num">{time((Date.now() - j.started) / 1000)}</span>}
       </div>
-      <Bar v={j.state === 'done' ? 1 : (j.stage + j.progress) / STAGES.length} kind={j.state === 'done' ? 'ok' : ''} />
+      <Bar v={j.state === 'done' ? 1 : (j.stage + j.progress) / stages.length} kind={j.state === 'done' ? 'ok' : ''} />
       <div className="steps">
-        {STAGES.map((n, i) => {
+        {stages.map((n, i) => {
           const st = j.state === 'done' || i < j.stage ? 'done' : i === j.stage && live ? 'on' : '';
           return (
             <div key={n} className={'step ' + st}>
-              <span className="dot">{st === 'done' && <Check size={11} strokeWidth={3.5} />}</span>
+              <span className="dot">{st === 'done' && <Tick size={11} strokeWidth={3.5} />}</span>
               <span>{n}</span>
               {st === 'on' && <span className="muted small num">{j.laid ? count(j.laid, 'part') : ''}</span>}
             </div>
@@ -128,25 +132,55 @@ function Follows({ plan }: { plan: { kind: string; features: string[]; technic?:
     </div>
   );
 }
+const MODE_NAMES: Record<Mode, string> = { engineering: 'Engineering', creative: 'Creative', extreme: 'Extreme detail' };
+const MODE_TEXT: Record<Mode, string> = {
+  engineering: 'Function, stability and precision first. Every design is compared and tried out.',
+  creative: 'Unusual mechanics and colours first. Only short trials.',
+  extreme: 'As many working mechanisms as fit together, and more designs compared. Takes longest.',
+};
+/** how the machine is designed; switching changes nothing in the open project */
+function Modes({ plan }: { plan?: { technic?: boolean; mode?: Mode } }) {
+  const mode = useStore(app, s => s.settings.mode),
+    tryOut = useStore(app, s => s.settings.tryOut);
+  return (
+    <div className="col" style={{ gap: 8 }} data-testid="modes">
+      <Seg value={mode} options={MODES.map(m => [m, MODE_NAMES[m]] as [Mode, string])} onChange={mode => patchSettings({ mode })} />
+      <p className="muted small" style={{ margin: 0 }}>
+        {MODE_TEXT[mode]}
+      </p>
+      <Check label="Try the design out in the simulation" value={tryOut} onChange={tryOut => patchSettings({ tryOut })} />
+      {plan?.technic && (plan.mode ?? 'engineering') !== mode && (
+        <Btn v="full" onClick={() => void rework()}>
+          Design the open machine again in this mode
+        </Btn>
+      )}
+    </div>
+  );
+}
 export function AiPanel({ editor }: { editor: Editor }) {
   const j = useStore(job, s => s),
     project = useStore(app, s => s.project),
     claude = useStore(app, s => s.settings.useClaude),
     technic = useStore(app, s => s.technic);
   const [text, setText] = useState('');
-  const plan = project?.job?.plan as { title: string } | undefined;
+  const plan = project?.job?.plan as { title: string; technic?: boolean; mode?: Mode } | undefined;
+  const set = useStore(app, s => s.settings);
+  /** words that go on with the open machine change it, unless a new one is asked for */
+  const [anew, setAnew] = useState(false);
   const [mode, setMode] = useState<'new' | 'change' | 'copy'>('new');
   const some = useStore(editor.st, () => model.bricks.size > 0);
   const live = j.state === 'running' || j.state === 'planning';
   useEffect(() => {
     syncJob();
   }, [project?.id]);
-  const change = mode === 'change' && !!plan,
-    copy = mode === 'copy' && some;
+  const copy = mode === 'copy' && some,
+    goesOn = mode === 'new' && !live && follows(text),
+    change = (mode === 'change' && !!plan) || (goesOn && !anew);
   const go = () => {
     if (!text.trim() || live) return;
     if (change || !clarify(text).length) void construct(text, change);
     setText('');
+    setAnew(false);
   };
   const c = j.checks;
   return (
@@ -193,7 +227,21 @@ export function AiPanel({ editor }: { editor: Editor }) {
                 {change ? 'Change the model' : 'Build it'}
               </Btn>
             )}
+            {goesOn && (
+              <p className="muted small" style={{ margin: 0 }} data-testid="goes-on">
+                <span>
+                  {anew ? 'This starts a new design.' : 'This sounds like a change to the open machine, so everything else stays.'}
+                </span>{' '}
+                <button className="link small" onClick={() => setAnew(!anew)}>
+                  {anew ? 'Change the open one instead' : 'Start a new design instead'}
+                </button>
+              </p>
+            )}
             {!live && !change && model.bricks.size > 0 && <p className="muted small">This replaces the current model. You can undo it.</p>}
+            {!live && technic && <Modes plan={plan} />}
+            {!live && some && (
+              <Check label="Keep the version before as its own project" value={set.keep} onChange={keep => patchSettings({ keep })} />
+            )}
             {window.desktop && (
               <label className="row small" style={{ cursor: 'pointer' }}>
                 <input type="checkbox" checked={claude} onChange={e => patchSettings({ useClaude: e.target.checked })} />
@@ -218,11 +266,18 @@ export function AiPanel({ editor }: { editor: Editor }) {
       {j.state === 'idle' && (project?.job?.state === 'paused' || project?.job?.state === 'running') && (
         <div className="sec col">
           <div className="note">
-            “{project.job.prompt}” is not finished. It stopped at step {project.job.stage + 1} of {STAGES.length}.
+            “{project.job.prompt}” is not finished. It stopped at step {project.job.stage + 1} of {stagesOf(plan).length}.
           </div>
           <Btn v="pri" icon={<Play size={14} />} onClick={() => void resume()}>
             Continue building
           </Btn>
+        </div>
+      )}
+      {j.state === 'done' && j.kept && (
+        <div className="sec">
+          <div className="note small" data-testid="kept">
+            <span>The version before is kept as a project of its own:</span> <b translate="no">{j.kept}</b>
+          </div>
         </div>
       )}
       {j.state === 'done' && c && (
@@ -251,15 +306,21 @@ export function AiPanel({ editor }: { editor: Editor }) {
               {c.gearsLocked} gear train{c.gearsLocked > 1 ? 's are' : ' is'} locked and cannot turn.
             </div>
           )}
-          <div className="row">
+          <div className="row wrap">
             <Btn v="sm" icon={<Play size={13} />} onClick={() => app.set({ screen: 'world' })}>
               Try it in the world
+            </Btn>
+            <Btn v="sm" icon={<GraduationCap size={13} />} onClick={() => dialog('explain')}>
+              How it works
             </Btn>
             <Btn v="sm" icon={<Dices size={13} />} onClick={() => void another()}>
               Another version
             </Btn>
           </div>
         </div>
+      )}
+      {!live && j.state !== 'asking' && project?.job?.study && (
+        <Team key={project.job.updated} s={project.job.study} changed={!untouched()} />
       )}
       {j.state === 'done' && !!project?.needs?.length && <Requirements />}
       {j.plan && (live || j.state === 'done') && (

@@ -294,3 +294,95 @@ export function pumpjack(k: Tech, c: Paint) {
     });
   });
 }
+
+/** the six speeds of the big gearbox: where its three rings stand (range, first pair, last gear) and turns out for one turn in */
+export const SIX: { at: [number, number, number]; ratio: number }[] = [
+  { at: [-1, 0, 1], ratio: 1 / 9 },
+  { at: [-1, 1, 0], ratio: 1 / 5 },
+  { at: [-1, -1, 0], ratio: 1 / 3 },
+  { at: [1, 0, 1], ratio: 5 / 9 },
+  { at: [1, 1, 0], ratio: 1 },
+  { at: [1, -1, 0], ratio: 5 / 3 },
+];
+/**
+ * Gearbox with six speeds on three shafts, two modules apart. The ring on the middle shaft chooses the range (8 to 24 or 20 to 12
+ * teeth), the two rings on the output shaft one of three pairs (8 to 24, 12 to 20, 16 to 16). The range is five to one and the
+ * pairs are 1.7 to 1.8 apart, so the six speeds follow each other in nearly equal steps. One lever moves the rings.
+ */
+export function sixSpeed(k: Tech, c: Paint) {
+  const Z: V3 = [0, 0, 1];
+  const rings: number[] = [];
+  /** joiner and driving ring on a shaft; `at` is where the ring stands at first */
+  const change = (x: number, z: number, at: number) => {
+    k.part('18948', 71, [x, 0, z]);
+    rings.push(k.put('18947', 4, x * M, 0, z * M + at * 10));
+  };
+  // the rail at x = -6 holds the battery box beside the frames; its bottom is level with theirs, so it stands on the ground too
+  k.body('chassis', () => {
+    k.group('Battery', () => {
+      for (const z of [-5, 5]) k.bar([-7, -1, z], [-7, 3, z], 'x', c.frame);
+      k.part('58119', 72, [-9, 0, 0], 'z', 'y');
+    });
+    // three walls carry the shafts; each stands on a frame of its own, and long beams tie the frames together
+    k.group('Housing', () => {
+      for (const [z, wall] of [
+        [-7, -8],
+        [0, -1],
+        [10, 9],
+      ]) {
+        k.frameOf('7x11', [0, 3, z], 'x', 'y', c.frame);
+        both(s => k.aitch([s * 4, 1, z], 'y', 'x', c.frame));
+        for (const y of [0, 2]) k.bar([-5, y, wall], [5, y, wall], 'z', c.main);
+      }
+      both(s => {
+        k.bar([s * 6, 3, -10], [s * 6, 3, 0], 'x', c.frame);
+        k.bar([s * 6, 3, 1], [s * 6, 3, 11], 'x', c.frame);
+      });
+    });
+    k.group('Motor', () => k.engine('M', [-2, 0, -9], '-z', '-y', { name: 'Input', mode: 'speed', speed: 1, pos: 'drive' }));
+  });
+  k.group('Input shaft', () =>
+    k.body('input shaft', () => {
+      k.rod([-2, 0, -9], [-2, 0, 0]);
+      k.gear(8, [-2 * M, 0, -7 * M], Z);
+      k.gear(20, [-2 * M, 0, -2 * M], Z);
+      k.collar([-2, 0, 0], 'z');
+    }),
+  );
+  k.group('Middle shaft', () => {
+    k.body('middle shaft', () => {
+      k.rod([0, 0, -8], [0, 0, -6]);
+      k.rod([0, 0, -4], [0, 0, 11]);
+      change(0, -5, -1);
+      k.part('94925', 71, [0, 0, 0]);
+      k.gear(12, [0, 0, 4 * M], Z);
+      k.gear(8, [0, 0, 8 * M], Z);
+      k.collar([0, 0, 10], 'z');
+    });
+    k.body('low range gear', () => k.part('2471', 71, [0, 0, -7]));
+    k.body('high range gear', () => k.part('3590', 71, [0, 0, -2], '-x'));
+  });
+  k.group('Output shaft', () => {
+    k.body('output shaft', () => {
+      k.rod([2, 0, -1], [2, 0, 1]);
+      change(2, 2, 0);
+      k.rod([2, 0, 3], [2, 0, 5]);
+      change(2, 6, 1);
+      k.rod([2, 0, 7], [2, 0, 14]);
+      k.gear(40, [2 * M, 0, 14 * M], Z);
+      k.collar([2, 0, 10], 'z');
+      k.collar([2, 0, 13], 'z');
+    });
+    k.body('output gear 16', () => k.part('18946', 1, [2, 0, 0]));
+    k.body('output gear 20', () => k.part('35185', 14, [2, 0, 4]));
+    k.body('output gear 24', () => k.part('2471', 71, [2, 0, 8]));
+  });
+  k.controls.push({
+    name: 'Gear',
+    mode: 'speed',
+    speed: 1,
+    pos: 'aux1',
+    index: rings[0],
+    gears: SIX.map(g => g.at.map((at, i) => [rings[i], at])),
+  });
+}

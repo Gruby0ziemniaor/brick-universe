@@ -330,7 +330,7 @@ export function craneBoom(k: Tech, c: Paint, y: number) {
 }
 
 /** Gun that is raised by an actuator, side skirts for the tracks, and armour around the turret. */
-export function gunTurret(k: Tech, c: Paint, y: number) {
+export function gunTurret(k: Tech, c: Paint, y: number, tracks = true) {
   boomFoot(k, c, y, 'Gun', false, () =>
     k.body('boom', () => {
       for (const s of [-1, 1]) {
@@ -347,7 +347,7 @@ export function gunTurret(k: Tech, c: Paint, y: number) {
       for (const s of [-1, 1]) k.part('64782', c.main, [s * 7, y - 2, 5], 'z', 'x');
     });
   });
-  skirts(k, c);
+  if (tracks) skirts(k, c);
 }
 /** panels in front of the upper run of both tracks */
 export function skirts(k: Tech, c: Paint) {
@@ -444,7 +444,8 @@ export function robotHead(k: Tech, c: Paint, y: number) {
 }
 
 /** Base that stands still on feet far to both sides, for an arm that reaches out to any side. */
-export function standBase(k: Tech, c: Paint) {
+/** Stand with four feet; the wide one reaches farther to the front and to the back, for what stands high. */
+export function standBase(k: Tech, c: Paint, wide = false) {
   k.body('base', () =>
     k.group('Stand', () => {
       k.frameOf('7x11', [0, 0, 1], 'z', 'y', c.frame);
@@ -453,10 +454,18 @@ export function standBase(k: Tech, c: Paint) {
         for (const s of [-1, 1]) k.bar([s * 4, 1, z], [s * 14, 1, z], 'y', c.main);
         k.bar([-7, 2, z], [7, 2, z], 'y', c.frame);
       }
-      for (const s of [-1, 1]) k.bar([s * 13, 2, -6], [s * 13, 2, 8], 'y', c.main);
+      for (const s of [-1, 1]) {
+        k.bar([s * 13, 2, -6], [s * 13, 2, 8], 'y', c.main);
+        if (wide)
+          for (const [a, b] of [
+            [-15, -1],
+            [3, 17],
+          ])
+            k.bar([s * 13, 3, a], [s * 13, 3, b], 'y', c.frame);
+      }
     }),
   );
-  return { ground: 2.5 };
+  return { ground: wide ? 3.5 : 2.5 };
 }
 /** battery box behind an arm, as its counterweight */
 export function armBattery(k: Tech, c: Paint, y: number) {

@@ -10,6 +10,11 @@ export interface Wishes {
   steer?: 'front' | 'rear' | 'all';
   differential?: boolean;
   gearbox?: boolean;
+  /** speeds of the gearbox */ speeds?: number;
+  /** changes gear by itself */ auto?: boolean;
+  /** axles with wheels */ axles?: number;
+  /** spans of a bridge */ bays?: number;
+  /** places of work along a production line */ stations?: number;
   /** a model of a combustion engine with pistons */ pistons?: boolean;
   motor?: boolean;
   motors?: number;
@@ -47,12 +52,36 @@ export const NUM: Record<string, number> = {
   trzy: 3,
   trzech: 3,
   trzema: 3,
+  dwoch: 2,
+  czterech: 4,
   cztery: 4,
   cztero: 4,
   czterema: 4,
   piec: 5,
   piecio: 5,
+  pieciu: 5,
+  piecioma: 5,
+  szesc: 6,
+  szescio: 6,
+  szesciu: 6,
+  szescioma: 6,
+  siedem: 7,
+  siedmio: 7,
+  siedmiu: 7,
+  siedmioma: 7,
+  osiem: 8,
+  osmio: 8,
+  osmiu: 8,
+  osmioma: 8,
 };
+const N = `(\\d+|${Object.keys(NUM)
+  .sort((a, b) => b.length - a.length)
+  .join('|')})`;
+/** the number that stands before one of these words: "sześcioma przełożeniami", "3-osiowa", "sześciobiegowa" */
+function before(t: string, words: string): number | undefined {
+  const m = new RegExp(`(?<![\\p{L}\\d.,])${N}[- ]?(?:${words})`, 'u').exec(t);
+  return m ? (NUM[m[1]] ?? +m[1]) : undefined;
+}
 const LONG = '(?:long|in length|length|dlug\\w*)',
   WIDE = '(?:wide|in width|width|szer\\w*)',
   HIGH = '(?:high|tall|in height|height|wys\\w*)';
@@ -108,8 +137,38 @@ export function readWishes(t: string): Wishes {
   else if (/rear[- ]wheel steering|(tyln\w*) (kol\w* )?skretn\w*|skretn\w* tyln\w*/.test(t)) w.steer = 'rear';
   else if (/steer\w*|skretn\w*|skreca\w*|kierownic\w*|uklad\w* kierownicz\w*/.test(t)) w.steer = 'front';
 
+  if (
+    !w.steer?.startsWith('all') &&
+    /(rear|back) (wheels?|axles?)( \w+)? (steer|turn)|steer\w* (rear|back) (axle|wheel)|skret\w* (tez |takze |rowniez )?(tyl(?!ko)\w*)|tyln\w* (os|osi|osia|kola|kolami|kol|most)\b( \w+){0,2} (skret|skrec)\w*|skreca\w* (tez |takze |rowniez )?tyln\w*/.test(
+      t,
+    )
+  )
+    w.steer = 'rear';
+
   if (/differential|dyferencja\w*|mechanizm\w* roznicow\w*/.test(t)) w.differential = true;
   if (/gear ?box|transmission|skrzyni\w* bieg\w*|(\d|two|three|four|dwu|trzy|cztero|piecio)[- ]?(speed|bieg\w*)/.test(t)) w.gearbox = true;
+  const speeds =
+    before(t, 'stopniow\\w*|bieg(?!un)\\w*|przelozen\\w*|(?:forward )?(?:speeds?|gears?)\\b(?! (?:bricks|parts))') ??
+    before(t, '(?:roznych |rozne |different )(?:bieg|przeloz|speed|gear)');
+  if (speeds) {
+    w.speeds = speeds;
+    w.gearbox = true;
+  }
+  if (
+    /automat\w* (skrzyni|przekladni|zmian)|(skrzyni|przekladni)\w* (bieg\w* )?automat|automatic (gear|trans|shift)|(sam\w*|automatycznie) (zmieni|przelacz)\w* bieg|(zmieni|przelacz)\w* bieg\w* (sam|automat)/.test(
+      t,
+    )
+  )
+    w.auto = w.gearbox = true;
+  else if (/(reczn|manualn)\w* (skrzyni|zmian|przekladni)|(skrzyni|przekladni)\w* (bieg\w* )?(reczn|manualn)|manual (gear|trans)/.test(t)) {
+    w.auto = false;
+    w.gearbox = true;
+  }
+  w.axles =
+    before(t, 'osiow\\w*|osi(?:e|ami)?\\b|axles?|mostow\\w*') ??
+    (/\b6 ?x ?[46]\b|(szesc|6) kol\b|(six|6)[- ]wheel|podwojn\w* (tyln\w* )?os|tandem/.test(t) ? 3 : undefined);
+  w.bays = before(t, 'przes(?:el|la|lami|lowy|lem)\\w*|spans?|bays?');
+  w.stations = before(t, 'stacj\\w*|stanowisk\\w*|(?:work ?)?stations?|gniazd\\w*');
   if (/\bv ?(6|8|10|12)\b|pistons?|tlok\w*|cylinder engine|silnik\w* (spalinow|v\d|rzedow|z tlok|tlokow|diesl|benzynow)/.test(t))
     w.pistons = true;
   const mot = /(\d+|one|two|three|four|jeden|jednym|dwa|dwoma|trzy|trzema|cztery|czterema) (?:\w+ )?(?:motors?|engines?|silnik\w*)/.exec(t);

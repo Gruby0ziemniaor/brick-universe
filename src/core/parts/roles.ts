@@ -39,6 +39,7 @@ export interface PartRole {
   sprocket?: number;
   /** driving ring of a gearbox: slides on its shaft and locks a clutch gear beside it to that shaft */ ring?: number;
   /** gear that turns freely on its shaft until a driving ring takes hold of it */ clutch?: true;
+  /** where that gear is gripped, along its own axis, when it is not at the teeth, LDU */ clutchAt?: number;
   /** pump that gives the pressure for pneumatic cylinders */ pump?: true;
 }
 export interface RamSpec {
@@ -219,6 +220,7 @@ export function roleOf(id: string, name: string): PartRole {
   if (SPROCKETS[id]) r.sprocket = SPROCKETS[id];
   if (RINGS[id]) r.ring = RINGS[id];
   if (/^Technic Gear\s+\d+ Tooth.* with Clutch\b/.test(n)) r.clutch = true;
+  if (r.clutch && /Clutch on One Side/.test(n)) r.clutchAt = 20;
   if (/^Technic Pneumatic Pump|^Electric Mindstorms EV3 .*Compressor/.test(n)) r.pump = true;
   if (/^Technic Shock Absorber .*\((Complete|Extended)\)/.test(n) && !/L( Thick| Damped)?( Fake| Internal)? Spring\b/.test(n)) {
     // a rate not on the list is taken from the closest relative

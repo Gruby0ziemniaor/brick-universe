@@ -1,7 +1,7 @@
 /** The knowledge base: principles, proven patterns and common mistakes of building with LEGO Technic, and one's own notes. */
 import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, CircleCheck, Download, Pencil, Plus, Trash2, TriangleAlert, Upload } from 'lucide-react';
-import { AREAS, findNotes, NOTE_KINDS, type Area, type Note, type NoteKind } from '../../core/brain/brain.ts';
+import { AREAS, findNotes, NOTE_KINDS, PROOFS, proofOf, type Area, type Note, type NoteKind } from '../../core/brain/brain.ts';
 import { TEMPLATES } from '../../core/library/constructions.ts';
 import { tr } from '../i18n/i18n.ts';
 import { allNotes, dropNote, exportNotes, importNotes, keepNote, notebook, openNotes } from '../notes.ts';
@@ -111,7 +111,7 @@ export function Knowledge({ q, pick }: { q: string; pick?: string }) {
                 >
                   <span className="row" style={{ gap: 7 }}>
                     <Icon k={n.kind} />
-                    {n.own ? <b translate="no">{n.title}</b> : <b>{n.title}</b>}
+                    {n.own && !n.team ? <b translate="no">{n.title}</b> : <b>{n.title}</b>}
                   </span>
                 </button>
               ))}
@@ -131,12 +131,17 @@ export function Knowledge({ q, pick }: { q: string; pick?: string }) {
 function One({ n, edit }: { n: Note; edit: () => void }) {
   return (
     <div className="detail" data-testid="note">
-      {n.own ? <h3 translate="no">{n.title}</h3> : <h3>{n.title}</h3>}
+      {n.own && !n.team ? <h3 translate="no">{n.title}</h3> : <h3>{n.title}</h3>}
       <div className="row small muted" style={{ gap: 7 }}>
         <Icon k={n.kind} />
-        {n.own ? 'My note' : NOTE_KINDS[n.kind]}
+        <span>{n.team ? 'Written down by the AI after its own work' : n.own ? 'My note' : NOTE_KINDS[n.kind]}</span>
+        {proofOf(n) && (
+          <span className={'proof ' + proofOf(n)} data-proof={proofOf(n)}>
+            {PROOFS[proofOf(n)!]}
+          </span>
+        )}
       </div>
-      <p style={{ lineHeight: 1.6, whiteSpace: 'pre-wrap' }} translate={n.own ? 'no' : undefined}>
+      <p style={{ lineHeight: 1.6, whiteSpace: 'pre-wrap' }} translate={n.own && !n.team ? 'no' : undefined}>
         {n.text}
       </p>
       {n.modules && (
@@ -157,9 +162,11 @@ function One({ n, edit }: { n: Note; edit: () => void }) {
       )}
       {n.own && (
         <div className="row" style={{ gap: 8 }}>
-          <Btn icon={<Pencil size={14} />} onClick={edit}>
-            Change
-          </Btn>
+          {!n.team && (
+            <Btn icon={<Pencil size={14} />} onClick={edit}>
+              Change
+            </Btn>
+          )}
           <Btn
             icon={<Trash2 size={14} />}
             onClick={() =>

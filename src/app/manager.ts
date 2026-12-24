@@ -2,11 +2,12 @@
  * The manager: a set of tools that read and change the open project, and two ways to use them.
  * Without a network a sentence is matched to tools by rules; with a Claude key, Claude chooses them.
  */
-import { app, lib, model, refs, technicPart, touched, type Screen } from './studio.ts';
+import { app, dialog, lib, model, refs, technicPart, touched, type Screen } from './studio.ts';
 import { Store } from './store.ts';
 import { check, runCheck, runInsight } from './check.ts';
 import { checker } from './core.ts';
-import { clarify, construct, job, STAGES, stop } from './ai.ts';
+import { clarify, construct, job, stagesOf, stop } from './ai.ts';
+import { explainModel } from './explaining.ts';
 import { claudeAvailable, claudeRequest, problem, textOf, type Turn } from './claude.ts';
 import { requests } from './requests.ts';
 import { loadPrices, prices } from './prices.ts';
@@ -19,7 +20,7 @@ import { understand, type Call } from '../core/manager/intent.ts';
 import { TESTS, testDef, type LabReport } from '../core/lab/lab.ts';
 import { costs, partsList } from '../core/pricing/bom.ts';
 import { money } from '../core/pricing/estimate.ts';
-import { channelsOf, channel, keymap, keyName, OPERATED, operated, SOURCES } from '../core/control/control.ts';
+import { channelsOf, channel, followers, keymap, keyName, OPERATED, operated, SOURCES } from '../core/control/control.ts';
 import { planOffline } from '../core/ai/plan.ts';
 import { placed } from '../core/model/model.ts';
 import { colorInfo } from '../render/colors.ts';
@@ -173,7 +174,7 @@ export const TOOLS: Tool[] = [
       const lines = [
         `${P.name} has ${n(l.length, 'part')}, weighs ${r.mass < 1000 ? `${r.mass.toFixed(0)} g` : `${(r.mass / 1000).toFixed(2)} kg`} and measures ${s.map(v => v.toFixed(1)).join(' × ')} cm.`,
       ];
-      if (j.state === 'running') lines.push(`The AI builder is at “${STAGES[j.stage]}”.`);
+      if (j.state === 'running') lines.push(`The AI builder is at “${stagesOf(j.plan)[j.stage]}”.`);
       else if (P.job && P.job.state !== 'done') lines.push(`An AI build of “${P.job.prompt}” is not finished.`);
       lines.push(
         bad.length
@@ -847,6 +848,26 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: 'explain_model',
+    label: 'Explained the model',
+    description:
+      'Engineering explanation of the open model: why it has these parts, how the torque reaches the wheels, how suspension, steering, gearbox and arms work, what matters most, what could be better and its limits. Opens the window with both versions.',
+    properties: { depth: { type: 'string', enum: ['simple', 'advanced'] } },
+    run: async i => {
+      if (!model.bricks.size) return { text: 'The model is empty, so there is nothing to explain yet.' };
+      const e = await explainModel();
+      if (!e) return { text: 'The model could not be read.' };
+      dialog('explain');
+      const l = e[i.depth === 'advanced' ? 'advanced' : 'simple'].filter(c => ['force', 'suspension', 'steering', 'arms'].includes(c.id));
+      return {
+        text: l.length
+          ? l.map(c => `${c.title}: ${c.lines[0].text}`).join('\n')
+          : 'It has no moving mechanism. The window shows what holds it together.',
+        data: e,
+      };
+    },
+  },
+  {
     name: 'look_up',
     label: 'Looked in the knowledge base',
     description:
@@ -1116,7 +1137,8 @@ export const TOOLS: Tool[] = [
     description: 'Lists the motors with what moves them, and the keys. To assign, give motor (number from the list) and source.',
     properties: { motor: { type: 'integer' }, source: { type: 'string', enum: SOURCES.map(s => s[0]).filter(Boolean) } },
     run: async i => {
-      const motors = bricks().filter(b => operated(lib.get(b.part)?.role));
+      const led = followers(model.controls);
+      const motors = bricks().filter(b => operated(lib.get(b.part)?.role) && !led.has(b.id));
       if (!motors.length)
         return {
           text: 'There is no motor in the model yet. Add one from the library, with a battery box or hub.',
@@ -1192,7 +1214,9 @@ export const TOOLS: Tool[] = [
       const l: string[] = [];
       const j = job.state;
       if (j.state === 'running' || j.state === 'planning')
-        l.push(`AI builder: ${j.plan?.title ?? j.prompt}, ${j.state === 'planning' ? 'planning' : STAGES[j.stage].toLowerCase()}`);
+        l.push(
+          `AI builder: ${j.plan?.title ?? j.prompt}, ${j.state === 'planning' ? 'planning' : stagesOf(j.plan)[j.stage].toLowerCase()}`,
+        );
       if (check.state.running) l.push(`Model check: ${check.state.note.toLowerCase()}`);
       if (!l.length) return { text: 'Nothing is running.' };
       if (i.cancel) {

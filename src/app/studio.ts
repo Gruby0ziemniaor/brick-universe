@@ -1,4 +1,5 @@
 /** Application state shared by every screen, and the operations on projects. */
+import type { Mode } from '../core/ai/design.ts';
 import { PartsLibrary } from '../core/parts/library.ts';
 import { Model } from '../core/model/model.ts';
 import { createProject, parseProject, ProjectStore, type Project, type ProjectMeta } from '../core/project/project.ts';
@@ -43,6 +44,9 @@ export interface Settings {
   language: 'auto' | Lang;
   /** ask before building when a description is vague */ ask: boolean;
   /** new designs from the start screen: LEGO Technic only */ technic: boolean;
+  /** how the AI designs machines of LEGO Technic */ mode: Mode;
+  /** it tries out its designs in the simulation */ tryOut: boolean;
+  /** it keeps the version before as a project of its own */ keep: boolean;
 }
 export const DEFAULTS: Settings = {
   theme: 'dark',
@@ -67,6 +71,9 @@ export const DEFAULTS: Settings = {
   language: 'auto',
   ask: true,
   technic: false,
+  mode: 'engineering',
+  tryOut: true,
+  keep: true,
 };
 export interface Toast {
   id: number;

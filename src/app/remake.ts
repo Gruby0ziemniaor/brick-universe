@@ -1,11 +1,14 @@
 /** Changing a finished model from words: the original stays as it is, the changed version becomes a project of its own. */
 import { modifyPlan, type BuildPlan } from '../core/ai/plan.ts';
-import { nextBody } from '../core/ai/technicplan.ts';
+import { designOf, nextBody } from '../core/ai/technicplan.ts';
 import { fingerprint, type Item } from '../core/analysis/improve.ts';
+import { lessonsOf } from '../core/brain/lessons.ts';
 import { fromFile, type Origin } from '../core/project/project.ts';
 import { readChanges, type Change } from '../core/rebuild/changes.ts';
+import { stagesOf } from './ai.ts';
 import { adviser, Stopped } from './core.ts';
 import { tr } from './i18n/i18n.ts';
+import { learn, openNotes, teamNotes } from './notes.ts';
 import { Store } from './store.ts';
 import { app, create, model, open, refs, save, say, settle, store } from './studio.ts';
 
@@ -76,6 +79,7 @@ export async function remake(text: string): Promise<Origin | null> {
   adviser.stop();
   remaking.set({ running: true, progress: 0, note: 'Starting', error: '' });
   try {
+    await openNotes().catch(() => {});
     const bricks = [...model.bricks.values()].map(({ id, part, color, m, g }) => ({
       id,
       part,
@@ -98,11 +102,13 @@ export async function remake(text: string): Promise<Origin | null> {
         plan: r.plan,
         words: r.words,
         file: fromFile(project),
+        trials: app.state.settings.tryOut,
+        notes: teamNotes(),
       },
       e => me === n && remaking.set({ progress: e.progress, note: e.note }),
     );
     if (me !== n) return null;
-    const { items, steps, built, ...rest } = x;
+    const { items, steps, built, plan, study, ...rest } = x;
     for (const l of r.limits) steps.push({ title: 'Not possible', done: false, text: l });
     if (edited)
       steps.push({
@@ -128,16 +134,18 @@ export async function remake(text: string): Promise<Origin | null> {
     p.origin = origin;
     // a design from a plan has no loose pieces of somebody else's file
     if (!r.plan && fromFile(project)) p.file = true;
-    if (r.plan && !r.changes.length)
+    if (plan && study) void learn(lessonsOf(designOf(plan), study)).catch(() => {});
+    if (plan && !r.changes.length)
       p.job = {
         prompt: job!.prompt,
-        plan: r.plan,
-        seed: r.plan.seed,
-        stage: 9,
+        plan,
+        seed: plan.seed,
+        stage: stagesOf(plan).length - 1,
         state: 'done',
         log: [],
         updated: Date.now(),
         made: fingerprint(l),
+        study,
       };
     app.set({ project: p, tab: 'ai' });
     await save(true);

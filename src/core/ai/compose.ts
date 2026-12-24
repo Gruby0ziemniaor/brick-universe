@@ -4,7 +4,7 @@
  * that hold on to the studs of the chassis.
  */
 import type { PartDef, PartsLibrary } from '../parts/library.ts';
-import type { Brick, Group } from '../model/model.ts';
+import { moveControl, type Brick, type Group } from '../model/model.ts';
 import { filled, findClashes, pairCounts, solidOf } from '../analysis/collide.ts';
 import { findConnections, isStud, type Placed } from '../connect/connect.ts';
 import { aabb, dot, sub, xd, xf, xfi, type V3 } from '../math.ts';
@@ -516,7 +516,7 @@ export function compose(lib: PartsLibrary, d: Design, seed = 7, hooks: Hooks = {
     map.set(i, map.size);
     return true;
   });
-  return { items: outItems, groups, controls: d.kit.controls.map(c => ({ ...c, index: map.get(c.index)! })), loose, removed };
+  return { items: outItems, groups, controls: d.kit.controls.map(c => moveControl(c, i => map.get(i))), loose, removed };
 }
 export type { Brick };
 export { turn };

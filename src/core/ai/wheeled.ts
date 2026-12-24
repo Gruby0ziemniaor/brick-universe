@@ -14,14 +14,31 @@ const XN: V3 = [-1, 0, 0],
   ZN: V3 = [0, 0, -1],
   Z: V3 = [0, 0, 1];
 
+/** pairs of gears whose shafts lie three modules apart: from the motor to the shaft that runs along the car */
+export const PAIRS = {
+  slow: [12, 36, '32270', '32498'],
+  middle: [20, 28, '32269', '46372'],
+  fast: [24, 24, '24505', '24505'],
+} as const;
+export type Pair = keyof typeof PAIRS;
+
 export interface WheeledSpec {
+  /** the fixed pair of gears behind the motor, where there is no gearbox */ pair?: Pair;
   /** road car: wheels with low tyres and towers that stay below the bonnet */ low?: boolean;
   drive?: 'front' | 'rear' | 'all';
   /** the rear axle in one stiff piece that swings around its middle */ solid?: boolean;
   shock?: string;
+  /** shock absorbers of the rear axles, if they are not the same */ rearShock?: string;
   rim?: number;
   /** smaller wheels in front, as on a tractor */ small?: boolean;
+  /** the rear wheels steer as well, against the front ones; only with wishbones behind */ crab?: boolean;
+  /** speeds of a gearbox between the axles that the motor drives the shaft through, instead of one fixed pair of gears; a second servo takes the place of the lowest one */ speeds?:
+    3 | 4 | 5;
+  /** the servo hangs below the rails, which leaves the room above them to what stands there */ flat?: boolean;
+  /** a second driven axle behind the rear one, reached by a shaft that passes over its differential */ tandem?: boolean;
 }
+/** how far the second rear axle stands behind the first */
+export const TANDEM = 11;
 /** places of the axles; the shafts between them have exactly these lengths */
 export const ZF = -15,
   ZR = 16;
@@ -32,8 +49,11 @@ export const ZF = -15,
  */
 export function carBase(k: Tech, c: Paint, o: WheeledSpec = {}) {
   const drive = o.drive ?? 'all',
-    gear = ZR - (o.solid ? 7 : 5);
+    solid = o.solid && !o.crab,
+    // with a servo at both ends the motor stands between them, and its gear runs inside a frame of its own
+    gear = o.crab && !o.speeds ? 6 : ZR - (solid ? 7 : 5);
   const axle = { frame: c.frame, color: c.accent, rim: o.rim ?? 71, spec: o.low ? ROAD : ROCK, shock: o.shock, low: o.low };
+  const rearAxle = { ...axle, shock: o.rearShock ?? o.shock };
   const own = ['73507', '64179'];
   k.group('Front axle', () =>
     k.adopt('chassis', own, () =>
@@ -44,18 +64,20 @@ export function carBase(k: Tech, c: Paint, o: WheeledSpec = {}) {
     ),
   );
   k.group('Rear axle', () =>
-    k.adopt('chassis', o.solid ? [] : own, () =>
+    k.adopt('chassis', solid ? [] : own, () =>
       k.within(at(0, 0, ZR * M, turn(X, XN)), () => {
-        if (o.solid) solidAxle(k, { ...axle, drive: drive !== 'front', wide: true });
-        else wishboneAxle(k, { ...axle, steer: false, drive: drive !== 'front' });
+        if (solid) solidAxle(k, { ...rearAxle, drive: drive !== 'front', wide: true });
+        else wishboneAxle(k, { ...rearAxle, steer: !!o.crab, drive: drive !== 'front' });
       }),
     ),
   );
+  if (o.speeds) gearCase(k, c, o.crab ? 3 : o.speeds, drive);
+  if (o.tandem) secondAxle(k, c, () => wishboneAxle(k, { ...rearAxle, steer: false, drive: true }), gear, o.pair);
   k.body('chassis', () => {
     k.group('Chassis', () => {
       for (const s of [-1, 1]) {
         k.bar([s * 2, -4, ZF - 2], [s * 2, -4, ZF + 12], 'x', c.frame);
-        if (o.solid) {
+        if (solid) {
           // the hangers of the swinging axle need the rails on both sides of it
           k.bar([s * 2, -4, ZR - 8], [s * 2, -4, ZR + 6], 'x', c.frame);
           k.bar([s * 2, -4, -2], [s * 2, -4, 6], 'x', c.frame);
@@ -67,30 +89,190 @@ export function carBase(k: Tech, c: Paint, o: WheeledSpec = {}) {
       }
     });
     // a second bearing right behind the big gear, so that its teeth cannot push the shaft aside
-    if (!o.solid) k.group('Drive train', () => k.bar([-1, 0, ZR - 4], [1, 0, ZR - 4], 'z', c.frame));
-    k.group('Steering', () =>
-      k.motor('servo', [0, -80, (ZF + 2.5) * M], Z, 0, { name: 'Steering', mode: 'servo', speed: 0.2, pos: 'turn', invert: true }),
-    );
-    k.group('Drive train', () =>
-      k.motor('L', [0, -60, (gear - 0.5) * M], ZN, 0, { name: 'Drive', mode: 'speed', speed: 1, pos: 'drive', invert: true }),
-    );
+    if (o.crab && !o.speeds)
+      k.group('Drive train', () => {
+        k.frameOf('7x11', [0, 0, 5], 'z', 'y', c.frame);
+        both(s => {
+          k.bar([s * 4, -4, 7], [s * 4, 0, 7], 'x', c.frame);
+          // the rails have a gap here; this piece holds the motor
+          k.bar([s * 2, -4, -2], [s * 2, -4, 2], 'x', c.frame);
+        });
+      });
+    else if (!solid && (!o.speeds || o.tandem)) k.group('Drive train', () => k.bar([-1, 0, ZR - 4], [1, 0, ZR - 4], 'z', c.frame));
+    k.group('Steering', () => {
+      k.motor('servo', [0, -80, (ZF + 2.5) * M], Z, o.flat ? 2 : 0, {
+        name: 'Steering',
+        mode: 'servo',
+        speed: 0.2,
+        pos: 'turn',
+        invert: true,
+      });
+      if (o.crab) k.motor('servo', [0, -80, (ZR - 2.5) * M], ZN, 0, { name: 'Rear steering', mode: 'servo', speed: 0.12, pos: 'turn' });
+    });
+    if (!o.speeds)
+      k.group('Drive train', () =>
+        k.motor('L', [0, -60, (gear - 0.5) * M], ZN, 0, { name: 'Drive', mode: 'speed', speed: 1, pos: 'drive', invert: true }),
+      );
   });
+  if (o.speeds) {
+    // behind the gearbox a pair of gears lifts the drive up to the shaft of the second axle
+    if (o.tandem)
+      k.group('Drive train', () =>
+        k.body('~shafts', () => {
+          k.gear(12, [0, -60, gear * M], Z, 0);
+          k.put('32498', 0, 0, 0, gear * M, turn(Z, Z));
+        }),
+      );
+    return { ground: (axle.spec.r + 6) / M };
+  }
   k.group('Drive train', () =>
     k.body('~shafts', () => {
       const z = gear * M;
-      k.axle(2, [0, -60, z - 10], Z);
-      k.gear(12, [0, -60, z], Z, 0);
-      k.put('32498', 0, 0, 0, z, turn(Z, Z));
+      if (!o.tandem) k.axle(2, [0, -60, z - 10], Z);
+      gearPair(k, o.pair, z);
       k.bush([0, 0, z - 15], Z, true);
-      if (drive === 'rear') k.axle(o.solid ? 7 : 5, [0, 0, (ZR - (o.solid ? 5 : 4)) * M], Z);
+      if (drive === 'rear' && !o.crab) k.axle(solid ? 7 : 5, [0, 0, (ZR - (solid ? 5 : 4)) * M], Z);
       else {
-        k.axle(12, [0, 0, (ZR - 7.5) * M], Z);
+        // the pivot of a swinging axle that is not driven stands right behind the gear
+        if (solid && drive === 'front') k.axle(8, [0, 0, (ZR - 9.5) * M], Z);
+        else k.axle(12, [0, 0, (ZR - 7.5) * M], Z);
+        if (drive === 'rear') return;
         k.axle(16, [0, 0, (ZF + 9.5) * M], Z);
         k.put('59443', 4, 0, 0, (ZF + 17.5) * M);
       }
     }),
   );
   return { ground: (axle.spec.r + 6) / M };
+}
+
+/**
+ * The pair of gears between the shaft of the motor and the long one, at z.
+ */
+function gearPair(k: Tech, pair: Pair = 'slow', z: number) {
+  const [, , a, b] = PAIRS[pair];
+  k.put(a, 0, 0, -60, z, turn(Z, Z));
+  k.put(b, 0, 0, 0, z, turn(Z, Z));
+}
+
+/**
+ * A second rear axle like the first. The shaft of the motor goes on backwards, through the middle holes of the beams over the first
+ * differential, and a second pair of 12 and 36 teeth brings it down again, so all axles turn equally fast.
+ */
+function secondAxle(k: Tech, c: Paint, axle: () => void, gear: number, pair?: Pair) {
+  const z2 = ZR + TANDEM;
+  k.group('Second rear axle', () => k.adopt('chassis', ['73507', '64179'], () => k.within(at(0, 0, z2 * M, turn(X, XN)), axle)));
+  k.body('chassis', () => {
+    k.group('Chassis', () =>
+      both(s => {
+        k.bar([s * 2, -4, ZR + 3], [s * 2, -4, ZR + 17], 'x', c.frame);
+        k.bar([s, -4, ZR - 3], [s, -4, ZR + 5], 'x', c.frame);
+      }),
+    );
+    k.group('Drive train', () => k.bar([-1, 0, z2 - 4], [1, 0, z2 - 4], 'z', c.frame));
+  });
+  k.group('Drive train', () =>
+    k.body('~shafts', () => {
+      const a = gear - 1.5,
+        b = z2 - 4.5;
+      k.axle(9, [0, -60, (a + 4.5) * M], Z);
+      k.put('59443', 4, 0, -60, (a + 9) * M);
+      k.axle(4, [0, -60, (b - 2) * M], Z);
+      gearPair(k, pair, (z2 - 5) * M);
+      k.bush([0, 0, (z2 - 5) * M - 15], Z, true);
+      k.axle(5, [0, 0, (z2 - 4) * M], Z);
+    }),
+  );
+}
+
+/** middle of the gearbox of a car, and the places of its rings: on the first shaft the front and rear ring, then on the last one */
+const CASE = 5;
+export const CAR_SPEEDS: Record<3 | 4 | 5, { at: number[]; ratio: number }[]> = {
+  3: [
+    { at: [-1, 1], ratio: 3 / 5 },
+    { at: [-1, -1], ratio: 1 },
+    { at: [1, -1], ratio: 5 / 3 },
+  ],
+  4: [
+    { at: [-1, 0, 1], ratio: 1 / 3 },
+    { at: [-1, 1, 0], ratio: 3 / 5 },
+    { at: [-1, -1, 0], ratio: 1 },
+    { at: [1, -1, 0], ratio: 5 / 3 },
+  ],
+  5: [
+    { at: [-1, 0, 0, 1], ratio: 1 / 3 },
+    { at: [-1, 0, 1, 0], ratio: 3 / 5 },
+    { at: [-1, 0, -1, 0], ratio: 1 },
+    { at: [1, 0, -1, 0], ratio: 5 / 3 },
+    { at: [0, 1, -1, 0], ratio: 3 },
+  ],
+};
+/**
+ * Gearbox inside one frame of 11 x 15 that lies across the car at the height of the axles; the end walls of the frame carry all
+ * three shafts, two modules apart. The first and the last shaft have loose gears of 16, 20 and 24 teeth with driving rings between
+ * them, the middle one turns gears of 16, 12 and 8 teeth. The last shaft is the drive shaft of the car itself.
+ */
+function gearCase(k: Tech, c: Paint, speeds: 3 | 4 | 5, drive: string) {
+  const g = CASE;
+  const rings: number[] = [];
+  const set = CAR_SPEEDS[speeds];
+  const change = (x: number, z: number) => {
+    k.part('18948', 71, [x, 0, z]);
+    rings.push(k.put('18947', 4, x * M, 0, z * M + set[0].at[rings.length] * 10));
+  };
+  const loose = (x: number, name: string, last: boolean) => {
+    k.body(`${name} gear 16`, () => k.part('18946', 1, [x, 0, g - 4]));
+    k.body(`${name} gear 20`, () => k.part('35185', 14, [x, 0, g]));
+    if (last) k.body(`${name} gear 24`, () => k.part('2471', 71, [x, 0, g + 4]));
+  };
+  k.group('Gearbox', () => {
+    k.body('chassis', () => {
+      k.frameOf('11x15', [0, 0, g], 'x', 'y', c.frame);
+      k.bar([-7, 0, g - 6], [-1, 0, g - 6], 'z', c.frame);
+      k.engine('L', [-4, 0, g - 7], '-z', '-y', { name: 'Drive', mode: 'speed', speed: 1, pos: 'drive' });
+    });
+    k.body('first shaft', () => {
+      k.rod([-4, 0, g - 7], [-4, 0, g - 3]);
+      change(-4, g - 2);
+      if (speeds === 5) {
+        k.rod([-4, 0, g - 1], [-4, 0, g + 1]);
+        change(-4, g + 2);
+        k.rod([-4, 0, g + 3], [-4, 0, g + 5]);
+      } else k.rod([-4, 0, g - 1], [-4, 0, g + 5]);
+    });
+    loose(-4, 'first', speeds === 5);
+    k.body('middle shaft', () => {
+      k.axle(10, [-2 * M, 0, g * M], Z);
+      k.part('94925', 71, [-2, 0, g - 4]);
+      k.gear(12, [-2 * M, 0, g * M], Z);
+      if (speeds > 3) k.gear(8, [-2 * M, 0, (g + 4) * M], Z);
+      for (const z of [-2, 2]) k.collar([-2, 0, g + z], 'z');
+    });
+    k.body('drive shaft', () => {
+      if (drive === 'rear') k.rod([0, 0, g - 5], [0, 0, g - 3]);
+      else k.axle(16, [0, 0, (ZF + 9.5) * M], Z);
+      change(0, g - 2);
+      if (speeds > 3) {
+        k.rod([0, 0, g - 1], [0, 0, g + 1]);
+        change(0, g + 2);
+        if (drive === 'front') k.rod([0, 0, g + 3], [0, 0, g + 5]);
+        else k.axle(7, [0, 0, (ZR - 5) * M], Z);
+      } else if (drive === 'front') k.rod([0, 0, g - 1], [0, 0, g + 5]);
+      else {
+        k.axle(3, [0, 0, g * M], Z);
+        k.put('59443', 4, 0, 0, (g + 1.5) * M);
+        k.axle(8, [0, 0, (ZR - 5.5) * M], Z);
+      }
+    });
+    loose(0, 'last', speeds > 3);
+  });
+  k.controls.push({
+    name: 'Gear',
+    mode: 'speed',
+    speed: 1,
+    pos: 'aux1',
+    index: rings[0],
+    gears: set.map(s => s.at.map((at, i) => [rings[i], at])),
+  });
 }
 
 const both = (f: (s: number) => void) => [-1, 1].forEach(f);
@@ -125,7 +307,7 @@ export const SHAPES: Record<string, Shape> = {
  * Bodywork on a car chassis. Everything hangs on holes: frames over the wheels tie the towers to long beams at x = 9, which run
  * from bumper to bumper and carry the roof on slanting beams (3 modules long and 4 high, so both ends meet a hole).
  */
-export function carBody(k: Tech, c: Paint, kind: string) {
+export function carBody(k: Tech, c: Paint, kind: string, o: WheeledSpec = {}) {
   const b = SHAPES[kind] ?? SHAPES.super;
   const Y = b.sill,
     low = Y + 8,
@@ -140,6 +322,12 @@ export function carBody(k: Tech, c: Paint, kind: string) {
   k.body('chassis', () => {
     k.group('Chassis', () =>
       both(s => {
+        if (o.speeds) {
+          // the frame of the gearbox is the floor of the car; it hangs on the beams under the windows
+          for (const z of tip ? [-4, -2] : [-4, -2, 2]) k.bar([s * 8, Y, CASE + z], [s * 8, 0, CASE + z], 'x', c.frame);
+          k.bar([s * 4, -4, 1], [s * 4, -4, 9], 'x', c.frame);
+          return;
+        }
         // side walls of the tub, and flat frames that carry the doors
         if (long) k.frameOf('5x11', [s * 4, -2, tub], 'z', 'x', c.frame);
         else k.frameOf('7x11', [s * 4, -1, tub], 'z', 'x', c.frame);
@@ -225,15 +413,28 @@ export function carBody(k: Tech, c: Paint, kind: string) {
         });
       });
   });
-  if (tip) tippingBed(k, c);
+  if (tip) {
+    // behind wishbones the rails end above the axle; the bed is hinged further back
+    if (!o.solid && !o.tandem)
+      k.body('chassis', () =>
+        k.group('Bed', () =>
+          both(s => {
+            k.bar([s, -4, ZR - 3], [s, -4, ZR + 5], 'x', c.frame);
+            k.bar([s * 2, -4, ZR + 3], [s * 2, -4, ZR + 5], 'x', c.frame);
+          }),
+        ),
+      );
+    tippingBed(k, c, !!o.tandem);
+  }
 }
 
-/** Loading bed that a linear actuator tips backwards by about 45 degrees. */
-function tippingBed(k: Tech, c: Paint) {
+/** Loading bed that a linear actuator tips backwards by about 45 degrees; the long one reaches over two rear axles. */
+function tippingBed(k: Tech, c: Paint, long: boolean) {
   // the actuator pushes at a point above the hinge, or it would press the bed down
-  const A: V3 = [0, -6, 11],
-    E: V3 = [0, -6, 17],
-    hinge = 21;
+  const by = long ? TANDEM : 0;
+  const A: V3 = [0, -6, 11 + by],
+    E: V3 = [0, -6, 17 + by],
+    hinge = 21 + by;
   k.body('chassis', () =>
     k.group('Bed', () => {
       both(s => k.ell([s * 3, -4, A[2]], '-y', 'z', c.frame));
@@ -246,15 +447,19 @@ function tippingBed(k: Tech, c: Paint) {
     crossAxle(k, 'bed eye', E, 4, [-3, -1, 1, 3]);
     both(s => k.body(`bed hinge ${s}`, () => k.part('3673', 71, [s * 2.5, -4, hinge])));
     k.body('bed', () => {
-      k.frameOf('11x15', [0, -10, 15], 'z', 'y', c.accent);
+      // the long bed has two frames in a row, tied together at their sides
+      const mid = long ? [13, 28] : [15];
+      for (const z of mid) k.frameOf('11x15', [0, -10, z], 'z', 'y', c.accent);
       both(s => {
         for (const z of [hinge, E[2]]) k.ell([s * 4, -10, z], 'y', '-z', c.frame);
         k.bar([s * 3, -8, hinge], [s * 3, -4, hinge], 'x', c.frame);
-        k.frameOf('5x11', [s * 8, -10, 15], 'z', 'y', c.accent);
-        k.part('64782', c.accent, [s * 11, -12, 15], 'z', 'x');
+        for (const z of long ? [11, 22, 33] : mid) {
+          k.frameOf('5x11', [s * 8, -10, z], 'z', 'y', c.accent);
+          k.part('64782', c.accent, [s * 11, -12, z], 'z', 'x');
+        }
       });
       // front wall, held by the end of the frame
-      k.part('64782', c.accent, [0, -12, 7], 'x', 'z');
+      k.part('64782', c.accent, [0, -12, long ? 5 : 7], 'x', 'z');
     });
   });
 }

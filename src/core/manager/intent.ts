@@ -254,6 +254,14 @@ export function understand(text: string, c: Context): Call[] {
     if (rest.length > 1 && !/^(czesci|parts|srub|klock\w*|bricks)\b/.test(rest)) return one('find_set', { query: rest });
   }
   const paper = /\b(manual|instructions?|booklet|pdf)\b|instrukcj\w*/.test(t);
+  // the whole machine is meant, not a topic
+  if (
+    c.parts &&
+    /engineering explanation|\bhow does (it|this|the (model|machine))( \w+)? work|explain (it|this|the|my) ?(model|machine|construction|design)?$|jak (to|on|ona|ten \w+|ta \w+) dziala|(wyjasnij|wytlumacz|objasnij)( mi)? (te|ta|ten|to|swoj\w*|moj\w*)? ?(konstrukcj\w*|model\w*|maszyn\w*|pojazd\w*|projekt\w*)/.test(
+      t.replace(/[?.!]+$/, ''),
+    )
+  )
+    return one('explain_model', /number|advanced|detail|zaawans\w*|szczegol\w*|liczb\w*/.test(t) ? { depth: 'advanced' } : {});
   const gearNums =
     /(\d+)(?: ?(?:t|teeth|tooth|-tooth|zeb\w*))?(?: ?(?:to|and|with|:|\/|i|do|na|driving) ?)(\d+)(?: ?(?:t|teeth|tooth|-tooth|zeb\w*))?/.exec(
       t,

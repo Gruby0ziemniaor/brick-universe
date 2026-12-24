@@ -15,6 +15,7 @@ const ROOTS = [
   'src/core/analysis',
   'src/core/ai',
   'src/core/brain',
+  'src/core/engineer',
   'src/core/rebuild',
   'src/core/sim',
   'src/core/pricing',
@@ -223,7 +224,7 @@ function jsxText(s: string) {
 }
 /** names, units, keys and file names that are the same in every language */
 const SAME =
-  /^((?=.*(\\w\*|\(\?:|\)\?)).*|(\((cm|kg|km|m)[|\/].*)|PLN|USD|GBP|Key[A-Z]|Arrow\w+|Enter|Escape|Home|End|Esc|Del|Alt|((Ctrl|Shift|Alt|Page|Up|Down|[A-Z])( |$|\/ ))+|.*\.(bin|json|ts|ttf|ldr|brick|dat|txt)|[\d{}×+ ·,()]*(cm|km\/h|cm\/s|m\/s|N·cm|rpm|min|s|kg|g|EUR)*|(translateY?\().*|0 .*|[a-z]+\d?[-+!][a-z{}\d]*|\(prefers.*)$/;
+  /^(((tracks|wheels|stand|tower|line) [a-z]+|(soft|hard) (soft|hard)|\{0\}-speed|hard springs|\{0\} at the back)|(?=.*(\\w\*|\(\?:|\)\?)).*|(\((cm|kg|km|m)[|\/].*)|PLN|USD|GBP|Key[A-Z]|Arrow\w+|Enter|Escape|Home|End|Esc|Del|Alt|((Ctrl|Shift|Alt|Page|Up|Down|[A-Z])( |$|\/ ))+|.*\.(bin|json|ts|ttf|ldr|brick|dat|txt)|[\d{}×+ ·,()]*(cm|km\/h|cm\/s|m\/s|N·cm|rpm|min|s|kg|g|EUR)*|(translateY?\().*|0 .*|[a-z]+\d?[-+!][a-z{}\d]*|\(prefers.*)$/;
 const KNOWN = new Set(
   'Brick Universe|PDF|Excel|CSV|Inter|NFC|FD|BrickLink|ROZŁÓŻ KONSTRUKCJĘ|ZŁÓŻ KONSTRUKCJĘ|English|Polski|en-GB|2-digit|pri full|mirrored basis|technic motor|drive+turn|main|AA|AR|SS|s are|s have|claude-opus-5-6|Ctrl Z / Ctrl Y|Ctrl C / X / V|Ctrl G / Ctrl Shift G|H / Alt H|Page Up / Down|parts/{0}|{0} differential and half shafts|module-Other parts|{0}-top|Pickup|Sedan|Taxi|{0} · {1} · {2} × {3} × {4} cm · {5}|{0} N·cm, {1} rpm|{0} m/s ({1} km/h)|{0} min {1} s|{0} × {1} × {2} cm, {3}'.split(
     '|',

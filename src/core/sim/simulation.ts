@@ -6,12 +6,14 @@
  * and motors act on them through the drivetrain model; hard impacts are passed to the structural
  * solver, which decides which connections let go.
  */
+import { TRACK_GRIP, TYRE_GRIP } from './grip.ts';
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { Connection, Placed } from '../connect/connect.ts';
 import type { PartDef } from '../parts/library.ts';
 import { assemble, coaxial, gearAxis, type Hinge, partOf, type Mechanism, shockParts } from './assemble.ts';
 import { foldStops, tieAngle, tieShape, tiesOf, type Block, type Tie } from './ties.ts';
-import { moveRing, ramAt, tuneRam, type Shift } from './drives.ts';
+import type { Gears } from '../model/model.ts';
+import { moveRing, placeRing, ramAt, tuneRam, type Shift } from './drives.ts';
 import type { MotorSpec } from '../parts/roles.ts';
 import { buildTrains, ratioFrom, solveSmall, type Train } from './drivetrain.ts';
 import { Stops } from './stops.ts';
@@ -32,6 +34,8 @@ const CHAIN = 20,
 /** how much stiffer a servo holds its place than a plain motor its speed, and how it slows down on the way there, 1/s */
 const SERVO = 18,
   SETTLE = 20;
+/** how much stiffer the teeth hold a shaft to the others than the motor holds its speed */
+const FIRM = 30;
 /** close to its place a servo also works off what is still missing, 1/s, up to so far beside it, rad: friction does not hold it a degree off */
 const TRIM = 5,
   NEAR = 0.05;
@@ -53,9 +57,7 @@ const LOOK = 8;
 const SCREW_GIVE = 0.012,
   LEAD_RATE = 120;
 const GAP = 0.008;
-export const TYRE_GRIP = 1.05;
-/** the plastic shoes of a track, some of them with rubber feet; an estimate */
-export const TRACK_GRIP = 0.85;
+export { TRACK_GRIP, TYRE_GRIP };
 /** bodies with more boxes than this collide as a merged shell */
 export const SHELL_FROM = 80;
 /** a construction of more parts than this has rougher shapes for what it touches: to half a centimetre instead of half that */
@@ -100,6 +102,7 @@ export interface MotorState {
   brick: number;
   name: string;
   rpm: number;
+  /** how fast it turns without any load */ free: number;
   torque: number;
   powered: boolean;
   load: number;
@@ -163,6 +166,7 @@ interface TrainState {
   /** for each motor: torque at which the clutch of the actuator it turns gives way */ cap: number[];
   /** for each output: how hard a belt holds it to the speed of the others, 0 without a belt */ tie: number[];
   /** the common speed of each output in the last step */ last: number[];
+  /** outputs that are only shafts: nothing but the teeth of the train tells them how fast to turn */ firm: boolean[];
 }
 const sideKey = (hinge: number, dir: number) => (dir > 0 ? '+' : '-') + hinge;
 /** end stops of the moving parts, found while they move */
@@ -214,6 +218,7 @@ export interface Construct {
   /** the largest body each body is hinged to */ carrier: Map<Body, Body>;
   inputs: Map<number, MotorInput>;
   /** which way each gear lever is pressed now */ levers: Map<Shift, number>;
+  /** the same for levers that move several rings, by the ring they are bound to */ pressed: Map<number, number>;
   origin: V3;
   yaw: Quat;
   breakable: boolean;
@@ -423,6 +428,7 @@ export class Simulation {
       unsolved: 0,
       inputs: new Map(),
       levers: new Map(),
+      pressed: new Map(),
       origin,
       yaw: qaxis([0, 1, 0], opts.yaw ?? 0),
       breakable: opts.breakable ?? true,
@@ -1039,10 +1045,15 @@ export class Simulation {
         return w ? (c.bodies.reduce((n, b) => n + b.mass, 0) * (w.r * LDU) ** 2) / this.dt : 0;
       }),
       last: ext.map(() => 0),
+      firm: ext.map(i => {
+        const { a, b } = c.joints[t.hinges[i]]!;
+        return !(a.mass < b.mass ? a : b).parts.some(p => c.wheels.has(p.id));
+      }),
     };
   }
 
-  setInput(c: Construct, brick: number, value: number, mode: 'speed' | 'servo' = 'speed', speed = 1) {
+  setInput(c: Construct, brick: number, value: number, mode: 'speed' | 'servo' = 'speed', speed = 1, gears?: Gears) {
+    if (gears?.length) return this.gearLever(c, brick, gears, value);
     const was = c.inputs.get(brick);
     value = Math.max(-1, Math.min(1, value));
     const ring = c.mech.shifts.find(s => s.ring.id === brick);
@@ -1053,15 +1064,40 @@ export class Simulation {
     for (const b of c.bodies) if (b.rb.isSleeping()) b.rb.wakeUp();
   }
 
+  /** which of the speeds the rings of a gear lever stand in now, or -1 */
+  speedOf(c: Construct, gears: Gears): number {
+    const at = new Map(c.mech.shifts.map(s => [s.ring.id, s.at]));
+    return gears.findIndex(g => g.every(([id, to]) => at.get(id) === to));
+  }
+  /** moves all rings of a gear lever to the speed with this number; false when a ring has nothing to grip there */
+  setSpeed(c: Construct, gears: Gears, n: number): boolean {
+    const own = new Map(c.mech.shifts.map(s => [s.ring.id, s]));
+    const all = (gears[n] ?? []).map(([id, to]) => [own.get(id), to] as const);
+    if (!all.length || all.some(([s, to]) => !s || !this.live(c, s.ring.id) || (to && !s.rows[to > 0 ? 1 : 0]))) return false;
+    for (const [s, to] of all) placeRing(s!, to);
+    this.regear(c);
+    return true;
+  }
+  /** every press of the lever chooses the next speed */
+  private gearLever(c: Construct, brick: number, gears: Gears, value: number) {
+    const was = c.pressed.get(brick) ?? 0,
+      now = Math.abs(value) > 0.5 ? Math.sign(value) : 0;
+    c.pressed.set(brick, now);
+    if (now && now !== was) this.setSpeed(c, gears, Math.max(0, Math.min(gears.length - 1, this.speedOf(c, gears) + now)));
+  }
+  private regear(c: Construct) {
+    c.trains = buildTrains(c.mech).map(t => this.prepareTrain(c, t));
+    c.still = 0;
+    for (const b of c.bodies) if (b.rb.isSleeping()) b.rb.wakeUp();
+  }
+
   /** the lever of a driving ring: every press takes it one place further, and there it stays */
   private lever(c: Construct, s: Shift, value: number) {
     const was = c.levers.get(s) ?? 0,
       now = Math.abs(value) > 0.5 ? Math.sign(value) : 0;
     c.levers.set(s, now);
     if (!now || now === was || !this.live(c, s.ring.id) || !moveRing(s, now)) return;
-    c.trains = buildTrains(c.mech).map(t => this.prepareTrain(c, t));
-    c.still = 0;
-    for (const b of c.bodies) if (b.rb.isSleeping()) b.rb.wakeUp();
+    this.regear(c);
   }
 
   /** tyres take the grip of what they roll on, and soft ground slows them down */
@@ -1249,7 +1285,7 @@ export class Simulation {
         const J = c.joints[i]!;
         done.add(i);
         const mean = cN[q].reduce((s, v, z) => s + v * T.free[z], 0);
-        const sync = ext.length > 1 ? T.tie[q] || (0.4 * J.ie) / h : 0;
+        const sync = ext.length > 1 ? T.tie[q] || (0.4 * J.ie) / h + (T.firm[q] ? FIRM * damp[q] : 0) : 0;
         // a belt goes on speeding up or slowing down as it did, so that holding the wheels together does not hold them back
         const want = T.tie[q] ? 2 * mean - T.last[q] : mean;
         T.last[q] = mean;
@@ -2078,6 +2114,7 @@ export class Simulation {
           brick: p.id,
           name: p.def.name,
           rpm: (c.hingeRate[h.id] * h.motor!.sign * 60) / (2 * Math.PI),
+          free: this.specOf(c, p.id).rpm,
           torque: (c.motorTorque.get(p.id) ?? 0) * this.specOf(c, p.id).stall,
           load: c.motorTorque.get(p.id) ?? 0,
           powered: this.live(c, p.id),

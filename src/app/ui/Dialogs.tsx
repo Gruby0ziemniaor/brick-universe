@@ -5,6 +5,7 @@ import { app, APP, closeDialog, DEFAULTS, lib, open, patchSettings, say, store, 
 import { useStore } from '../store.ts';
 import { ago } from '../Home.tsx';
 import { Btn, Check, Modal, Seg } from './kit.tsx';
+import { Explain } from './Explain.tsx';
 import { Find } from './Find.tsx';
 import { PartCard } from './PartCard.tsx';
 import { CHANNELS, DEFAULT_PAD, keymap, keyName, rebind } from '../../core/control/control.ts';
@@ -615,6 +616,8 @@ export function Dialogs() {
       return <PartCard key={d.data.id} id={d.data.id} color={d.data.color} />;
     case 'find':
       return <Find start={d.data} />;
+    case 'explain':
+      return <Explain />;
     default:
       return null;
   }

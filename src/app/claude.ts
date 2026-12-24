@@ -3,6 +3,7 @@
  * holds the user's API key; the window never sees it. Without a key everything falls back to local code.
  */
 import { checkPlan, PLAN_SCHEMA, type BuildPlan } from '../core/ai/plan.ts';
+import type { Setting } from '../core/ai/technicplan.ts';
 import { COLORS, colorByCode } from '../render/colors.ts';
 import { app, say } from './studio.ts';
 
@@ -63,12 +64,18 @@ export function problem(m: any): string | null {
 const SYSTEM = `You plan brick models for a construction program. The program turns your plan into real parts, checks connections, collisions, strength and mechanics, and simulates the result with real physics.
 Choose the kind that fits; kinds other than sculpture have proven mechanics (motors, gears, steering, slewing, boom). Use sculpture with shapes only for subjects no other kind covers.
 Never promise what bricks and motors cannot do: nothing flies without enough thrust, armour gives no powers. State such limits briefly in "limits". Take real vehicles or characters only as inspiration.`;
+const MODE = {
+  engineering: 'The person wants a machine that works well and is no more complicated than it has to be.',
+  creative: 'The person wants an unusual machine: combine assemblies in a way that is rarely seen.',
+  extreme: 'The person wants the most detailed machine: use as many working mechanisms as go together.',
+};
 /** asks Claude for a plan; returns null and tells the user when it is not possible, so local planning takes over */
 export async function claudePlan(
   text: string,
   old: BuildPlan | undefined,
   technic: boolean,
   note: (t: string) => void,
+  setting: Setting = {},
 ): Promise<BuildPlan | null> {
   if (!(await claudeAvailable())) {
     say('No Claude API key is stored, so the built-in planner is used.', 'warn');
@@ -84,7 +91,7 @@ export async function claudePlan(
         {
           role: 'user',
           content: technic
-            ? `${ask}\n\nOnly LEGO Technic parts are allowed: set "technic" to true and choose one of the kinds available for it.`
+            ? `${ask}\n\nOnly LEGO Technic parts are allowed: set "technic" to true and choose one of the kinds available for it. In design, set only what the request says or clearly needs; the engineers of the program choose the rest by calculation and trial. ${MODE[setting.mode ?? 'engineering']}`
             : ask,
         },
       ],
@@ -98,7 +105,7 @@ export async function claudePlan(
     } catch {
       throw new Error('The plan was not readable.');
     }
-    return checkPlan(j, c => colorByCode.has(c), old?.seed ?? 1 + Math.floor(Math.random() * 9999), technic);
+    return checkPlan(j, c => colorByCode.has(c), old?.seed ?? 1 + Math.floor(Math.random() * 9999), technic, setting);
   } catch (e) {
     say(`${(e as Error).message} The built-in planner is used instead.`, 'warn');
     return null;

@@ -216,6 +216,7 @@ export const TESTS: TestDef[] = [
       }),
       P('bump', 'Bump height', 0.2, 4, 0.1, 1, 'cm'),
       P('speed', 'Speed if pulled', 10, 150, 10, 50, 'cm/s'),
+      P('time', 'Duration', 3, 20, 1, 8, 's'),
     ],
   },
   {
@@ -360,6 +361,7 @@ export interface LabReport {
   unsolved: number;
   parts: number;
   maxLoad?: number;
+  /** measured values by name, for whoever goes on calculating with them */ figures: Record<string, number>;
 }
 const G = 981,
   KMH = 100 / 3.6;
@@ -419,6 +421,7 @@ export class LabRun {
   private size0: number;
   private nextCurve = 0;
   private maxLoad?: number;
+  private figures: Record<string, number> = {};
   private headline = '';
   private forceFail = false;
   private nothing = false;
@@ -1370,7 +1373,7 @@ export class LabRun {
       }
       const drives = controls.filter(k => k.pos && /drive/.test(k.pos));
       this.settle = false;
-      this.limit = 9;
+      this.limit = P.time + 1;
       let vy = 0,
         worst = 0,
         sum = 0,
@@ -1383,7 +1386,7 @@ export class LabRun {
       this.curveInfo = { name: 'Shaking of the body', unit: 'g', x: 's' };
       let window = 0;
       this.tick = (t, dt) => {
-        this.progress = Math.min(1, t / 8);
+        this.progress = Math.min(1, t / P.time);
         const m = sim.main(c).rb;
         if (t > 0.6) {
           if (drives.length) for (const k of drives) sim.setInput(c, k.brick, k.invert ? -1 : 1, k.mode, k.speed);
@@ -1417,7 +1420,7 @@ export class LabRun {
           }
           deepest = Math.max(deepest, q);
         }
-        if (t > 8 || z > goal) {
+        if (t > P.time || z > goal) {
           if (rest.length)
             this.rows.push(
               ['Suspension used', `${num((travel[1] - travel[0]) * 100, 0)}% of the stroke of the shock absorbers`],
@@ -1430,6 +1433,13 @@ export class LabRun {
             ['Shaking of the body, peak', `${num(worst, 1)} g`],
             ['Largest lean', `${num(lean, 0)}°`],
           );
+          this.figures = {
+            way: z,
+            shake: Math.sqrt(sum / Math.max(1, n)),
+            peak: worst,
+            lean,
+            ...(rest.length ? { stroke: travel[1] - travel[0], deepest } : {}),
+          };
           this.headline = this.up() < 0.4 ? 'Rolled over' : z < D * 0.5 ? 'Got stuck on the bumps' : `Drove ${num(z, 0)} cm over the bumps`;
           if (this.up() < 0.4 || z < D * 0.5) this.forceFail = true;
           this.finish();
@@ -1493,6 +1503,7 @@ export class LabRun {
                     : `Does not get up ${P.angle}°`;
             this.forceFail = !ok;
           }
+          this.figures = { way: best, back: -low };
           this.rows.push(['Way up the slope', `${num(best, 0)} cm`], ['Slid back', `${num(-low, 0)} cm`]);
           this.finish();
         }
@@ -1603,6 +1614,7 @@ export class LabRun {
             this.headline = `Still standing at ${num(a, 0)}°`;
           }
           if (end) {
+            this.figures = { angle: a, slid: lean > 12 ? 0 : 1 };
             const st = stability(this.ps);
             if (st) this.rows.push(['Calculated tipping angle', `${num(st.tip, 0)}°`]);
           }
@@ -1695,11 +1707,13 @@ export class LabRun {
       this.settle = false;
       this.limit = P.time + 1;
       this.curveInfo = { name: 'Highest motor load', unit: '%', x: 's' };
-      const all = controls.filter(k => c.partBody.has(k.brick));
+      // a gearbox that the program shifts stays in its first speed here
+      const all = controls.filter(k => c.partBody.has(k.brick) && !(k.gears && k.auto));
       this.tick = (t, dt) => {
         this.progress = t / P.time;
         const dir = Math.floor(t / 4) % 2 ? -1 : 1;
-        for (const k of all) sim.setInput(c, k.brick, t > P.time - 0.5 ? 0 : k.mode === 'servo' ? Math.sin(t * 1.6) : dir, k.mode, k.speed);
+        for (const k of all)
+          sim.setInput(c, k.brick, t > P.time - 0.5 ? 0 : k.mode === 'servo' ? Math.sin(t * 1.6) : dir, k.mode, k.speed, k.gears);
         if (this.steps % 8 === 0) {
           let top = 0;
           for (const m of sim.motors(c)) {
@@ -1942,6 +1956,7 @@ export class LabRun {
       unsolved: c.unsolved,
       parts: this.ps.length,
       maxLoad: this.maxLoad,
+      figures: this.figures,
     };
     void this.stepSum;
   }

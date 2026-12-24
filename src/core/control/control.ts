@@ -153,6 +153,9 @@ export const operated = (role: PartRole | undefined): Operated | undefined =>
   role?.motor ? 'motor' : role?.ring ? 'lever' : role?.ram?.air ? 'cylinder' : undefined;
 export const OPERATED: Record<Operated, string> = { motor: 'Motor', lever: 'Gear lever', cylinder: 'Cylinder' };
 
+/** rings that move with the lever of another one, so they need no control of their own */
+export const followers = (l: ControlBinding[]) =>
+  new Set(l.flatMap(c => (c.gears ?? []).flatMap(s => s.map(([r]) => r)).filter(r => r !== c.brick)));
 export function suggestControls(
   motors: { id: number; servo: boolean; name: string; kind?: Operated }[],
   have: ControlBinding[],

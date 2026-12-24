@@ -1,4 +1,5 @@
 /** Constructions a person keeps for other projects, and the built-in ones. Each is stored on its own. */
+import { bindControl, looseControl, moveControl } from '../core/model/model.ts';
 import {
   allTechnic,
   fromFile,
@@ -108,7 +109,7 @@ export async function insert(p: Parts) {
   app.set({ screen: 'build' });
   refs.editor.holdBricks(
     bricks.map(x => x.b),
-    p.controls.filter(c => at.has(c.index)).map(c => ({ ...c, index: at.get(c.index)! })),
+    p.controls.filter(c => at.has(c.index)).map(c => moveControl(c, i => at.get(i))),
     false,
     p.groups,
   );
@@ -120,7 +121,7 @@ export async function insert(p: Parts) {
 export async function openAsProject(name: string, p: Parts) {
   await lib.ensure(p.bricks.map(b => b.part));
   const bricks = settle(p.bricks).map((b, i) => ({ ...b, id: i + 1 }));
-  await create(name, '', { bricks, groups: p.groups, controls: p.controls.map(({ index, ...c }) => ({ ...c, brick: index + 1 })) });
+  await create(name, '', { bricks, groups: p.groups, controls: p.controls.map(c => bindControl(c, i => i + 1)) });
 }
 export async function exportConstructions(list: Construction[]) {
   const name = (list.length === 1 ? list[0].name : 'constructions').replace(/[^\p{L}\p{N}\-_ ]+/gu, '').trim() || 'construction';
@@ -146,7 +147,7 @@ export async function importConstructions(files?: { name: string; data: Uint8Arr
         await keep(p.name, {
           bricks: p.model.bricks.map(({ id: _, hide: _h, lock: _l, ...b }) => b),
           groups: p.model.groups,
-          controls: p.model.controls.filter(c => at.has(c.brick)).map(({ brick, ...c }) => ({ ...c, index: at.get(brick)! })),
+          controls: p.model.controls.filter(c => at.has(c.brick)).map(c => looseControl(c, i => at.get(i))),
         });
       } else {
         const r = importModel(f.name, f.data, lib);

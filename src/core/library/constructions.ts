@@ -3,7 +3,7 @@
  * The built-in ones are made by the same functions as the generated models, so they fit those and are checked by the same tests.
  */
 import { at, axisAngle } from '../math.ts';
-import type { Brick, ControlBinding, Group } from '../model/model.ts';
+import { gearsOf, type Brick, type Group, type LooseControl } from '../model/model.ts';
 import { boom, boomBase, carChassis, Kit, skidChassis, slewPlatform, stick, turn, WHEELS, X, Z } from '../ai/kit.ts';
 
 import { generate } from '../ai/generators.ts';
@@ -15,7 +15,7 @@ import { MODULES, type ModuleKind } from './modules.ts';
 import { planOffline } from '../ai/plan.ts';
 import { solidAxle, trailChassis, wishboneAxle } from '../ai/technic.ts';
 
-export type Control = Omit<ControlBinding, 'brick'> & { index: number };
+export type Control = LooseControl;
 export interface Parts {
   bricks: Omit<Brick, 'id'>[];
   groups: Group[];
@@ -247,7 +247,7 @@ function check(x: any): Construction | undefined {
     made: Number.isFinite(x.made) ? x.made : 0,
     bricks,
     groups,
-    controls: controls.map(c => ({ ...c, name: str(c.name, 40) })),
+    controls: controls.map(({ gears, ...c }) => ({ ...c, name: str(c.name, 40), ...gearsOf(gears, n => n >= 0 && n < bricks.length) })),
     ...(typeof x.thumb === 'string' && /^data:image\/(webp|png|jpeg);base64,[\w+/=]+$/.test(x.thumb) && x.thumb.length < 400_000
       ? { thumb: x.thumb }
       : {}),

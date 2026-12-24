@@ -2304,3 +2304,51 @@ a.btn {
     grid-template-columns: 1fr;
   }
 }
+
+/* a line that opens what is below it */
+.fold {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.fold > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--ink2);
+}
+.fold:hover b {
+  color: var(--accent-text);
+}
+/* one of several designs that were weighed against each other */
+.opt {
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--panel2);
+  border: 1px solid transparent;
+  line-height: 1.45;
+}
+.opt.on {
+  border-color: var(--accent);
+}
+.opt.off {
+  background: none;
+  border-color: var(--line);
+}
+/* what a piece of knowledge rests on */
+.proof {
+  padding: 2px 8px;
+  border-radius: 9px;
+  font-weight: 600;
+  background: var(--panel2);
+}
+.proof.verified {
+  background: color-mix(in srgb, var(--ok) 15%, transparent);
+}
+.proof.hypothesis {
+  background: color-mix(in srgb, var(--warn) 15%, transparent);
+}

@@ -3,7 +3,16 @@ import * as THREE from 'three';
 import type { Engine } from '../../render/engine.ts';
 import { BrickLayer, LDU, Overlay, type Hit } from '../../render/bricks.ts';
 import type { PartsLibrary } from '../../core/parts/library.ts';
-import { modelBounds, placed, type Brick, type Group, type Change, type ControlBinding, type Model } from '../../core/model/model.ts';
+import {
+  looseControl,
+  modelBounds,
+  placed,
+  type Brick,
+  type Group,
+  type Change,
+  type LooseControl,
+  type Model,
+} from '../../core/model/model.ts';
 import { SceneIndex, snap, type Held, type SnapResult } from '../../core/connect/snap.ts';
 import type { Connection } from '../../core/connect/connect.ts';
 import { placesFor, taken } from '../../core/connect/suggest.ts';
@@ -102,7 +111,7 @@ export class Editor {
   private search: Iterator<void> | null = null;
   private held: Held[] = [];
   private heldBricks: Omit<Brick, 'id'>[] = [];
-  private heldControls: (Omit<ControlBinding, 'brick'> & { index: number })[] = [];
+  private heldControls: LooseControl[] = [];
   private heldGroups: Group[] = [];
   private R = ROT0;
   private focus = 0;
@@ -648,23 +657,23 @@ export class Editor {
   lock(v: boolean) {
     this.model.update(new Map([...this.st.state.selection].map(i => [i, { lock: v || undefined }])), v ? 'Lock' : 'Unlock');
   }
-  clip(): { bricks: Omit<Brick, 'id'>[]; controls: (Omit<ControlBinding, 'brick'> & { index: number })[] } {
+  clip(): { bricks: Omit<Brick, 'id'>[]; controls: LooseControl[] } {
     const l = this.selected();
     const at_ = new Map(l.map((b, i) => [b.id, i]));
     return {
       bricks: l.map(({ id: _, g: _g, hide: _h, lock: _l, ...b }) => b),
-      controls: this.model.controls.filter(c => at_.has(c.brick)).map(({ brick, ...c }) => ({ ...c, index: at_.get(brick)! })),
+      controls: this.model.controls.filter(c => at_.has(c.brick)).map(c => looseControl(c, i => at_.get(i))),
     };
   }
   /** the selected parts, or the whole model, with their groups and controls */
-  take(all = false): { bricks: Omit<Brick, 'id'>[]; groups: Group[]; controls: (Omit<ControlBinding, 'brick'> & { index: number })[] } {
+  take(all = false): { bricks: Omit<Brick, 'id'>[]; groups: Group[]; controls: LooseControl[] } {
     const l = all ? [...this.model.bricks.values()] : this.selected();
     const at_ = new Map(l.map((b, i) => [b.id, i])),
       used = new Set(l.map(b => b.g));
     return {
       bricks: l.map(({ id: _, hide: _h, lock: _l, ...b }) => ({ ...b, m: b.m.slice() })),
       groups: this.model.groups.filter(g => used.has(g.id)).map(g => ({ ...g })),
-      controls: this.model.controls.filter(c => at_.has(c.brick)).map(({ brick, ...c }) => ({ ...c, index: at_.get(brick)! })),
+      controls: this.model.controls.filter(c => at_.has(c.brick)).map(c => looseControl(c, i => at_.get(i))),
     };
   }
   copy() {
@@ -736,12 +745,7 @@ export class Editor {
     this.holdBricks([{ part, color: this.st.state.color, m: IDENT.slice() }], [], true);
     this.st.set({ part });
   }
-  holdBricks(
-    bricks: Omit<Brick, 'id'>[],
-    controls: (Omit<ControlBinding, 'brick'> & { index: number })[] = [],
-    keepR = false,
-    groups: Group[] = [],
-  ) {
+  holdBricks(bricks: Omit<Brick, 'id'>[], controls: LooseControl[] = [], keepR = false, groups: Group[] = []) {
     this.exploded.stop(true);
     this.cancel();
     const b = modelBounds(

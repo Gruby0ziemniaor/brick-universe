@@ -1,11 +1,18 @@
 /** Runs AI construction for the open project: progress, previews, cancelling, continuing later. */
+import { bindControl } from '../core/model/model.ts';
 import { STAGES, type BuildChecks } from '../core/ai/build.ts';
-import { modifyPlan, planOffline, type BuildPlan } from '../core/ai/plan.ts';
+import { continues, modifyPlan, planOffline, type BuildPlan } from '../core/ai/plan.ts';
+import { designOf, inMode } from '../core/ai/technicplan.ts';
+import { knownOf, lessonsOf } from '../core/brain/lessons.ts';
+import { STEPS, type Study } from '../core/engineer/team.ts';
+import { newId } from '../core/project/project.ts';
+import { learn, openNotes, teamNotes } from './notes.ts';
 import { questionsFor, withAnswers, type Question } from '../core/ai/questions.ts';
+import type { AiJob } from '../core/project/project.ts';
 import { addNeeds, readNeeds } from '../core/manager/needs.ts';
 import { fingerprint } from '../core/analysis/improve.ts';
 import type { Item } from '../core/ai/kit.ts';
-import { app, create, lib, model, refs, save, say, settle, store } from './studio.ts';
+import { app, create, flush, lib, model, refresh, refs, save, say, settle, store } from './studio.ts';
 import { builder, Stopped } from './core.ts';
 import { claudePlan } from './claude.ts';
 import { Store } from './store.ts';
@@ -28,6 +35,7 @@ export interface JobState {
   error: string;
   laid: number;
   /** what has to be answered first, while the state is 'asking' */ questions: Question[];
+  /** the project that keeps the version before */ kept: string;
 }
 const IDLE: JobState = {
   state: 'idle',
@@ -45,9 +53,18 @@ const IDLE: JobState = {
   error: '',
   laid: 0,
   questions: [],
+  kept: '',
 };
 export const job = new Store<JobState>(IDLE);
 export { STAGES };
+/** the steps of the work: a machine of Technic goes through the hands of the engineers, everything else is laid straight from its plan */
+export const stagesOf = (p: { technic?: boolean } | null | undefined): readonly string[] => (p?.technic ? STEPS : STAGES);
+const planOf = () => app.state.project?.job?.plan as BuildPlan | undefined;
+/** whether these words go on with the machine that stands in the open project */
+export const follows = (text: string) => {
+  const p = planOf();
+  return !!p && model.bricks.size > 0 && !!text.trim() && continues(p, text);
+};
 let run = 0;
 const mine = (n: number) => n === run;
 const persist = (p: {
@@ -57,6 +74,7 @@ const persist = (p: {
   state: 'running' | 'paused' | 'done' | 'failed';
   log: string[];
   made?: string;
+  study?: Study;
 }) => {
   const q = app.state.project;
   if (q) q.job = { ...p, seed: p.plan.seed, updated: Date.now() };
@@ -98,13 +116,15 @@ export async function construct(prompt: string, change = false, full = prompt) {
     const old = change ? (project.job?.plan as BuildPlan | undefined) : undefined;
     let plan: BuildPlan,
       changes: string[] = [];
+    await openNotes().catch(() => {});
+    const setting = { mode: app.state.settings.mode, known: knownOf(teamNotes()) };
     const viaClaude = app.state.settings.useClaude
-      ? await claudePlan(wish, old, model.technic, t => mine(n) && job.set({ note: t }))
+      ? await claudePlan(wish, old, model.technic, t => mine(n) && job.set({ note: t }), setting)
       : null;
     if (!mine(n)) return;
     if (viaClaude) plan = viaClaude;
     else if (old) {
-      const r = modifyPlan(old, text);
+      const r = modifyPlan(old, text, setting);
       plan = r.plan;
       changes = r.changes;
       if (!changes.length) {
@@ -119,7 +139,7 @@ export async function construct(prompt: string, change = false, full = prompt) {
         });
         return;
       }
-    } else plan = planOffline(wish, 1 + Math.floor(Math.random() * 9999), model.technic);
+    } else plan = planOffline(wish, 1 + Math.floor(Math.random() * 9999), model.technic, setting);
     // nothing is laid when the subject cannot be made under the rules of this model
     if (plan.refused) throw new Error(plan.refused);
     const needs = readNeeds(text);
@@ -144,6 +164,37 @@ export async function resume() {
     fail(n, e);
   }
 }
+/** the open design as the chosen mode would make it */
+export async function rework() {
+  const p = app.state.project,
+    old = planOf();
+  if (!p || !old?.technic) return;
+  stop(false);
+  const n = ++run;
+  const { plan, changes } = inMode(old, app.state.settings.mode);
+  job.set({ ...IDLE, project: p.id, prompt: p.job!.prompt, started: Date.now(), changes });
+  try {
+    await perform(n, p.job!.prompt, plan);
+  } catch (e) {
+    fail(n, e);
+  }
+}
+/** The version before becomes a project of its own, so nothing is lost when the open one changes. */
+async function keepVersion(was: AiJob | undefined): Promise<string> {
+  await flush();
+  const p = app.state.project!;
+  const { project } = await store.load(p.id);
+  const taken = new Set(app.state.projects.map(x => x.name));
+  let k = 1;
+  const name = () => `${p.name} ${tr(`(version ${k})`)}`;
+  while (taken.has(name())) k++;
+  const copy = { ...project, id: newId(), name: name(), modified: Date.now() };
+  if (was) copy.job = was;
+  else delete copy.job;
+  await store.save(copy, app.state.projects.find(x => x.id === p.id)?.thumb);
+  await refresh();
+  return copy.name;
+}
 export async function another() {
   const p = app.state.project;
   const j = p?.job;
@@ -161,14 +212,19 @@ export async function another() {
 
 async function perform(n: number, prompt: string, plan: BuildPlan) {
   const pid = app.state.project!.id;
+  const old = app.state.project!.job;
+  const was = old?.state === 'done' ? structuredClone(old) : undefined;
   job.set({ state: 'running', plan, stage: 0, log: [] });
   persist({ prompt, plan, stage: 0, state: 'running', log: [] });
   void save();
   let shown = 0;
-  const r = await builder.call('build', { plan }, e => {
+  const stages = stagesOf(plan),
+    last = stages.length - 1;
+  await openNotes().catch(() => {});
+  const r = await builder.call('build', { plan, trials: app.state.settings.tryOut, notes: teamNotes() }, e => {
     if (!mine(n)) return;
     if (e.stage !== undefined) {
-      const log = [...job.state.log, `${STAGES[e.stage]}: ${e.note}`];
+      const log = [...job.state.log, `${stages[e.stage]}: ${e.note}`];
       job.set({ stage: e.stage, note: e.note, progress: 0, log });
       persist({ prompt, plan, stage: e.stage, state: 'running', log });
     } else if (e.progress !== undefined) job.set({ progress: e.progress, note: e.note ?? job.state.note });
@@ -186,12 +242,25 @@ async function perform(n: number, prompt: string, plan: BuildPlan) {
   if (!mine(n)) return;
   await lib.ensure(r.items.map(i => i.part));
   if (!mine(n)) return;
+  // the engineers may have chosen what the request left open
+  if (r.plan) plan = r.plan;
+  const study = r.study;
+  if (study) void learn(lessonsOf(designOf(plan), study)).catch(() => {});
   const items = settle(r.items as Item[]);
   const log = job.state.log;
+  let kept = '';
   if (app.state.project?.id === pid) {
+    if (app.state.settings.keep && model.bricks.size) {
+      try {
+        kept = await keepVersion(was);
+      } catch (e) {
+        say(`The version before could not be kept as a project: ${(e as Error).message}. Undo brings it back.`, 'warn');
+      }
+      if (!mine(n) || app.state.project?.id !== pid) return;
+    }
     refs.editor?.preview(null);
     model.replaceAll(items, r.groups, r.controls, `Build ${plan.title.toLowerCase()}`, !!plan.technic);
-    persist({ prompt, plan, stage: 9, state: 'done', log, made: fingerprint(items) });
+    persist({ prompt, plan, stage: last, state: 'done', log, made: fingerprint(items), study });
     if (['New project', 'Untitled'].some(x => [x, tr(x)].some(y => app.state.project!.name.startsWith(y))))
       app.set({ project: Object.assign(app.state.project, { name: tr(plan.title) }) });
     app.set(s => ({ project: s.project }));
@@ -204,13 +273,13 @@ async function perform(n: number, prompt: string, plan: BuildPlan) {
       p.model = {
         bricks,
         groups: r.groups,
-        controls: r.controls.map(({ index, ...c }) => ({ ...c, brick: bricks[index].id })),
+        controls: r.controls.map(c => bindControl(c, i => bricks[i].id)),
         nextId: id,
         ...(plan.technic ? { technic: true } : {}),
       };
-      p.job = { prompt, plan, seed: plan.seed, stage: 9, state: 'done', log, updated: Date.now(), made: fingerprint(items) };
+      p.job = { prompt, plan, seed: plan.seed, stage: last, state: 'done', log, updated: Date.now(), made: fingerprint(items), study };
     });
-  job.set({ state: 'done', stage: 9, progress: 1, checks: r.checks, notes: r.notes, log });
+  job.set({ state: 'done', stage: last, plan, progress: 1, checks: r.checks, notes: r.notes, log, kept });
   say(`${plan.title} is ready: ${count(r.checks.parts, 'part')}`);
 }
 function fail(n: number, e: unknown) {

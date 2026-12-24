@@ -49,15 +49,29 @@ export interface Note {
   title: string;
   text: string;
   /** ready constructions that show it */ modules?: string[];
-  /** written by the person who uses the program */ own?: true;
+  /** kept by the person who uses the program, and theirs to change and delete */ own?: true;
+  /** what it rests on, see `proofOf` */ proof?: Proof;
+  /** found by the engineers of the AI, not written by a person */ team?: true;
+  /** the combination of systems it is about */ design?: string;
+  /** what to do otherwise next time: parts of a design that replace those of `design` */ cure?: Record<string, unknown>;
 }
-const n = (area: Area, kind: NoteKind, id: string, title: string, text: string, modules?: string[]): Note => ({
+/** how sure a piece of knowledge is; an idea of the AI is never shown as a fact */
+export type Proof = 'verified' | 'documented' | 'hypothesis';
+export const PROOFS: Record<Proof, string> = {
+  verified: 'Tried out in this program',
+  documented: 'Known from building practice',
+  hypothesis: 'Hypothesis, not tried out',
+};
+/** a construction that shows it is taken through the simulation by the tests of this program */
+export const proofOf = (x: Note): Proof | null => x.proof ?? (x.own ? null : x.modules ? 'verified' : 'documented');
+const n = (area: Area, kind: NoteKind, id: string, title: string, text: string, modules?: string[], proof?: Proof): Note => ({
   id,
   area,
   kind,
   title,
   text,
   ...(modules ? { modules } : {}),
+  ...(proof ? { proof } : {}),
 });
 const P = 'principle',
   T = 'pattern',
@@ -662,6 +676,120 @@ export const NOTES: Note[] = [
     'Light at the top',
     'Every gram on the roof raises the centre of mass. Shape the upper part with thin beams and panels and keep frames, motors and the battery below.',
   ),
+  // what trials with the designs of this program have shown
+  n(
+    'suspension',
+    X,
+    'loose-at-speed',
+    'Bumps at high speed',
+    'In the simulation a car of 740 g drove over bumps of 1 cm. At about 70 cm/s everything held, at about 95 cm/s the short axles of the wishbones worked loose. For rough ground gear the motor down, or lock the pivots with a beam across them.',
+    undefined,
+    'verified',
+  ),
+  n(
+    'weight',
+    T,
+    'tower-feet',
+    'Wide feet under a tower',
+    'A tower crane whose feet reached 6 cm to the front tipped over beyond 12°, and a shaking of a third of gravity threw it over. With feet of 13 cm it stood through both. A foot should reach about half as far as the weight is high.',
+    undefined,
+    'verified',
+  ),
+  n(
+    'strength',
+    X,
+    'hanging-end',
+    'An end that hangs in the air',
+    'Join two stands with a beam under them, and the outer foot of the first one may lift off the ground by one module. Then its joints carry half of the machine: in a line of three stations they reached 61% of their strength, and 34% once that foot rested on a beam of its own.',
+    undefined,
+    'verified',
+  ),
+  n(
+    'gears',
+    P,
+    'pairs-used',
+    'Pairs that official models use',
+    'Counted in 278 digital models of official sets: 16 on 16 teeth in 65 of them, 8 on 24 in 49, 12 on 20 in 44, 8 on 8 in 28, 16 on 20 in 19 and 24 on 24 in 11. Pairs of 8 on 40 and 12 on 36 are rare, because their shafts lie three modules apart.',
+  ),
+  n(
+    'suspension',
+    P,
+    'live-axle',
+    'Sprung live axle',
+    'A stiff axle hangs on springs and is led by long rods, as in many off-road cars. Both wheels always stand upright to each other and the axle is very strong, but a bump under one wheel also tilts the other. This program has no tested assembly of it yet and offers the swinging axle instead.',
+    undefined,
+    'hypothesis',
+  ),
+  n(
+    'suspension',
+    P,
+    'strut',
+    'MacPherson strut',
+    'One arm below, and a shock absorber above that also guides the hub. It saves room and parts. The rods of LEGO shock absorbers bend under side forces, so it works only in small, light models. This program has no tested assembly of it.',
+    undefined,
+    'hypothesis',
+  ),
+  n(
+    'suspension',
+    P,
+    'multi-link',
+    'Multi-link axle',
+    'Four or five single rods guide each hub, so camber and toe can be chosen freely. With LEGO every rod adds two joints with play, and the wheel wobbles more than on two wishbones. This program has no tested assembly of it.',
+    undefined,
+    'hypothesis',
+  ),
+  n(
+    'gearbox',
+    T,
+    'range-gearbox',
+    'Six speeds from two groups',
+    'Two short gearboxes behind each other multiply their speeds. A range of 8 to 24 or 20 to 12 teeth, followed by the pairs 8 to 24, 12 to 20 and 16 to 16, gives six speeds from 1 to 9 up to 5 to 3 in nearly equal steps, with only three driving rings.',
+    undefined,
+    'verified',
+  ),
+  n(
+    'gearbox',
+    P,
+    'auto-shift',
+    'Changing gears by itself',
+    'A mechanical automatic senses the load with a differential whose one side is braked by a spring. With LEGO it hunts between two gears. More reliable is a small motor on the lever and a program that watches how fast the drive motor turns. That is how it works here.',
+  ),
+  n(
+    'chassis',
+    T,
+    'tandem',
+    'Two axles at the back',
+    'A second driven axle right behind the first doubles the tyres under a load and makes the base longer. Join both differentials with one straight shaft. The four wheels are pushed sideways in bends, so the gap between the axles should be as small as the tyres allow.',
+    undefined,
+    'verified',
+  ),
+  n(
+    'chassis',
+    T,
+    'lattice',
+    'Towers and bridges from frames',
+    'Set closed frames edge to edge as walls, and let the frames of the next side cover the joints. No joint then lies above another, and no pin has to resist bending alone. A bridge of this kind of four bays carried 20 kg in the simulation.',
+    undefined,
+    'verified',
+  ),
+  n(
+    'linkage',
+    T,
+    'loader-arm',
+    'Shovel on lifting arms',
+    'One actuator lifts the arms. A second pair of rods runs parallel to them from a rocker to the tool, so the tool stays level while the arms rise. The second actuator turns the rocker and tips the bucket.',
+    undefined,
+    'verified',
+  ),
+  n(
+    'drive',
+    T,
+    'conveyor',
+    'Conveyor belt',
+    'Two loops of track shoes side by side run over sprockets on common shafts, with a gap in the middle that is smaller than the goods. Side walls keep the load on the belt. One slow motor drives the shaft at the end to which the goods travel, so the loaded side is pulled and not pushed.',
+    undefined,
+    'verified',
+  ),
 ];
 
 export const note = (id: string) => NOTES.find(x => x.id === id);
@@ -722,6 +850,12 @@ const BY_KIND: Record<string, string[]> = {
   engine: ['crankshaft', 'engine-drive', 'axle-support', 'motor-mount'],
   gearbox: ['ring-gearbox', 'gear-steps', 'gear-support', 'spacing'],
   machine: ['crank-rocker', 'dead-point', 'ratio', 'frame-core'],
+  loader: ['frame-core', 'loader-arm', 'actuator', 'four-by-four', 'nose-heavy'],
+  forklift: ['parallelogram', 'counterweight', 'nose-heavy', 'actuator', 'frame-core'],
+  miner: ['track-motors', 'turntable-load', 'bevel', 'actuator', 'counterweight'],
+  factory: ['conveyor', 'gripper', 'turntable-load', 'hanging-end', 'frame-core'],
+  bridge: ['lattice', 'triangle', 'long-chain', 'cross-lock'],
+  skyscraper: ['lattice', 'tower-feet', 'tipping', 'turntable-load'],
 };
 export function notesOfPlan(p: { kind: string; features: string[] }): Note[] {
   const ids = [...(BY_KIND[p.kind] ?? [])];
@@ -750,6 +884,21 @@ export function notesFromFile(text: string): Note[] {
     const area = AREAS.some(a => a[0] === x.area) ? (x.area as Area) : 'chassis';
     const kind = Object.hasOwn(NOTE_KINDS, String(x.kind)) ? (x.kind as NoteKind) : 'principle';
     const id = str(x.id, 60) || title;
-    return [{ id: id.startsWith('own-') ? id : `own-${id}`, area, kind, title, text: body, own: true as const }];
+    const team = x.team === true,
+      design = str(x.design, 160);
+    // only what the team wrote down after its own trials has a seal; `importNotes` takes it off again
+    const proof = team && design && Object.hasOwn(PROOFS, String(x.proof)) ? (x.proof as Proof) : undefined;
+    const cure = team && x.cure && typeof x.cure === 'object' && !Array.isArray(x.cure) ? { cure: x.cure as Record<string, unknown> } : {};
+    return [
+      {
+        id: id.startsWith('own-') ? id : `own-${id}`,
+        area,
+        kind,
+        title,
+        text: body,
+        own: true as const,
+        ...(proof ? { team: true as const, design, proof, ...cure } : {}),
+      },
+    ];
   });
 }

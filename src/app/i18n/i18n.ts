@@ -102,7 +102,9 @@ function whole(s: string, depth: number, strict = false): string | null {
   const find = (t: string) => {
     for (const r of rules) {
       const m = r.rx.exec(t);
-      if (m && !(strict && m.slice(1).some(x => SENTENCES.test(x)))) return { r, m };
+      // a rule of few fixed letters, such as “{0} of {1}”, must not take a heading together with the sentence behind it
+      if (m && !(strict && m.slice(1).some(x => SENTENCES.test(x) || (r.size < 9 && (/: [A-Z]/.test(x) || / .*:$/.test(s))))))
+        return { r, m };
     }
   };
   // a title is also used as a sentence, with a full stop behind it, or as a heading in front of a text

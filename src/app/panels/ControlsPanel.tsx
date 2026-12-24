@@ -2,7 +2,17 @@
 import { useMemo } from 'react';
 import { Crosshair, Gamepad2, Keyboard, Wand2 } from 'lucide-react';
 import type { Editor } from '../editor/editor.ts';
-import { channel, channelsOf, keymap, keyName, OPERATED, operated, SOURCES, suggestControls } from '../../core/control/control.ts';
+import {
+  channel,
+  channelsOf,
+  followers,
+  keymap,
+  keyName,
+  OPERATED,
+  operated,
+  SOURCES,
+  suggestControls,
+} from '../../core/control/control.ts';
 import { app, dialog, lib, model } from '../studio.ts';
 import { useStore } from '../store.ts';
 import { tr } from '../i18n/i18n.ts';
@@ -11,12 +21,14 @@ import type { PartRole } from '../../core/parts/roles.ts';
 import { count } from '../../core/text.ts';
 import { Btn, Check, IB, Num, Seg } from '../ui/kit.tsx';
 
-export const motorsOf = () =>
-  [...model.bricks.values()].flatMap(b => {
+export const motorsOf = () => {
+  const led = followers(model.controls);
+  return [...model.bricks.values()].flatMap(b => {
     const d = lib.get(b.part);
     const kind = operated(d?.role);
-    return kind ? [{ id: b.id, kind, name: d!.name.replace(/^Electric\s+/, ''), servo: !!d!.role.motor?.servo }] : [];
+    return kind && !led.has(b.id) ? [{ id: b.id, kind, name: d!.name.replace(/^Electric\s+/, ''), servo: !!d!.role.motor?.servo }] : [];
   });
+};
 export function ControlsPanel({ editor }: { editor: Editor }) {
   const version = useStore(editor.st, s => s.version),
     custom = useStore(app, s => s.settings.bindings);
@@ -119,7 +131,7 @@ export function ControlsPanel({ editor }: { editor: Editor }) {
                 ))}
               </select>
             </label>
-            {ch.length > 0 && (
+            {ch.length > 0 && !c?.auto && (
               <div className="row wrap small muted">
                 {ch.map(k => {
                   const q = channel(k)!;
@@ -134,10 +146,23 @@ export function ControlsPanel({ editor }: { editor: Editor }) {
                 })}
               </div>
             )}
-            {m.kind === 'lever' && (
+            {m.kind === 'lever' && !c?.gears && (
               <p className="muted small" style={{ margin: 0 }}>
                 Each press moves the driving ring one place: one gear, neutral, the other gear.
               </p>
+            )}
+            {c?.gears && (
+              <>
+                <p className="muted small" style={{ margin: 0 }}>
+                  {`One lever for ${c.gears.length} speeds: each press takes the next one, and it moves all driving rings together.`}
+                </p>
+                <Check
+                  label="Change gears by itself"
+                  hint="The program does it from the turning of the motor, like a hub would. Nothing in the gearbox itself feels the load."
+                  value={!!c.auto}
+                  onChange={auto => set(m.id, { auto })}
+                />
+              </>
             )}
             <div className="row between wrap" hidden={m.kind !== 'motor'}>
               <Seg

@@ -52,6 +52,7 @@ interface Hud {
   yaw: number;
   tilt: boolean;
   springs: Gauge[];
+  /** the engaged speed of the gearbox, from 1; 0 without one */ gear: number;
 }
 const clock = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 let mapUrl = '';
@@ -123,6 +124,7 @@ export default function Play() {
     input = useMemo(() => new Input(), []),
     hum = useMemo(() => new Hum(), []);
   const controls = useMemo(() => (model.controls.length ? model.controls : suggestControls(motorsOf(), [])).filter(c => c.pos), [project]);
+  const byHand = useMemo(() => controls.filter(k => !(k.gears && k.auto)), [controls]);
   const world = useRef<World | null>(null);
   /** which way the machine faces and what covers its mechanics; worked out once for every model */
   const inner = useRef<{ front: 1 | -1; cover: number[] } | null>(null);
@@ -278,6 +280,7 @@ export default function Play() {
             p: [s.p[0], s.p[2]],
             yaw: s.yaw,
             tilt: s.up < 0.35,
+            gear: a.gear(),
             springs: gauges(a.sim.springStates(c), c.parts, c.mech.springs.length ? (inside()?.front ?? -1) : -1),
           });
         }, 140);
@@ -469,6 +472,12 @@ export default function Play() {
             <span className="muted small">m/s</span>
           </div>
           <div className="small muted">On {hud.surface}</div>
+          {hud.gear > 0 && (
+            <div className="row small" style={{ gap: 6 }} data-testid="gear">
+              <span className="muted">Gear</span> <b className="num">{hud.gear}</b>
+              {controls.some(k => k.gears && k.auto) && <span className="muted">changed by the program</span>}
+            </div>
+          )}
           {hud.lap && (
             <div className="kv">
               <span>Lap</span>
@@ -566,7 +575,7 @@ export default function Play() {
           </Btn>
         </div>
       )}
-      <Levers controls={controls} input={input} value={() => values.current} />
+      <Levers controls={byHand} input={input} value={() => values.current} />
       <div className="hud small muted row" style={{ right: 12, bottom: 12, padding: '5px 10px', gap: 12 }}>
         <span>Drag things with the left button, look around with the right</span>
         <button className="soft" onClick={() => dialog('settings', 'keys')}>

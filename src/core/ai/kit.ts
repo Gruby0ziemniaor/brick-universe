@@ -109,6 +109,7 @@ export class Kit {
   groups: Group[] = [];
   private frame: Mat[] = [at(0, 0, 0)];
   private grp: number | undefined;
+  private unit = '';
   get F() {
     return this.frame[this.frame.length - 1];
   }
@@ -119,7 +120,18 @@ export class Kit {
     this.frame.pop();
     return this;
   }
-  group(name: string, f: () => void) {
+  /** whatever f draws belongs to one of several equal units: its groups and controls carry the number of the unit */
+  station(name: string, f: () => void) {
+    const was = this.unit,
+      n = this.controls.length;
+    this.unit = name;
+    f();
+    this.unit = was;
+    if (name) for (const c of this.controls.slice(n)) c.name = `${c.name} ${name.replace(/^\D+/, '')}`;
+    return this;
+  }
+  group(title: string, f: () => void) {
+    const name = this.unit ? `${this.unit}: ${title}` : title;
     const old = this.groups.find(g => g.name === name);
     const id = old?.id ?? this.groups.length + 1;
     if (!old) this.groups.push({ id, name });

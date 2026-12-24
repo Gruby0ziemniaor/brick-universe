@@ -42,6 +42,17 @@ export const DROOP = (() => {
   return a;
 })();
 
+/**
+ * The double wishbone as a lever: what happens when the wheel goes up from where it hangs. `rise` is the way of the wheel, `squeeze`
+ * that of the shock absorber, `lever` how many times smaller the force at the wheel is than the force of one shock absorber,
+ * `scrub` how far the wheel moves sideways; all in LDU.
+ */
+export function wishboneAt(rise: number) {
+  const a = Math.asin(Math.sin(DROOP) - rise / ARM);
+  const shock = (b: number) => Math.hypot(PIVOT + EYE * Math.cos(b) - TOP[0], 20 + EYE * Math.sin(b) - TOP[1]);
+  const slope = Math.abs(shock(a + 1e-4) - shock(a - 1e-4)) / 2e-4;
+  return { squeeze: shock(DROOP) - shock(a), lever: slope / (ARM * Math.cos(a)), scrub: ARM * (Math.cos(a) - Math.cos(DROOP)) };
+}
 export interface AxleSpec {
   /** both wheels are driven through a differential */
   drive: boolean;

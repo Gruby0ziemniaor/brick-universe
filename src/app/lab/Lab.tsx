@@ -38,7 +38,7 @@ import { findConnections, type Connection } from '../../core/connect/connect.ts'
 import { builder } from '../core.ts';
 import { planOffline } from '../../core/ai/plan.ts';
 import type { Brick, ControlBinding } from '../../core/model/model.ts';
-import { placed } from '../../core/model/model.ts';
+import { bindControl, placed } from '../../core/model/model.ts';
 import { suggestControls } from '../../core/control/control.ts';
 import { motorsOf } from '../panels/ControlsPanel.tsx';
 import { joinsOf, useWorkerStrength } from '../play/session.ts';
@@ -207,7 +207,7 @@ export default function Lab() {
     const s: Subject = {
       name: EXAMPLES.find(e => e[0] === w)?.[1] ?? w,
       bricks: r.items.map((b, i) => ({ id: i + 1, part: b.part, color: b.color, m: b.m })),
-      controls: r.controls.map(({ index, ...c }) => ({ ...c, brick: index + 1 })),
+      controls: r.controls.map(c => bindControl(c, i => i + 1)),
     };
     made.set(w, s);
     return s;

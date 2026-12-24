@@ -1,8 +1,9 @@
 /** Project documents and the store that keeps them safe: validated loading, atomic saving, history. */
-import type { ModelData } from '../model/model.ts';
+import { gearsOf, type ModelData } from '../model/model.ts';
 import type { LabReport } from '../lab/lab.ts';
 import type { Contrast, Step } from '../rebuild/rebuild.ts';
 import type { Need } from '../manager/needs.ts';
+import { isStudy, type Study } from '../engineer/team.ts';
 
 /** the official set a project belongs to, and what it is of it: never more than that */
 export interface SetRef {
@@ -34,6 +35,7 @@ export interface AiJob {
   log: string[];
   updated: number;
   /** what the parts looked like when the construction was finished, to tell changes made by hand */ made?: string;
+  /** what the engineers decided and what the trials showed */ study?: Study;
 }
 export interface Project {
   format: typeof FORMAT;
@@ -131,12 +133,14 @@ export function parseProject(text: string): Project {
     .map((g: any) => ({ id: g.id, name: String(g.name ?? 'Group') }));
   const controls = (Array.isArray(j.model.controls) ? j.model.controls : [])
     .filter((c: any) => c && ids.has(c.brick))
-    .map((c: any) => ({
+    .map(({ gears, ...c }: any) => ({
       ...c,
+      ...gearsOf(gears, n => ids.has(n)),
       name: String(c.name ?? 'Motor'),
       mode: c.mode === 'servo' ? 'servo' : 'speed',
       speed: Number.isFinite(c.speed) ? c.speed : 1,
     }));
+  if (j.job && typeof j.job === 'object' && j.job.study !== undefined && !isStudy(j.job.study)) delete j.job.study;
   const t = Date.now();
   return {
     ...j,

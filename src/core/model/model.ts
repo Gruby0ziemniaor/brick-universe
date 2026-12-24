@@ -17,6 +17,8 @@ export interface Group {
   id: number;
   name: string;
 }
+/** the speeds of a gear lever that moves several driving rings, slowest first: for each the place (-1, 0 or 1) of every ring */
+export type Gears = [ring: number, at: number][][];
 export interface ControlBinding {
   brick: number;
   name: string;
@@ -29,7 +31,45 @@ export interface ControlBinding {
   mode: 'speed' | 'servo';
   speed: number;
   invert?: boolean;
+  /** a gear lever for several driving rings; the rings are named by the numbers of their bricks */ gears?: Gears;
+  /** the program chooses the speeds by itself, from how fast the motor turns */ auto?: boolean;
 }
+/** a control of parts that are not in a model yet: they are named by their place in the list */
+export type LooseControl = Omit<ControlBinding, 'brick'> & { index: number };
+/** the same lever for rings with other numbers, or none when a ring is not among them */
+function regear<T extends { gears?: Gears }>(c: T, to: (n: number) => number | undefined): T {
+  if (!c.gears) return c;
+  const { gears, ...rest } = c;
+  const g = gears.map(s => s.map(([r, at]) => [to(r), at]));
+  return g.some(s => s.some(([r]) => r === undefined)) ? (rest as T) : { ...c, gears: g as Gears };
+}
+/** the gear lever of a file, if every speed in it is one */
+export function gearsOf(v: unknown, known: (n: number) => boolean): { gears?: Gears } {
+  const ok =
+    Array.isArray(v) &&
+    v.length > 1 &&
+    v.length <= 24 &&
+    v.every(
+      s =>
+        Array.isArray(s) &&
+        s.length > 0 &&
+        s.length <= 12 &&
+        s.every(q => Array.isArray(q) && q.length === 2 && Number.isInteger(q[0]) && known(q[0]) && [-1, 0, 1].includes(q[1])),
+    );
+  return ok ? { gears: v as Gears } : {};
+}
+export const bindControl = ({ index, ...c }: LooseControl, id: (index: number) => number): ControlBinding => ({
+  ...regear(c, id),
+  brick: id(index),
+});
+export const looseControl = ({ brick, ...c }: ControlBinding, index: (id: number) => number | undefined): LooseControl => ({
+  ...regear(c, index),
+  index: index(brick)!,
+});
+export const moveControl = (c: LooseControl, index: (old: number) => number | undefined): LooseControl => ({
+  ...regear(c, index),
+  index: index(c.index)!,
+});
 export interface ModelData {
   bricks: Brick[];
   groups: Group[];
@@ -214,15 +254,9 @@ export class Model {
     });
     this.commit({ changed, label });
   }
-  replaceAll(
-    items: Omit<Brick, 'id'>[],
-    groups: Group[],
-    controls: (Omit<ControlBinding, 'brick'> & { index: number })[],
-    label: string,
-    technic = this.technic,
-  ) {
+  replaceAll(items: Omit<Brick, 'id'>[], groups: Group[], controls: LooseControl[], label: string, technic = this.technic) {
     const added = items.map(b => ({ ...b, m: clean(b.m), id: this.nextId++ }));
-    const cs = controls.map(({ index, ...c }) => ({ ...c, brick: added[index].id }));
+    const cs = controls.map(c => bindControl(c, i => added[i].id));
     this.commit({
       removed: [...this.bricks.values()],
       added,

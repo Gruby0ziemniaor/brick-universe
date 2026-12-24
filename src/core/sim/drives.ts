@@ -589,7 +589,7 @@ export function findShifts(
     const side: [{ d: number; id: number; row: Row } | null, { d: number; id: number; row: Row } | null] = [null, null];
     for (const g of loose) {
       const q = axisOf(g),
-        w = sub(q.c, c),
+        w = sub(g.def.role.clutchAt ? xf(g.m, [0, 0, g.def.role.clutchAt]) : q.c, c),
         d = dot(w, a),
         isl = islandOf.get(g.id)!;
       if (isl === island || Math.abs(dot(q.a, a)) < 0.999 || norm(cross(w, a)) > 1.5 || Math.abs(d) > reach + 2.5 * SHIFT) continue;
@@ -614,6 +614,12 @@ export function findShifts(
 }
 /** the equation of the gear that is engaged now */
 export const shiftRow = (s: Shift): Row | null => (s.at ? s.rows[s.at > 0 ? 1 : 0] : null);
+/** puts a ring where a gear lever for several rings wants it; false when there is no gear on that side */
+export function placeRing(s: Shift, to: number): boolean {
+  if (to && !s.rows[to > 0 ? 1 : 0]) return false;
+  s.at = Math.sign(to) as -1 | 0 | 1;
+  return true;
+}
 /** moves the ring one place on: to the next gear or to neutral. False when there is no gear on that side. */
 export function moveRing(s: Shift, way: number): boolean {
   const to = Math.max(-1, Math.min(1, s.at + Math.sign(way))) as -1 | 0 | 1;

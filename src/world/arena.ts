@@ -9,6 +9,7 @@ import { apart, piecesOf, tieShape } from '../core/sim/ties.ts';
 import { findConnections, type Connection, type Placed } from '../core/connect/connect.ts';
 import type { Brick, ControlBinding } from '../core/model/model.ts';
 import type { PartDef, PartsLibrary } from '../core/parts/library.ts';
+import { Automatic, motorFor } from '../core/control/automatic.ts';
 import { motorValue } from '../core/control/control.ts';
 import { modelBounds } from '../core/model/model.ts';
 import type { Mat, V3 } from '../core/math.ts';
@@ -379,10 +380,18 @@ export class Arena {
       }
     });
   }
+  private automatic = new Automatic();
+  /** which speed of the gearbox is engaged, from 1, or 0 when the model has no such lever */
+  gear(): number {
+    const g = this.controls.find(k => k.gears)?.gears;
+    return g && this.construct ? this.sim.speedOf(this.construct, g) + 1 : 0;
+  }
   private frame = (dt: number) => {
     const c = this.construct;
     if (c)
-      for (const k of this.controls) if (c.partBody.has(k.brick)) this.sim.setInput(c, k.brick, motorValue(k, this.input), k.mode, k.speed);
+      for (const k of this.controls)
+        if (k.gears && k.auto) this.automatic.step(this.sim, c, k.gears, motorFor(this.controls) ?? 0, this.paused ? 0 : dt * this.speed);
+        else if (c.partBody.has(k.brick)) this.sim.setInput(c, k.brick, motorValue(k, this.input), k.mode, k.speed, k.gears);
     if (!this.paused && dt > 0) {
       const want = dt * this.speed;
       this.pull(want);

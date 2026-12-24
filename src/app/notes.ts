@@ -40,6 +40,14 @@ export async function keepNote(n: Omit<Note, 'id' | 'own'> & { id?: string }) {
   notebook.set({ list: [x, ...notebook.state.list.filter(o => o.id !== x.id)] });
   return x;
 }
+/** what the engineers of the AI learned from a design and its trials */
+export async function learn(l: Note[]) {
+  await openNotes();
+  // a combination that held once is not turned back into an idea because nobody tried it out this time
+  for (const n of l)
+    if (n.proof === 'verified' || !notebook.state.list.some(o => o.id === n.id && o.proof === 'verified')) await keepNote(n);
+}
+export const teamNotes = () => notebook.state.list.filter(n => n.team);
 export async function dropNote(id: string) {
   await kv.del(KEY + id);
   notebook.set({ list: notebook.state.list.filter(o => o.id !== id) });
@@ -54,7 +62,9 @@ export async function importNotes() {
       const t = new TextDecoder().decode(f.data);
       if (!isNotes(t)) throw new Error('This is not a file of notes.');
       for (const x of notesFromFile(t)) {
-        await keepNote({ ...x, id: `own-${crypto.randomUUID()}` });
+        // whether something was tried out can only be said by the program that did it
+        const { title, text, area, kind } = x;
+        await keepNote({ title, text, area, kind });
         k++;
       }
     } catch (e) {
