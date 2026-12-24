@@ -2,7 +2,7 @@
 
 > Written by `npm run qa`. The source is one JSON file per bug in this folder. How to register one: [BUG_REPORT_TEMPLATE.md](../BUG_REPORT_TEMPLATE.md).
 
-55 bugs, 10 open.
+55 bugs, 2 open.
 
 ## BUG-001
 
@@ -1255,7 +1255,7 @@ History:
 **Polish texts do not fit in a small window**
 
 - Severity: **Low**
-- Status: **verified**
+- Status: **reopened**
 - Area: language; cases LNG-04
 - Found: 2026-12-23 in version 1.0.3 (source `26f26bdcac4e8ebb`), Linux 6.18.44-fc-v5705
 
@@ -1285,6 +1285,7 @@ History:
 - 2026-12-23 22:51 **open** by tester, version 1.0.3, source `26f26bdcac4e8ebb`: Found and reproduced.
 - 2026-12-23 22:51 **fixed** by developer, version 1.0.3, source `26f26bdcac4e8ebb`: The rows break onto a second line; the field for the power is wider.
 - 2026-12-23 22:56 **verified** by tester, version 1.1.0, source `f65da6c199882cf4`: Executed again: LNG-04 passed.
+- 2026-12-24 20:33 **reopened** by tester, version 1.3.0, source `7d04a1cf5cb4ec7b`: Executed again: still failing in LNG-04.
 
 ## BUG-034
 
@@ -1327,7 +1328,7 @@ History:
 **English words are left in Polish laboratory reports, part categories and colours**
 
 - Severity: **Low**
-- Status: **verified**
+- Status: **reopened**
 - Area: language; cases LNG-04, LNG-05
 - Found: 2026-12-23 in version 1.1.0 (source `f65da6c199882cf4`), Linux 6.18.44-fc-v5705
 
@@ -1360,6 +1361,7 @@ History:
 - 2026-12-24 00:29 **reopened** by tester, version 1.1.0, source `7159373b19d1313a`: Executed again: still failing in LNG-05.
 - 2026-12-24 00:31 **fixed** by developer, version 1.1.0, source `bce5f478a0a534f5`: The last leftover, the infrared lens colour, has a Polish name too.
 - 2026-12-24 00:35 **verified** by tester, version 1.1.0, source `bce5f478a0a534f5`: Executed again: LNG-04, LNG-05 passed.
+- 2026-12-24 20:33 **reopened** by tester, version 1.3.0, source `7d04a1cf5cb4ec7b`: Executed again: still failing in LNG-04.
 
 ## BUG-036
 
@@ -1753,7 +1755,7 @@ History:
 **Panels show the groups of the project before**
 
 - Severity: **Medium**
-- Status: **open**
+- Status: **verified**
 - Area: projects; cases PRJ-15
 - Found: 2026-12-24 in version 1.3.0 (source `434c1b4961711fc7`), Linux 6.18.44-fc-v5705
 
@@ -1782,13 +1784,14 @@ Recommended repair: One counter for all models.
 History:
 
 - 2026-12-24 18:55 **open** by tester, version 1.3.0, source `434c1b4961711fc7`: Found while the set models of 1.3.0 were tried; version 1.2.0 (383dc7b) has it too. Written down after the repair.
+- 2026-12-24 20:33 **verified** by tester, version 1.3.0, source `7d04a1cf5cb4ec7b`: Executed again: PRJ-15 passed.
 
 ## BUG-047
 
 **Models of thousands of parts crawl in the world, and their loose parts shake them**
 
 - Severity: **High**
-- Status: **open**
+- Status: **verified**
 - Area: technic; cases TEC-16
 - Found: 2026-12-24 in version 1.3.0 (source `434c1b4961711fc7`), Linux 6.18.44-fc-v5705
 
@@ -1817,13 +1820,14 @@ Recommended repair: Fewer, rougher shapes for large models; loose parts of a fil
 History:
 
 - 2026-12-24 18:55 **open** by tester, version 1.3.0, source `434c1b4961711fc7`: Found in the development version of 1.3.0 and written down after the repair.
+- 2026-12-24 20:33 **verified** by tester, version 1.3.0, source `7d04a1cf5cb4ec7b`: Executed again: TEC-16 passed.
 
 ## BUG-048
 
 **A large model starts with the workshop between it and the camera**
 
 - Severity: **Medium**
-- Status: **open**
+- Status: **verified**
 - Area: world; cases TEC-16
 - Found: 2026-12-24 in version 1.3.0 (source `434c1b4961711fc7`), Linux 6.18.44-fc-v5705
 
@@ -1851,13 +1855,14 @@ Recommended repair: Start at the nearest spot where the model and the line to th
 History:
 
 - 2026-12-24 18:55 **open** by tester, version 1.3.0, source `434c1b4961711fc7`: Found in the development version of 1.3.0 and written down after the repair.
+- 2026-12-24 20:33 **verified** by tester, version 1.3.0, source `7d04a1cf5cb4ec7b`: Executed again: TEC-16 passed.
 
 ## BUG-049
 
 **A small plate hidden inside a brick is not reported**
 
 - Severity: **High**
-- Status: **open**
+- Status: **verified**
 - Area: snapping; cases SNP-04
 - Found: 2026-12-24 in version 1.3.0 (source `434c1b4961711fc7`), Linux 6.18.44-fc-v5705
 
@@ -1885,13 +1890,14 @@ Recommended repair: Count pins and axles only.
 History:
 
 - 2026-12-24 18:55 **open** by tester, version 1.3.0, source `434c1b4961711fc7`: Found by SNP-04 in the development version of 1.3.0; 1.2.0 does not have it. Written down after the repair.
+- 2026-12-24 20:33 **verified** by tester, version 1.3.0, source `7d04a1cf5cb4ec7b`: Executed again: SNP-04 passed.
 
 ## BUG-050
 
 **Official models are full of false overlaps and loose wheels**
 
 - Severity: **Medium**
-- Status: **open**
+- Status: **verified**
 - Area: technic; cases TEC-15
 - Found: 2026-12-24 in version 1.3.0 (source `434c1b4961711fc7`), Linux 6.18.44-fc-v5705
 
@@ -1919,13 +1925,14 @@ Recommended repair: Measure what a fit takes on the models themselves; add the m
 History:
 
 - 2026-12-24 18:55 **open** by tester, version 1.3.0, source `434c1b4961711fc7`: Found while the set models of 1.3.0 were checked; 1.2.0 counts the same way. Written down after the repair.
+- 2026-12-24 20:33 **verified** by tester, version 1.3.0, source `7d04a1cf5cb4ec7b`: Executed again: TEC-15 passed.
 
 ## BUG-051
 
 **Shock absorbers of set models do not spring, and the AI says there are none**
 
 - Severity: **High**
-- Status: **open**
+- Status: **verified**
 - Area: technic; cases TEC-18
 - Found: 2026-12-24 in version 1.3.0 (source `6416f2fc7f25f74a`), Linux 6.18.44-fc-v5705
 
@@ -1954,13 +1961,14 @@ Recommended repair: Treat the pieces as one shock absorber while both ends hold;
 History:
 
 - 2026-12-24 19:27 **open** by tester, version 1.3.0, source `6416f2fc7f25f74a`: Found while the set models of 1.3.0 were tried in the world. Written down after the repair.
+- 2026-12-24 20:33 **verified** by tester, version 1.3.0, source `7d04a1cf5cb4ec7b`: Executed again: TEC-18 passed.
 
 ## BUG-052
 
 **Wheels of 42083 and 42115 are joined to nothing, and driven hubs get no power**
 
 - Severity: **High**
-- Status: **open**
+- Status: **verified**
 - Area: snapping; cases TEC-18
 - Found: 2026-12-24 in version 1.3.0 (source `6416f2fc7f25f74a`), Linux 6.18.44-fc-v5705
 
@@ -1989,13 +1997,14 @@ Recommended repair: Give the hub the same steps as the older one, and both the s
 History:
 
 - 2026-12-24 19:27 **open** by tester, version 1.3.0, source `6416f2fc7f25f74a`: Found while the set models of 1.3.0 were tried in the world. Written down after the repair.
+- 2026-12-24 20:33 **verified** by tester, version 1.3.0, source `7d04a1cf5cb4ec7b`: Executed again: TEC-18 passed.
 
 ## BUG-053
 
 **Tiny parts on a pin shake at several metres a second**
 
 - Severity: **Medium**
-- Status: **open**
+- Status: **verified**
 - Area: physics; cases TEC-18
 - Found: 2026-12-24 in version 1.3.0 (source `6416f2fc7f25f74a`), Linux 6.18.44-fc-v5705
 
@@ -2023,13 +2032,14 @@ Recommended repair: They belong to the part that grips them.
 History:
 
 - 2026-12-24 19:27 **open** by tester, version 1.3.0, source `6416f2fc7f25f74a`: Found while the set models of 1.3.0 were tried in the world. Written down after the repair.
+- 2026-12-24 20:33 **verified** by tester, version 1.3.0, source `7d04a1cf5cb4ec7b`: Executed again: TEC-18 passed.
 
 ## BUG-054
 
 **Steering links, push rods and wishbones of set models hold at one end only**
 
 - Severity: **High**
-- Status: **open**
+- Status: **verified**
 - Area: snapping; cases TEC-18
 - Found: 2026-12-24 in version 1.3.0 (source `414975904fa1a911`), Linux 6.18.44-fc-v5705
 
@@ -2057,14 +2067,15 @@ Recommended repair: Follow the reference in the record; turn a link to its secon
 
 History:
 
-- 2026-12-24 19:51 **open** by tester, version 1.3.0, source `414975904fa1a911`: Found and reproduced.
+- 2026-12-24 19:51 **open** by tester, version 1.3.0, source `414975904fa1a911`: Found while the set models of 1.3.0 were tried in the world. Written down after the repair.
+- 2026-12-24 20:33 **verified** by tester, version 1.3.0, source `7d04a1cf5cb4ec7b`: Executed again: TEC-18 passed.
 
 ## BUG-055
 
 **A changed copy of a set model loses its loose parts in the world, and the report tries out another car than the world**
 
 - Severity: **High**
-- Status: **open**
+- Status: **verified**
 - Area: ai; cases TEC-18
 - Found: 2026-12-24 in version 1.3.0 (source `414975904fa1a911`), Linux 6.18.44-fc-v5705
 
@@ -2092,5 +2103,6 @@ Recommended repair: Keep the origin with the project and use it in all three pla
 
 History:
 
-- 2026-12-24 19:51 **open** by tester, version 1.3.0, source `414975904fa1a911`: Found and reproduced.
+- 2026-12-24 19:51 **open** by tester, version 1.3.0, source `414975904fa1a911`: Found while the set models of 1.3.0 were tried in the world. Written down after the repair.
+- 2026-12-24 20:33 **verified** by tester, version 1.3.0, source `7d04a1cf5cb4ec7b`: Executed again: TEC-18 passed.
 

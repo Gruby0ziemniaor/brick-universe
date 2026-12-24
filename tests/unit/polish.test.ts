@@ -14,7 +14,7 @@ describe('Polish', () => {
   it('leaves no text half in English', () => {
     // credits and file headers, words for the language model, and texts that are joined from forms tested below
     const known =
-      /LDraw Parts Library|^0 |never state|part\{1\}|part type\{1\}|^\{\d\} (fewer|not attached|in this design|from unofficial|to be pushed)|\{0\} no BrickLink|^Found in the library: \{0\}|Postage is not included\. Most|^I can work on the open project|^Four values|^\{0\} It says which parts/i;
+      /LDraw Parts Library|^0 |never state|part\{1\}|part type\{1\}|^\{\d\} (fewer|not attached|in this design|from unofficial|to be pushed)|\{0\} no BrickLink|^Found in the library: \{0\}|Postage is not included\. Most|^I can work on the open project|^Four values/i;
     const half = [...collect().keys()].filter(en => {
       const words = (s: string) => s.replace(/\{\d+\}/g, ' § ').split(/\s+/);
       const w = words(en),

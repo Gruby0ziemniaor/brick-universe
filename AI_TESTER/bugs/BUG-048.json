@@ -2,7 +2,7 @@
  "id": "BUG-048",
  "title": "A large model starts with the workshop between it and the camera",
  "severity": "Medium",
- "status": "open",
+ "status": "verified",
  "area": "world",
  "cases": [
   "TEC-16"
@@ -35,6 +35,14 @@
    "version": "1.3.0",
    "hash": "434c1b4961711fc7",
    "note": "Found in the development version of 1.3.0 and written down after the repair."
+  },
+  {
+   "time": "2026-12-24T20:33:27.652Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.3.0",
+   "hash": "7d04a1cf5cb4ec7b",
+   "note": "Executed again: TEC-16 passed."
   }
  ]
 }

@@ -2,7 +2,7 @@
  "id": "BUG-049",
  "title": "A small plate hidden inside a brick is not reported",
  "severity": "High",
- "status": "open",
+ "status": "verified",
  "area": "snapping",
  "cases": [
   "SNP-04"
@@ -34,6 +34,14 @@
    "version": "1.3.0",
    "hash": "434c1b4961711fc7",
    "note": "Found by SNP-04 in the development version of 1.3.0; 1.2.0 does not have it. Written down after the repair."
+  },
+  {
+   "time": "2026-12-24T20:33:27.653Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.3.0",
+   "hash": "7d04a1cf5cb4ec7b",
+   "note": "Executed again: SNP-04 passed."
   }
  ]
 }

@@ -585,11 +585,16 @@ function SetBox({ s, project, date }: { s: SetInfo; project: boolean; date: stri
             </div>
           )}
           <p className="muted small">
-            {s.online ? 'Parts list from Rebrickable, read just now.' : `Parts list from Rebrickable, as of ${date}.`} It says which parts
-            the set holds, not how they go together.{' '}
-            {!built.length &&
-              'The program has no 3D file of the finished set. To get the model, open a file that somebody built in Studio or another LDraw program (.io, .ldr, .mpd) and see how complete it is, or build it here part by part after the instructions.'}{' '}
-            A model of the same kind designed by the program is its own work, not a copy.
+            <span>{s.online ? 'Parts list from Rebrickable, read just now.' : `Parts list from Rebrickable, as of ${date}.`}</span>{' '}
+            <span>{'It says which parts the set holds, not how they go together.'}</span>{' '}
+            {!built.length && (
+              <span>
+                {
+                  'The program has no 3D file of the finished set. To get the model, open a file that somebody built in Studio or another LDraw program (.io, .ldr, .mpd) and see how complete it is, or build it here part by part after the instructions.'
+                }{' '}
+              </span>
+            )}
+            <span>{'A model of the same kind designed by the program is its own work, not a copy.'}</span>
           </p>
           <div className="row wrap" style={{ gap: 8 }}>
             <a className="btn sm" href={instructions(s.num)} target="_blank" rel="noreferrer">

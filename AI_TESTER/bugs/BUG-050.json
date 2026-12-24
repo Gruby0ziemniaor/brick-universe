@@ -2,7 +2,7 @@
  "id": "BUG-050",
  "title": "Official models are full of false overlaps and loose wheels",
  "severity": "Medium",
- "status": "open",
+ "status": "verified",
  "area": "technic",
  "cases": [
   "TEC-15"
@@ -36,6 +36,14 @@
    "version": "1.3.0",
    "hash": "434c1b4961711fc7",
    "note": "Found while the set models of 1.3.0 were checked; 1.2.0 counts the same way. Written down after the repair."
+  },
+  {
+   "time": "2026-12-24T20:33:27.653Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.3.0",
+   "hash": "7d04a1cf5cb4ec7b",
+   "note": "Executed again: TEC-15 passed."
   }
  ]
 }
