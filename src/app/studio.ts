@@ -2,7 +2,8 @@
 import { PartsLibrary } from '../core/parts/library.ts';
 import { Model } from '../core/model/model.ts';
 import { createProject, parseProject, ProjectStore, type Project, type ProjectMeta } from '../core/project/project.ts';
-import { exportLdr, importLdr } from '../core/model/ldraw-io.ts';
+import { exportLdr } from '../core/model/ldraw-io.ts';
+import { importModel } from '../core/model/studio-io.ts';
 import { modelBounds, placed, type Brick } from '../core/model/model.ts';
 import type { Engine, Quality } from '../render/engine.ts';
 import { offscreen, Thumbs } from '../render/offscreen.ts';
@@ -269,10 +270,11 @@ export async function open(id: string, screen: Screen = 'build') {
     say(`Could not open the project. ${(e as Error).message}`, 'error');
   }
 }
-export async function create(name = 'New project', folder = '', bricks?: Partial<Project['model']>) {
+export async function create(name = 'New project', folder = '', bricks?: Partial<Project['model']>, more?: Partial<Pick<Project, 'set'>>) {
   await flush();
   const p = createProject(tr(name), folder);
   if (bricks) p.model = { ...p.model, ...bricks };
+  Object.assign(p, more);
   await store.save(p);
   await refresh();
   await openProject(p);
@@ -367,12 +369,11 @@ export function settle<T extends Omit<Brick, 'id'>>(bricks: T[]): T[] {
   return bricks.map(x => ({ ...x, m: [x.m[0] - dx, x.m[1] - b[4], x.m[2] - dz, ...x.m.slice(3)] }));
 }
 export async function importFiles(files?: { name: string; data: Uint8Array }[], into = false) {
-  const list = files ?? (await openFiles(['brick', 'json', 'ldr', 'mpd', 'dat', ...(inClaude ? ['txt'] : [])]));
+  const list = files ?? (await openFiles(['brick', 'json', 'ldr', 'mpd', 'io', 'dat', ...(inClaude ? ['txt'] : [])]));
   for (const f of list)
     try {
-      const text = new TextDecoder().decode(f.data);
       if (/\.(brick|json)$/i.test(f.name)) {
-        const p = parseProject(text);
+        const p = parseProject(new TextDecoder().decode(f.data));
         if ((await store.list()).some(m => m.id === p.id)) p.id = createProject('x').id;
         p.modified = Date.now();
         await store.save(p);
@@ -381,12 +382,19 @@ export async function importFiles(files?: { name: string; data: Uint8Array }[], 
         say(`Imported ${p.name}`);
         continue;
       }
-      const r = importLdr(text, lib);
+      const r = importModel(f.name, f.data, lib);
       if (!r.bricks.length) throw new Error('No usable parts were found in this file.');
       await lib.ensure(r.bricks.map(b => b.part));
       const unknown = [...r.unknown.values()].reduce((a, b) => a + b, 0);
       if (into && app.state.project && refs.editor) refs.editor.holdBricks(r.bricks);
-      else await create(r.name || f.name.replace(/\.\w+$/, ''), '', { bricks: settle(r.bricks).map((b, i) => ({ ...b, id: i + 1 })) });
+      else {
+        const s = await import('./sets.ts');
+        const c = await s.openModel(r, f.name);
+        if (c && !unknown && !r.cut) {
+          say(s.found(c), c.used < c.total + c.missing ? 'warn' : 'info');
+          continue;
+        }
+      }
       if (r.cut) say(`${f.name} is larger than the program can read. Only the first ${r.bricks.length} parts were imported.`, 'warn');
       else
         say(

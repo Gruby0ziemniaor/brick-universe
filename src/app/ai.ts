@@ -75,9 +75,9 @@ export function clarify(prompt: string): Question[] {
   return questions;
 }
 /** a new project from a description */
-export async function startNew(text: string, technic = app.state.settings.technic) {
+export async function startNew(text: string, technic = app.state.settings.technic, more?: Parameters<typeof create>[3]) {
   if (!text.trim()) return;
-  await create('New project', '', technic ? { technic } : undefined);
+  await create('New project', '', technic ? { technic } : undefined, more);
   app.set({ tab: 'ai' });
   if (!clarify(text).length) void construct(text);
 }

@@ -6,8 +6,10 @@ import {
   CircleX,
   Download,
   ExternalLink,
+  FolderOpen,
   FolderPlus,
   Globe,
+  Hammer,
   Info,
   Pencil,
   Plus,
@@ -17,6 +19,7 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import { compare, mid, scaled, searchVehicles, span, vehicle, type Vehicle } from '../../core/ai/vehicles.ts';
 import { planOffline } from '../../core/ai/plan.ts';
@@ -44,7 +47,9 @@ import {
   type Entry,
 } from '../library.ts';
 import { allNotes } from '../notes.ts';
-import { compareSet, fetchLots, layOutSet, lookOnline, sets } from '../sets.ts';
+import { buildFromParts, compareSet, designLike, fetchLots, layOutSet, lookOnline, openSetFile, sets } from '../sets.ts';
+import { isKind, SET_KINDS, type SetKind } from '../../core/sets/kinds.ts';
+import { instructions } from '../panels/Kit.tsx';
 import { useStore } from '../store.ts';
 import { locale, tr } from '../i18n/i18n.ts';
 import { Btn, Modal, Seg } from './kit.tsx';
@@ -55,6 +60,7 @@ export interface FindStart {
   tab?: FindTab;
   q?: string;
   /** opens straight on this one */ pick?: string;
+  /** only sets that have this part */ part?: { part: string; name: string };
   /** what is chosen takes the place of these parts of the open model */ instead?: { name: string; parts: number[] };
 }
 const n = (v: number) => v.toLocaleString('en');
@@ -87,7 +93,7 @@ export function Find({ start }: { start?: FindStart }) {
             aria-label="Search"
             placeholder={
               tab === 'sets'
-                ? 'Set number, name, subject or year'
+                ? 'Set number, name, subject, year or element number'
                 : tab === 'vehicles'
                   ? 'Make, model or year'
                   : tab === 'knowledge'
@@ -100,7 +106,14 @@ export function Find({ start }: { start?: FindStart }) {
         </div>
       </div>
       {tab === 'sets' ? (
-        <Sets q={late} setQ={setQ} pick={start?.tab === 'sets' ? start.pick : undefined} project={!!project} go={setTab} />
+        <Sets
+          q={late}
+          setQ={setQ}
+          part={start?.part}
+          pick={start?.tab === 'sets' ? start.pick : undefined}
+          project={!!project}
+          go={setTab}
+        />
       ) : tab === 'vehicles' ? (
         <Vehicles
           q={late}
@@ -169,12 +182,14 @@ function Sets({
   q,
   setQ,
   pick,
+  part,
   project,
   go,
 }: {
   q: string;
   setQ: (q: string) => void;
   pick?: string;
+  part?: { part: string; name: string };
   project: boolean;
   go: (t: FindTab) => void;
 }) {
@@ -183,6 +198,15 @@ function Sets({
     [cur, setCur] = useState<string | undefined>(pick),
     [far, setFar] = useState<{ q: string; sets: SetInfo[]; error?: string } | null>(null),
     [key, setKey] = useState<boolean | null>(null);
+  const [f, setF] = useState<{ line: string; kind: string; from: string; to: string }>(() => ({
+    line: app.state.settings.technic || app.state.technic ? 'Technic' : '',
+    kind: '',
+    from: '',
+    to: '',
+  }));
+  const [of, setOf] = useState<Of | null>(part ? { ...part, code: part.part } : null),
+    [have, setHave] = useState<{ of: Of; sets: { set: SetInfo; qty: number }[] } | null>(null),
+    [far2, setFar2] = useState(0);
   const [busy, run] = useBusy();
   useEffect(() => {
     void sets.open().then(
@@ -191,7 +215,57 @@ function Sets({
     );
     void window.desktop?.secret.has('rebrickable').then(setKey);
   }, []);
-  const near = useMemo(() => (ready && q.trim() ? sets.search(q) : []), [q, ready]);
+  // six or seven digits can be the number of one part in one colour, as it stands in instructions
+  useEffect(() => {
+    const m = /^\s*(\d{6,7})\s*$/.exec(q);
+    if (!m) return;
+    let on = true;
+    sets.element(+m[1]).then(
+      e => {
+        if (!on || !e) return;
+        const name = lib.byId.get(e.part)?.name.replace(/\s+/g, ' ');
+        setOf({ num: e.num, part: e.part, name: name ?? e.num, colorName: e.colorName, color: e.color, code: m[1] });
+      },
+      () => {},
+    );
+    return () => {
+      on = false;
+      setOf(null);
+    };
+  }, [q]);
+  useEffect(() => {
+    if (!of) return;
+    let on = true;
+    setFar2(0);
+    sets.setsWith(of, v => on && setFar2(v)).then(l => on && setHave({ of, sets: l }), fail);
+    return () => {
+      on = false;
+    };
+  }, [of]);
+  const filter = useMemo(
+    () => ({
+      line: f.line || undefined,
+      kind: (f.kind || undefined) as SetKind | undefined,
+      from: +f.from || undefined,
+      to: +f.to || undefined,
+    }),
+    [f],
+  );
+  const typed = !!q.trim() || !!f.kind || !!f.from || !!f.to;
+  const qty = useMemo(() => new Map(of && have?.of === of ? have.sets.map(h => [h.set.num, h.qty]) : []), [of, have]);
+  const near = useMemo(() => {
+    if (!ready || (!typed && !of)) return [];
+    if (!of) return sets.search(q, 200, filter);
+    // a part was asked for: the sets that hold it, and a set that goes by the same number
+    const l = (have?.of === of ? have.sets : []).map(h => h.set).filter(s => inside(s, filter));
+    const typedCode = of.code === q.trim();
+    if (!typedCode && q.trim()) {
+      const some = new Set(sets.search(q, 1e6, filter));
+      return l.filter(s => some.has(s));
+    }
+    const named = typedCode ? sets.search(q).filter(s => s.num.replace(/-\d+$/, '') === q.trim()) : [];
+    return [...named, ...l.filter(s => !named.includes(s))];
+  }, [q, ready, filter, typed, of, have]);
   const list = far && far.q === q ? [...far.sets.filter(s => !sets.get(s.num)), ...near] : near;
   const shown = list.find(s => s.num === cur) ?? list[0];
   if (error) return <div className="note bad">{error}</div>;
@@ -218,9 +292,48 @@ function Sets({
   ) : (
     <span className="muted small">Newer sets can be looked up in the Windows program with a Rebrickable key.</span>
   );
-  if (!q.trim())
+  const filters = (
+    <div className="filters" data-testid="set-filters">
+      <select className="in sm" aria-label="Product line" value={f.line} onChange={e => setF({ ...f, line: e.target.value })}>
+        <option value="">All product lines</option>
+        <option value="Technic">LEGO Technic</option>
+      </select>
+      <select className="in sm" aria-label="Kind of set" value={f.kind} onChange={e => setF({ ...f, kind: e.target.value })}>
+        <option value="">Every kind</option>
+        {SET_KINDS.map(([k, name]) => (
+          <option key={k} value={k}>
+            {name}
+          </option>
+        ))}
+      </select>
+      {(['from', 'to'] as const).map(k => (
+        <input
+          key={k}
+          className="in sm num"
+          style={{ width: 92 }}
+          inputMode="numeric"
+          aria-label={k === 'from' ? 'From the year' : 'To the year'}
+          placeholder={k === 'from' ? 'From year' : 'To year'}
+          value={f[k]}
+          onChange={e => setF({ ...f, [k]: e.target.value.replace(/\D/g, '').slice(0, 4) })}
+        />
+      ))}
+      {of && (
+        <span className="chip on" data-testid="with-part">
+          {of.color !== undefined && <i className="dotc" style={{ background: colorInfo(of.color).hex }} />}
+          <span>With the part:</span> <span>{of.name}</span>
+          {of.colorName && <span>{of.colorName}</span>}
+          <button aria-label="Show all sets again" className="x" onClick={() => (setOf(null), of.code === q.trim() && setQ(''))}>
+            <X size={13} />
+          </button>
+        </span>
+      )}
+    </div>
+  );
+  if (!typed && !of)
     return (
       <div className="col" style={{ gap: 12, minHeight: 300 }}>
+        {filters}
         <p className="soft">
           {n(sets.rows.length)} sets with the parts they contain, as listed by Rebrickable on {date}.
         </p>
@@ -236,9 +349,17 @@ function Sets({
         <div>{later}</div>
       </div>
     );
+  if (of && have?.of !== of)
+    return (
+      <div className="col" style={{ gap: 12, minHeight: 300 }}>
+        {filters}
+        <div className="note">{`Looking through the parts lists: ${Math.round(far2 * 100)}%`}</div>
+      </div>
+    );
   if (!list.length)
     return (
       <div className="col" style={{ gap: 12, minHeight: 300 }}>
+        {filters}
         <div className="note">
           No set in the list matches. The list ends on {date}, so a newer set is not in it. A number that is not listed is not made up here.
         </div>
@@ -247,30 +368,50 @@ function Sets({
       </div>
     );
   return (
-    <div className="find">
-      <div className="hits" role="group" aria-label="Sets found">
-        {list.map(s => (
-          <Row key={s.num} id={s.num} on={s === shown} onClick={() => setCur(s.num)}>
-            <b translate="no">{s.name}</b>
-            <span className="muted small">
-              <span className="num" translate="no">
-                {short(s.num)}
+    <>
+      <div style={{ marginBottom: 10 }}>{filters}</div>
+      <div className="find">
+        <div className="hits" role="group" aria-label="Sets found">
+          {list.map(s => (
+            <Row key={s.num} id={s.num} on={s === shown} onClick={() => setCur(s.num)}>
+              <b translate="no">{s.name}</b>
+              <span className="muted small">
+                <span className="num" translate="no">
+                  {short(s.num)}
+                </span>
+                {' · '}
+                <span translate="no">{s.year}</span>
+                {' · '}
+                <span translate="no">{s.theme}</span>
+                {' · '}
+                {s.parts ? count(s.parts, 'part') : 'several sets in one'}
+                {qty.has(s.num) && (
+                  <>
+                    {' · '}
+                    <span>{`${n(qty.get(s.num)!)} of this part`}</span>
+                  </>
+                )}
               </span>
-              {' · '}
-              <span translate="no">{s.year}</span>
-              {' · '}
-              <span translate="no">{s.theme}</span>
-              {' · '}
-              {count(s.parts, 'part')}
-            </span>
-          </Row>
-        ))}
-        <div style={{ padding: 10 }}>{later}</div>
+            </Row>
+          ))}
+          <div style={{ padding: 10 }}>{later}</div>
+        </div>
+        {shown && <SetBox key={shown.num} s={shown} project={project} date={date} />}
       </div>
-      {shown && <SetBox key={shown.num} s={shown} project={project} date={date} />}
-    </div>
+    </>
   );
 }
+/** the part whose sets are listed */
+interface Of {
+  part?: string;
+  num?: string;
+  name: string;
+  colorName?: string;
+  color?: number;
+  /** what was typed to get here */ code: string;
+}
+const inside = (s: SetInfo, f: { line?: string; kind?: SetKind; from?: number; to?: number }) =>
+  (!f.line || s.path.startsWith(f.line)) && s.year >= (f.from ?? 0) && s.year <= (f.to ?? 9999) && (!f.kind || isKind(s, f.kind));
 function SetBox({ s, project, date }: { s: SetInfo; project: boolean; date: string }) {
   const [lots, setLots] = useState<Lot[] | null>(null),
     [error, setError] = useState(''),
@@ -302,7 +443,7 @@ function SetBox({ s, project, date }: { s: SetInfo; project: boolean; date: stri
         <span>Product line</span>
         <span translate="no">{s.path}</span>
         <span>Parts</span>
-        <span>{n(s.parts)}</span>
+        <span>{n(s.parts || (c?.total ?? 0))}</span>
       </div>
       {error ? (
         <div className="note bad">{error}</div>
@@ -324,6 +465,25 @@ function SetBox({ s, project, date }: { s: SetInfo; project: boolean; date: stri
           <div className="row wrap" style={{ gap: 8 }}>
             <Btn
               v="pri"
+              icon={<Hammer size={15} />}
+              disabled={!!busy}
+              onClick={run('parts', async () => {
+                await buildFromParts(s);
+                closeDialog();
+              })}
+            >
+              Build it from its parts
+            </Btn>
+            <Btn
+              icon={<FolderOpen size={15} />}
+              disabled={!!busy}
+              onClick={run('file', async () => {
+                if (await openSetFile(s)) closeDialog();
+              })}
+            >
+              Open a digital model
+            </Btn>
+            <Btn
               icon={<Boxes size={15} />}
               disabled={!!busy}
               onClick={run('lay', async () => {
@@ -339,7 +499,7 @@ function SetBox({ s, project, date }: { s: SetInfo; project: boolean; date: stri
                 disabled={!!busy}
                 onClick={run('ai', async () => {
                   closeDialog();
-                  await startNew(plan.real?.name ?? s.name);
+                  await designLike(s, plan.real?.name ?? s.name);
                 })}
               >
                 {kind === 'real' ? 'Design a model of this vehicle' : 'Design a model of this kind'}
@@ -365,9 +525,29 @@ function SetBox({ s, project, date }: { s: SetInfo; project: boolean; date: stri
           )}
           <p className="muted small">
             {s.online ? 'Parts list from Rebrickable, read just now.' : `Parts list from Rebrickable, as of ${date}.`} It says which parts
-            the set holds, not how they go together. There is no verified 3D file of the finished set, so the program does not show one. A
-            model designed here is its own work, not a copy.
+            the set holds, not how they go together, and the program has no verified 3D file of the finished set. To get the model, open a
+            file that somebody built in Studio or another LDraw program (.io, .ldr, .mpd) and see how complete it is, or build it here part
+            by part after the instructions. A model of the same kind designed by the program is its own work, not a copy.
           </p>
+          <div className="row wrap" style={{ gap: 8 }}>
+            <a className="btn sm" href={instructions(s.num)} target="_blank" rel="noreferrer">
+              <ExternalLink size={13} />
+              Building instructions at LEGO
+            </a>
+            <a className="btn sm" href={`https://rebrickable.com/sets/${encodeURIComponent(s.num)}/`} target="_blank" rel="noreferrer">
+              <ExternalLink size={13} />
+              Photos at Rebrickable
+            </a>
+            <a
+              className="btn sm"
+              href={`https://www.bricklink.com/v2/catalog/catalogitem.page?S=${encodeURIComponent(s.num)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <ExternalLink size={13} />
+              BrickLink
+            </a>
+          </div>
           <table className="lots">
             <tbody>
               {(all ? list : list.slice(0, 40)).map((l, i) => (
@@ -380,7 +560,15 @@ function SetBox({ s, project, date }: { s: SetInfo; project: boolean; date: stri
                       title={(l.exact ? '' : tr('Closest colour to') + ' ') + l.colorName}
                     />
                   </td>
-                  <td>{((l.part && lib.byId.get(l.part)?.name) || l.name || l.num).replace(/\s+/g, ' ')}</td>
+                  <td>
+                    {l.part ? (
+                      <button className="link" onClick={() => app.set({ dialog: { kind: 'part', data: { id: l.part, color: l.color } } })}>
+                        {(lib.byId.get(l.part)?.name || l.name || l.num).replace(/\s+/g, ' ')}
+                      </button>
+                    ) : (
+                      (l.name || l.num).replace(/\s+/g, ' ')
+                    )}
+                  </td>
                   <td className="muted small">{['', 'without print', 'another version', 'not in the database'][l.how]}</td>
                 </tr>
               ))}

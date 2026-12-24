@@ -15,6 +15,7 @@ import {
   ChevronsUp,
   Eye,
   EyeOff,
+  Info,
   Lock,
   LockOpen,
   Paintbrush,
@@ -23,7 +24,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { Editor } from '../editor/editor.ts';
-import { lib, model, thumbs } from '../studio.ts';
+import { dialog, lib, model, thumbs } from '../studio.ts';
 import { useStore } from '../store.ts';
 import { colorInfo } from '../../render/colors.ts';
 import { euler } from '../../core/math.ts';
@@ -171,6 +172,16 @@ export function Inspector({ editor }: { editor: Editor }) {
               <div className="small" style={{ marginTop: 3 }}>
                 <Swatch code={one.color} />
               </div>
+              {def && (
+                <Btn
+                  v="sm"
+                  style={{ marginTop: 6 }}
+                  icon={<Info size={13} />}
+                  onClick={() => dialog('part', { id: def.id, color: one.color })}
+                >
+                  About this part
+                </Btn>
+              )}
             </div>
           </div>
         ) : (

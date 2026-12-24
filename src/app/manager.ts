@@ -2,7 +2,7 @@
  * The manager: a set of tools that read and change the open project, and two ways to use them.
  * Without a network a sentence is matched to tools by rules; with a Claude key, Claude chooses them.
  */
-import { app, lib, model, refs, touched, type Screen } from './studio.ts';
+import { app, lib, model, refs, technicPart, touched, type Screen } from './studio.ts';
 import { Store } from './store.ts';
 import { check, runCheck, runInsight } from './check.ts';
 import { checker } from './core.ts';
@@ -37,7 +37,7 @@ import { findConstructions, insert, openShelf } from './library.ts';
 import { openOriginal, remake, remaking, UNREAD } from './remake.ts';
 import { engineering, runEngineering } from './engineering.ts';
 import { lookUp, openNotes } from './notes.ts';
-import { layOutSet, sets } from './sets.ts';
+import { buildFromParts, layOutSet, sets } from './sets.ts';
 
 export interface Action {
   label: string;
@@ -393,8 +393,8 @@ export const TOOLS: Tool[] = [
     name: 'take_apart',
     label: 'Took the model apart',
     description:
-      'Shows the model taken apart into its assemblies in the 3D view (a picture only, the model is not changed). system shows one of them alone; together=true closes the view.',
-    properties: { system: { type: 'string', enum: SYSTEMS.map(s => s[0]) }, together: { type: 'boolean' } },
+      'Shows the model taken apart into its assemblies in the 3D view (a picture only, the model is not changed). system shows one of them alone; together=true closes the view; steps=true takes one assembly off after another.',
+    properties: { system: { type: 'string', enum: SYSTEMS.map(s => s[0]) }, together: { type: 'boolean' }, steps: { type: 'boolean' } },
     run: async i => {
       if (!model.bricks.size) return EMPTY;
       await toBuild();
@@ -412,6 +412,7 @@ export const TOOLS: Tool[] = [
       if (wanted && !keys.length)
         return { text: 'This model has no assembly of that kind. These are the ones it has: ' + l.map(a => a.name).join(', ') };
       x.showAll();
+      if (i.steps) x.stepwise(true);
       if (wanted) x.focus(keys);
       const shown = wanted ? l.filter(a => keys.includes(a.key)) : l;
       const done = new Set<string>();
@@ -419,7 +420,9 @@ export const TOOLS: Tool[] = [
         text: [
           wanted
             ? 'The rest of the model is only shown faintly.'
-            : `The model has ${n(l.length, 'assembly').replace('assemblys', 'assemblies')}. It is only a view, nothing is changed.`,
+            : i.steps
+              ? 'Press “Take off” to remove one assembly after another, “Put back” to return it. Nothing in the model is changed.'
+              : `The model has ${n(l.length, 'assembly').replace('assemblys', 'assemblies')}. It is only a view, nothing is changed.`,
           ...shown.slice(0, wanted ? 8 : 14).map(a => {
             const why = done.has(a.system) || a.system === 'level' || a.system === 'module' ? '' : ' ' + PURPOSE[a.system];
             done.add(a.system);
@@ -623,7 +626,15 @@ export const TOOLS: Tool[] = [
       const best = l.find(s => s.listed);
       return {
         text: `Official sets in the list:\n${l.map(s => `- ${s.num.replace(/-1$/, '')} ${s.name}, ${s.year}, ${s.theme}. ${n(s.parts, 'part')}.${s.listed ? '' : ' No parts list.'}`).join('\n')}`,
-        actions: [...(best ? [act(`Lay out the parts of ${best.num.replace(/-1$/, '')}`, 'lay_out_set', { number: best.num })] : []), open],
+        actions: [
+          ...(best
+            ? [
+                act(`Build ${best.num.replace(/-1$/, '')} from its parts`, 'build_set', { number: best.num }),
+                act(`Lay out the parts of ${best.num.replace(/-1$/, '')}`, 'lay_out_set', { number: best.num }),
+              ]
+            : []),
+          open,
+        ],
         data: l,
       };
     },
@@ -643,6 +654,42 @@ export const TOOLS: Tool[] = [
       await layOutSet(s);
       return {
         text: `The parts of ${s.num.replace(/-1$/, '')} ${s.name} lie sorted in a new project. The building steps of official sets are not included.`,
+      };
+    },
+  },
+  {
+    name: 'build_set',
+    label: 'Opened the parts of a set',
+    description:
+      'Opens an empty project with the parts list of an official set beside it, to put the model together by hand after its instructions. The program has no 3D file of official sets and never claims to rebuild one by itself.',
+    properties: { number: { type: 'string' } },
+    required: ['number'],
+    run: async i => {
+      await sets.open();
+      const s = sets.get(String(i.number));
+      if (!s) return { text: `There is no set ${i.number} in the list.` };
+      if (!s.listed) return { text: `There is no parts list for ${s.num.replace(/-1$/, '')} ${s.name}.` };
+      await buildFromParts(s);
+      return {
+        text: `The parts of ${s.num.replace(/-1$/, '')} ${s.name} are on the left. The list says which parts there are, not where they go: follow the building instructions, and the program counts what is already in the model. If you have a model file from Studio (.io, .ldr, .mpd), open it and I will compare it with the list.`,
+      };
+    },
+  },
+  {
+    name: 'about_part',
+    label: 'Looked at a part',
+    description:
+      'Opens the card of one part: numbers, colours it was made in, size, weight, connections, what it does and the sets it is in.',
+    properties: { id: { type: 'string', description: 'part number; empty for the selected part' } },
+    run: async i => {
+      const one = [...(refs.editor?.st.state.selection ?? [])];
+      const id = lib.resolve(String(i.id ?? '')) ?? (one.length === 1 ? lib.resolve(model.bricks.get(one[0])!.part) : undefined);
+      if (!id)
+        return { text: i.id ? `Part ${i.id} is not in the parts database.` : 'Select one part in the 3D view first, then ask again.' };
+      app.set({ dialog: { kind: 'part', data: { id } } });
+      const u = lib.byId.get(id)?.uses;
+      return {
+        text: `${nameOf(id)} (${id}).${u ? ` In ${n(u.sets, 'official set')}, ${u.first}–${u.last}.` : ''} Its card is open.`,
       };
     },
   },
@@ -709,7 +756,10 @@ export const TOOLS: Tool[] = [
       const p = ed.index.parts.get(ids[0]);
       if (!p) return { text: 'Select one part in the 3D view first, then ask again.' };
       await lib.ensure(COMMON.map(c => c[0]));
-      const { fits } = await suggest(ed.index, lib, p.id, taken(ed.index.connections(p)), { limit: 8 });
+      const { fits } = await suggest(ed.index, lib, p.id, taken(ed.index.connections(p)), {
+        limit: 8,
+        from: model.technic ? COMMON.filter(c => technicPart(c[0])) : COMMON,
+      });
       return fits.length
         ? {
             text: `These parts can be connected to ${nameOf(p.def.id)} now:\n${fits.map(f => `- ${nameOf(f.part)} (${f.part})${f.why ? `. ${f.why}` : ''}`).join('\n')}`,

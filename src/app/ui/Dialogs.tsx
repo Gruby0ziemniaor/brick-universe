@@ -6,6 +6,7 @@ import { useStore } from '../store.ts';
 import { ago } from '../Home.tsx';
 import { Btn, Check, Modal, Seg } from './kit.tsx';
 import { Find } from './Find.tsx';
+import { PartCard } from './PartCard.tsx';
 import { CHANNELS, DEFAULT_PAD, keymap, keyName, rebind } from '../../core/control/control.ts';
 import { openFiles } from '../storage.ts';
 import { locale } from '../i18n/i18n.ts';
@@ -610,6 +611,8 @@ export function Dialogs() {
       return <SettingsBox start={d.data} />;
     case 'addpart':
       return <AddPart />;
+    case 'part':
+      return <PartCard key={d.data.id} id={d.data.id} color={d.data.color} />;
     case 'find':
       return <Find start={d.data} />;
     default:

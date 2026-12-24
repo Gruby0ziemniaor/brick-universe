@@ -6,7 +6,7 @@ import { gunzipSync } from 'fflate';
 import type { PartsLibrary } from '../parts/library.ts';
 import { toEnglish } from '../parts/polish.ts';
 import { fold } from '../text.ts';
-import { SET_KINDS, type SetKind } from './kinds.ts';
+import { isKind, type SetKind } from './kinds.ts';
 
 export interface SetInfo {
   num: string;
@@ -219,15 +219,14 @@ export class SetList {
   }
   /** Sets for a number, a name in English or Polish, a theme, a year or a mix of them; the most likely first. */
   search(q: string, limit = 200, f: SetFilter = {}): SetInfo[] {
-    const kind = f.kind && SET_KINDS.find(k => k[0] === f.kind)?.[2];
-    const some = f.line || kind || f.from || f.to;
+    const some = f.line || f.kind || f.from || f.to;
     const from = some
       ? this.list.filter(
           r =>
             (!f.line || r.path === f.line || r.path.startsWith(f.line + ' /')) &&
             r.year >= (f.from || 0) &&
             r.year <= (f.to || 9999) &&
-            (!kind || kind.test(`${r.name} ${r.path}`)),
+            (!f.kind || isKind(r, f.kind)),
         )
       : this.list;
     // everything of that kind, the newest and largest first

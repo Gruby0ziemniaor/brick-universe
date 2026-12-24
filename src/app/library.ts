@@ -10,7 +10,7 @@ import {
   type Construction,
   type Parts,
 } from '../core/library/constructions.ts';
-import { importLdr } from '../core/model/ldraw-io.ts';
+import { importModel } from '../core/model/studio-io.ts';
 import { parseProject } from '../core/project/project.ts';
 import { count, rankTexts } from '../core/text.ts';
 import { tr } from './i18n/i18n.ts';
@@ -129,7 +129,7 @@ export async function exportConstructions(list: Construction[]) {
 /** Files of constructions, projects and LDraw models all become constructions. */
 export async function importConstructions(files?: { name: string; data: Uint8Array }[]) {
   await openShelf();
-  const list = files ?? (await openFiles(['json', 'brick', 'ldr', 'mpd', ...(inClaude ? ['txt'] : [])]));
+  const list = files ?? (await openFiles(['json', 'brick', 'ldr', 'mpd', 'io', ...(inClaude ? ['txt'] : [])]));
   let n = 0;
   for (const f of list)
     try {
@@ -149,7 +149,7 @@ export async function importConstructions(files?: { name: string; data: Uint8Arr
           controls: p.model.controls.filter(c => at.has(c.brick)).map(({ brick, ...c }) => ({ ...c, index: at.get(brick)! })),
         });
       } else {
-        const r = importLdr(text, lib);
+        const r = importModel(f.name, f.data, lib);
         if (!r.bricks.length) throw new Error('No usable parts were found in this file.');
         await keep(r.name || f.name.replace(/\.\w+$/, ''), { bricks: r.bricks, groups: [], controls: [] });
       }

@@ -1,6 +1,19 @@
 /** What a set is about, told from the words in its name and product line. A set whose name does not say it is not listed under a kind. */
 export type SetKind =
   'car' | 'race' | 'offroad' | 'truck' | 'excavator' | 'crane' | 'dozer' | 'tractor' | 'bike' | 'air' | 'boat' | 'robot' | 'engine';
+/** words that would say it, but mean something else in these names */
+const NOT: Partial<Record<SetKind, RegExp>> = {
+  car: /\b(motorcycle|motorbike|carrier|go-?kart|airplane|car wash)\b/i,
+  truck: /\b(train|motorcycle)\b/i,
+  excavator: /\bgrave digger\b/i,
+  dozer: /\bspace\b/i,
+  bike: /\brace car\b|\bGT3\b/i,
+  engine: /\b(top gear|race|truck|crane|loader|logger|excavator)\b/i,
+};
+export const isKind = (s: { name: string; path: string }, k: SetKind): boolean => {
+  const t = `${s.name} ${s.path}`;
+  return !!SET_KINDS.find(x => x[0] === k)?.[2].test(t) && !NOT[k]?.test(t);
+};
 export const SET_KINDS: [SetKind, string, RegExp][] = [
   [
     'car',

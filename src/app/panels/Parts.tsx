@@ -1,12 +1,13 @@
 /** Searchable library: categories, favourites, recently used parts, colours. */
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Search, Star, X, Clock, Upload } from 'lucide-react';
+import { Info, Search, Star, X, Clock, Upload } from 'lucide-react';
 import type { CatalogRow } from '../../core/parts/library.ts';
 import { PALETTE, colorInfo, type ColorInfo } from '../../render/colors.ts';
-import { app, lib, patchSettings, refs, thumbs } from '../studio.ts';
+import { app, dialog, lib, patchSettings, refs, thumbs } from '../studio.ts';
 import { useStore } from '../store.ts';
 import type { Editor } from '../editor/editor.ts';
-import { IB, tip } from '../ui/kit.tsx';
+import { Btn, IB, Seg, tip } from '../ui/kit.tsx';
+import { Kit } from './Kit.tsx';
 import { TECHNIC_KINDS, technicKind, type TechnicKind } from '../../core/parts/technic.ts';
 import { TechnicMode } from '../ui/Technic.tsx';
 import { sets } from '../sets.ts';
@@ -484,6 +485,8 @@ function technicParts() {
   return (technic = out);
 }
 export function Parts({ editor }: { editor: Editor | null }) {
+  const set = useStore(app, s => s.project?.set);
+  const [box, setBox] = useState(true);
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('Bricks');
   const [all, setAll] = useState(false);
@@ -541,8 +544,28 @@ export function Parts({ editor }: { editor: Editor | null }) {
   const chips: [string, string][] = only
     ? (Object.entries(TECHNIC_KINDS) as [string, string][]).filter(([k]) => k !== 'studded' && k !== 'other')
     : QUICK.map(([n]) => [n, n]);
+  const which = set && editor && (
+    <div style={{ padding: '12px 12px 0' }}>
+      <Seg
+        value={box ? 1 : 0}
+        options={[
+          [1, 'Parts of the set'],
+          [0, 'All parts'],
+        ]}
+        onChange={v => setBox(!!v)}
+      />
+    </div>
+  );
+  if (which && box)
+    return (
+      <>
+        {which}
+        <Kit key={set.num} of={set} editor={editor} />
+      </>
+    );
   return (
     <>
+      {which}
       <div style={{ padding: '12px 12px 0' }} className="col">
         <TechnicMode />
         <div className="search">
@@ -586,6 +609,14 @@ export function Parts({ editor }: { editor: Editor | null }) {
                 : 'This element is not in the parts database.'}
             </span>
           </button>
+        </div>
+      )}
+      {part && lib.byId.has(part) && (
+        <div className="row small" style={{ padding: '8px 12px 0', gap: 8 }} data-testid="in-hand">
+          <span className="clip grow">{lib.byId.get(part)!.name.replace(/\s+/g, ' ')}</span>
+          <Btn v="sm" icon={<Info size={13} />} onClick={() => dialog('part', { id: part, color })}>
+            About this part
+          </Btn>
         </div>
       )}
       <div

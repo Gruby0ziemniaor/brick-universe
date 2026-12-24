@@ -2,24 +2,11 @@
 import { useEffect, useReducer, useState } from 'react';
 import type { Editor } from '../editor/editor.ts';
 import { COMMON, suggest, taken, type Fit, type PointKind } from '../../core/connect/suggest.ts';
+import { POINTS } from '../../core/parts/card.ts';
 import { lib, model, technicPart, thumbs } from '../studio.ts';
 import { useStore } from '../store.ts';
 import { tr } from '../i18n/i18n.ts';
 
-const NAMES: Partial<Record<PointKind, string>> = {
-  stud: 'Studs',
-  tube: 'Sockets underneath',
-  pin: 'Pins',
-  pinHole: 'Pin holes',
-  axle: 'Shafts',
-  axleHole: 'Axle holes',
-  motor: 'Motor output',
-  ball: 'Balls',
-  socket: 'Ball sockets',
-  bar: 'Bars',
-  clip: 'Clips',
-  hinge: 'Hinge fingers',
-};
 /** functional parts come in the colour they usually have; the rest take the colour in use */
 const TINT: Record<string, number> = {
   2780: 0,
@@ -78,7 +65,7 @@ export function Fits({ editor, id }: { editor: Editor; id: number }) {
       editor.tryOut(null);
     };
   }, [id, version]);
-  const kinds = r ? [...r.free].filter(k => NAMES[k[0]]) : [];
+  const kinds = r ? [...r.free].filter(k => POINTS[k[0]]) : [];
   const paint = (f: Fit) => TINT[f.part] ?? color;
   return (
     <div className="sec col" data-testid="fits">
@@ -91,7 +78,7 @@ export function Fits({ editor, id }: { editor: Editor; id: number }) {
             <div className="row wrap small" style={{ gap: '3px 12px' }}>
               {kinds.map(([k, n]) => (
                 <span key={k} className="soft">
-                  {NAMES[k]} <b className="num">{n}</b>
+                  {POINTS[k]} <b className="num">{n}</b>
                 </span>
               ))}
             </div>

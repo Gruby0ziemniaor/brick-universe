@@ -115,6 +115,7 @@ const BUILD = new RegExp(
 const SYSTEM: [string, RegExp][] = [
   ['Suspension', /zawieszeni\w*|suspension/],
   ['Steering', /uklad\w* kierownicz\w*|\bsteering\b|kierownic\w*/],
+  ['Gearbox', /skrzyni\w* bieg\w*|\bskrzyni\w*|gear ?box\w*|transmission/],
   ['Drive', /\bnaped\w*|uklad\w* naped\w*|drive ?train|\bdrive shafts?\b|przeniesieni\w* napedu|\bthe drive\b/],
   ['Electrics', /elektry\w*|electric\w*|baterie i/],
   ['Frame', /podwozi\w*|\bram[aey]\b|chassis|\bframe\b/],
@@ -156,7 +157,8 @@ export function understand(text: string, c: Context): Call[] {
     !/^(how|jak)\b/.test(t)
   ) {
     const system = systemOf(t);
-    return one('take_apart', system ? { system } : {});
+    const steps = /krok po kroku|po kolei|step by step|one by one|po jednym/.test(t);
+    return one('take_apart', { ...(system ? { system } : {}), ...(steps ? { steps } : {}) });
   }
   if (
     /\b(szablon\w*|gotow\w* (konstrukcj\w*|podwozi\w*|zawieszeni\w*|przekladni\w*|zespol\w*|obrotnic\w*|rami\w*)|templates?|ready[- ]made)\b|\b(biblioteka|library of) (konstrukcji|constructions)|\bmoje konstrukcje|my constructions/.test(
@@ -230,7 +232,14 @@ export function understand(text: string, c: Context): Call[] {
   {
     // an official set, by its number or its name; "set" is also a verb
     const num = /\b(?:lego|zestaw\w*|sets?)(?: lego)?(?: number| no| nr| numer)?[ :.]*(\d{3,7}(?:-\d+)?)\b/.exec(t);
-    if (num) return one('find_set', { query: num[1] });
+    if (num)
+      return /^(zloz|poskladaj|odtworz|zrekonstruuj|assemble|reconstruct|rebuild|put together)\b/.test(t) || (BUILD.test(t) && !question)
+        ? one('build_set', { number: num[1] })
+        : one('find_set', { query: num[1] });
+    const part = /\b(?:czesc\w*|element\w*|part|piece)(?: (?:nr|numer|number|no))?[ .:]*(\d{3,6}[a-z]?(?:c\d\d)?)\b/.exec(t);
+    if (part && asks) return one('about_part', { id: part[1] });
+    if (/\bco to (za|jest za) (czesc\w*|element\w*|klock\w*)|\b(what|which) (part|piece|brick) is (this|that|it)\b|about this part/.test(t))
+      return one('about_part');
     const m =
       /^(?:(?=zestaw(?:y|ow)? |lego sets? )|(?:(?:znajdz|wyszukaj|szukaj|pokaz|jakie|jaki|czy|sa|jest|find|search|show|which|what|is there|are there|for|me|mi|an?|the|any|some|official|oficjaln\w*|lego) )+(?:(?!are |is |sa )[a-z0-9]+ ){0,3}?)(?:lego )?(?:zestaw|zestawy|zestawow|zestawu|sets?)\b ?(.*?)[?.!]*$/.exec(
         t,
