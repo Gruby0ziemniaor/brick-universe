@@ -3,8 +3,9 @@
  * position where real connection points meet, without parts passing through each other.
  */
 import type { PartDef } from '../parts/library.ts';
-import { clashThreshold, overlapVolume } from '../analysis/collide.ts';
+import { clashThreshold, overlapVolume, pairCounts, pairKey } from '../analysis/collide.ts';
 import { aabb, add, axisAngle, cross, dot, mul, mulS, norm, rm, sub, unit, xd, type Mat, type V3 } from '../math.ts';
+import { innerSeats } from './pieces.ts';
 import { ConnectorIndex, isStud, match, tyreSeats, worldConnectors, type Connection, type Placed, type WorldConnector } from './connect.ts';
 
 const CELL = 80;
@@ -66,20 +67,24 @@ export class SceneIndex {
       }
     return out;
   }
-  /** connections of a part with the model, including tyre and rim pairs */
+  /** connections of a part with the model, including tyre and rim pairs and the pieces of joints */
   connections(p: Placed): Connection[] {
     const c = this.con.of(p);
     if (p.def.role.wheel)
       for (const q of this.touching(aabb(p.m, p.def.bb), 1))
         if (q.id !== p.id && q.def.role.wheel && q.def.role.wheel !== p.def.role.wheel) c.push(...tyreSeats([p, q]));
+    if (p.def.inner) {
+      const round = this.touching(aabb(p.m, p.def.bb), 1).filter(q => q.id !== p.id && q.def.inner);
+      c.push(...innerSeats([p, ...round]).filter(q => q.a === p.id || q.b === p.id));
+    }
     return c;
   }
   clashes(p: Placed, conns = this.connections(p), skip?: (id: number) => boolean): number[] {
-    const linked = new Set(conns.map(c => (c.a === p.id ? c.b : c.a)));
+    const linked = pairCounts(conns);
     const out: number[] = [];
     for (const q of this.touching(aabb(p.m, p.def.bb))) {
       if (q.id === p.id || skip?.(q.id)) continue;
-      const lim = clashThreshold(p.def, q.def, linked.has(q.id));
+      const lim = clashThreshold(p.def, q.def, linked.get(pairKey(p.id, q.id)) ?? 0);
       if (overlapVolume(p, q, lim * 1.5) > lim) out.push(q.id);
     }
     return out;

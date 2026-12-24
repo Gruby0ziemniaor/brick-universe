@@ -4,7 +4,7 @@ Brick Universe to niezależny program do budowania z prawdziwych części. LEGO�
 
 ## Instalacja w Windows
 
-1. Uruchom `Brick-Universe-Setup-1.2.0.exe`.
+1. Uruchom `Brick-Universe-Setup-1.3.0.exe`.
 2. Instalator nie jest podpisany, więc Windows może pokazać okno „System Windows ochronił ten komputer”. Wybierz **Więcej informacji**, potem **Uruchom mimo to**.
 3. Wybierz folder. Skróty pojawią się na pulpicie i w menu Start.
 
@@ -52,7 +52,17 @@ Zestawów możesz szukać po numerze, nazwie, temacie, roku i numerze elementu, 
 
 **O tej części** pokazuje kartę: numery, wymiary, wagę, lata, kolory, mechanikę, pasujące części i zestawy, w których jest.
 
-Program zna **części** oficjalnego zestawu, ale nie wie, **jak są połączone**. Nie ma sprawdzonych plików 3D gotowych zestawów, więc ich nie pokazuje. Lista zestawów jest z 23 grudnia 2026. Baza klocków jest starsza (czerwiec 2022), dlatego w nowych zestawach niektórych części brakuje: około 4% w zestawach z 2023 roku i około 9% w zestawach z 2026. Program podaje, których, i nie wstawia zamiast nich innych.
+### Gotowe modele zestawów Technic
+
+181 zestawów Technic, na przykład 8880, 42082, 42100 i 42115, ma w programie **gotowy model 3D**. Wpisz numer w **Oficjalnych zestawach** i naciśnij przycisk otwarcia modelu. Możesz go obejrzeć, rozłożyć na zespoły, zmienić na kopii i wypuścić w Świat.
+
+- Modele zbudowali według instrukcji ludzie z biblioteki LDraw. To nie są pliki Grupy LEGO. Przy każdym stoi nazwisko autora i to, ile części zestawu jest w modelu.
+- Nie ma w nich naklejek, a wężyków i kabli często brakuje.
+- Części, których autor z niczym nie połączył, w Świecie i w Laboratorium trzymają się na swoich miejscach. Program o tym mówi.
+- Duże modele z tysiącami części mogą jeździć wolniej niż w rzeczywistości. Prędkość widać po prawej.
+- **42173 nie ma takiego modelu.** Można go budować z listy części.
+
+Przy pozostałych zestawach program zna **części**, ale nie wie, **jak są połączone**, i niczego nie udaje. Lista zestawów jest z 23 grudnia 2026, a baza klocków z 29 listopada 2026. Około 2% części z zestawów nadal w niej nie ma. Program podaje, których, i nie wstawia zamiast nich innych.
 
 ## Buduj wygodniej
 

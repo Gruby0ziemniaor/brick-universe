@@ -27,7 +27,7 @@ import { findNotes } from '../../core/brain/brain.ts';
 import { compatibility, type Compat } from '../../core/library/compat.ts';
 import type { Parts } from '../../core/library/constructions.ts';
 import { placed } from '../../core/model/model.ts';
-import { coverage, type Lot, type SetInfo } from '../../core/sets/sets.ts';
+import { coverage, type Lot, type SetFilter, type SetInfo } from '../../core/sets/sets.ts';
 import { count } from '../../core/text.ts';
 import { colorInfo } from '../../render/colors.ts';
 import { startNew } from '../ai.ts';
@@ -47,7 +47,7 @@ import {
   type Entry,
 } from '../library.ts';
 import { allNotes } from '../notes.ts';
-import { buildFromParts, compareSet, designLike, fetchLots, layOutSet, lookOnline, openSetFile, sets } from '../sets.ts';
+import { buildFromParts, compareSet, designLike, fetchLots, layOutSet, lookOnline, models, openBuilt, openSetFile, sets } from '../sets.ts';
 import { isKind, SET_KINDS, type SetKind } from '../../core/sets/kinds.ts';
 import { instructions } from '../panels/Kit.tsx';
 import { useStore } from '../store.ts';
@@ -198,8 +198,9 @@ function Sets({
     [cur, setCur] = useState<string | undefined>(pick),
     [far, setFar] = useState<{ q: string; sets: SetInfo[]; error?: string } | null>(null),
     [key, setKey] = useState<boolean | null>(null);
-  const [f, setF] = useState<{ line: string; kind: string; from: string; to: string }>(() => ({
+  const [f, setF] = useState<{ line: string; kind: string; built: boolean; from: string; to: string }>(() => ({
     line: app.state.settings.technic || app.state.technic ? 'Technic' : '',
+    built: false,
     kind: '',
     from: '',
     to: '',
@@ -207,12 +208,14 @@ function Sets({
   const [of, setOf] = useState<Of | null>(part ? { ...part, code: part.part } : null),
     [have, setHave] = useState<{ of: Of; sets: { set: SetInfo; qty: number }[] } | null>(null),
     [far2, setFar2] = useState(0);
+  const [built, setBuilt] = useState(models.count);
   const [busy, run] = useBusy();
   useEffect(() => {
     void sets.open().then(
       () => setReady(true),
       e => setError((e as Error).message),
     );
+    void models.open().then(() => setBuilt(models.count), fail);
     void window.desktop?.secret.has('rebrickable').then(setKey);
   }, []);
   // six or seven digits can be the number of one part in one colour, as it stands in instructions
@@ -248,10 +251,11 @@ function Sets({
       kind: (f.kind || undefined) as SetKind | undefined,
       from: +f.from || undefined,
       to: +f.to || undefined,
+      only: f.built ? (num: string) => models.has(num) : undefined,
     }),
     [f],
   );
-  const typed = !!q.trim() || !!f.kind || !!f.from || !!f.to;
+  const typed = !!q.trim() || !!f.kind || !!f.from || !!f.to || f.built;
   const qty = useMemo(() => new Map(of && have?.of === of ? have.sets.map(h => [h.set.num, h.qty]) : []), [of, have]);
   const near = useMemo(() => {
     if (!ready || (!typed && !of)) return [];
@@ -318,6 +322,12 @@ function Sets({
           onChange={e => setF({ ...f, [k]: e.target.value.replace(/\D/g, '').slice(0, 4) })}
         />
       ))}
+      {built > 0 && (
+        <label className="row small" style={{ gap: 6 }}>
+          <input type="checkbox" checked={f.built} onChange={e => setF({ ...f, built: e.target.checked })} />
+          <span>{`With a finished model (${n(built)})`}</span>
+        </label>
+      )}
       {of && (
         <span className="chip on" data-testid="with-part">
           {of.color !== undefined && <i className="dotc" style={{ background: colorInfo(of.color).hex }} />}
@@ -385,6 +395,12 @@ function Sets({
                 <span translate="no">{s.theme}</span>
                 {' · '}
                 {s.parts ? count(s.parts, 'part') : 'several sets in one'}
+                {built > 0 && models.has(s.num) && (
+                  <>
+                    {' · '}
+                    <span>finished model</span>
+                  </>
+                )}
                 {qty.has(s.num) && (
                   <>
                     {' · '}
@@ -410,8 +426,12 @@ interface Of {
   color?: number;
   /** what was typed to get here */ code: string;
 }
-const inside = (s: SetInfo, f: { line?: string; kind?: SetKind; from?: number; to?: number }) =>
-  (!f.line || s.path.startsWith(f.line)) && s.year >= (f.from ?? 0) && s.year <= (f.to ?? 9999) && (!f.kind || isKind(s, f.kind));
+const inside = (s: SetInfo, f: SetFilter) =>
+  (!f.only || f.only(s.num)) &&
+  (!f.line || s.path.startsWith(f.line)) &&
+  s.year >= (f.from ?? 0) &&
+  s.year <= (f.to ?? 9999) &&
+  (!f.kind || isKind(s, f.kind));
 function SetBox({ s, project, date }: { s: SetInfo; project: boolean; date: string }) {
   const [lots, setLots] = useState<Lot[] | null>(null),
     [error, setError] = useState(''),
@@ -432,6 +452,8 @@ function SetBox({ s, project, date }: { s: SetInfo; project: boolean; date: stri
   const kind = plan.real ? 'real' : plan.kind === 'sculpture' ? '' : 'kind';
   const c = lots?.length ? coverage(lots) : null;
   const list = useMemo(() => (lots ?? []).filter(l => !l.spare).sort((a, b) => b.qty - a.qty), [lots]);
+  // the model on the box first, then what else can be built from the set
+  const built = [...models.of(s.num)].sort((a, b) => +!!a.title - +!!b.title);
   return (
     <div className="detail" data-testid="set">
       <h3 translate="no">{s.name}</h3>
@@ -462,9 +484,48 @@ function SetBox({ s, project, date }: { s: SetInfo; project: boolean; date: stri
             {c.mould > 0 && `${n(c.mould)} are shown in another version of the same part.`}{' '}
             {c.tinted > 0 && `${n(c.tinted)} are shown in the closest colour.`}
           </div>
+          {built.length > 0 && (
+            <div className="built" data-testid="built">
+              {built.map((m, i) => (
+                <div key={m.file} className="row" style={{ gap: 10 }}>
+                  <Btn
+                    v={i ? 'sm' : 'pri'}
+                    icon={<Boxes size={15} />}
+                    disabled={!!busy}
+                    onClick={run(m.file, async () => {
+                      await openBuilt(s, m);
+                      closeDialog();
+                    })}
+                  >
+                    {busy === m.file ? 'Opening' : m.title ? 'Open this model' : 'Open the finished model'}
+                  </Btn>
+                  <span className="small grow">
+                    {m.title && (
+                      <b translate="no" style={{ marginRight: 6 }}>
+                        {m.title}
+                      </b>
+                    )}
+                    <span>{`${n(m.used)} of the ${n(m.total)} parts of the set`}</span>
+                    {m.used < m.total && <span>{` (${Math.floor((m.used / m.total) * 100)}%)`}</span>}
+                    <br />
+                    <span className="muted">
+                      <span>Built by:</span>{' '}
+                      <span translate="no">
+                        {m.by.join(', ')}, {m.licence}
+                      </span>
+                    </span>
+                  </span>
+                </div>
+              ))}
+              <p className="muted small" style={{ margin: 0 }}>
+                Digital models from the LDraw Official Model Repository, made by builders after the instructions. They are not files of the
+                LEGO Group. Every part stands where the builder put it; hoses, cables and stickers can be missing.
+              </p>
+            </div>
+          )}
           <div className="row wrap" style={{ gap: 8 }}>
             <Btn
-              v="pri"
+              v={built.length ? undefined : 'pri'}
               icon={<Hammer size={15} />}
               disabled={!!busy}
               onClick={run('parts', async () => {
@@ -481,7 +542,7 @@ function SetBox({ s, project, date }: { s: SetInfo; project: boolean; date: stri
                 if (await openSetFile(s)) closeDialog();
               })}
             >
-              Open a digital model
+              Open a model from a file
             </Btn>
             <Btn
               icon={<Boxes size={15} />}
@@ -525,9 +586,10 @@ function SetBox({ s, project, date }: { s: SetInfo; project: boolean; date: stri
           )}
           <p className="muted small">
             {s.online ? 'Parts list from Rebrickable, read just now.' : `Parts list from Rebrickable, as of ${date}.`} It says which parts
-            the set holds, not how they go together, and the program has no verified 3D file of the finished set. To get the model, open a
-            file that somebody built in Studio or another LDraw program (.io, .ldr, .mpd) and see how complete it is, or build it here part
-            by part after the instructions. A model of the same kind designed by the program is its own work, not a copy.
+            the set holds, not how they go together.{' '}
+            {!built.length &&
+              'The program has no 3D file of the finished set. To get the model, open a file that somebody built in Studio or another LDraw program (.io, .ldr, .mpd) and see how complete it is, or build it here part by part after the instructions.'}{' '}
+            A model of the same kind designed by the program is its own work, not a copy.
           </p>
           <div className="row wrap" style={{ gap: 8 }}>
             <a className="btn sm" href={instructions(s.num)} target="_blank" rel="noreferrer">

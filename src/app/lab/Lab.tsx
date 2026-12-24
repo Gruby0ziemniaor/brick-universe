@@ -41,7 +41,7 @@ import type { Brick, ControlBinding } from '../../core/model/model.ts';
 import { placed } from '../../core/model/model.ts';
 import { suggestControls } from '../../core/control/control.ts';
 import { motorsOf } from '../panels/ControlsPanel.tsx';
-import { useWorkerStrength } from '../play/session.ts';
+import { joinsOf, useWorkerStrength } from '../play/session.ts';
 import { knock } from '../editor/sound.ts';
 import { saveFile } from '../storage.ts';
 import { tr } from '../i18n/i18n.ts';
@@ -242,7 +242,7 @@ export default function Lab() {
       const rm = (room.current = new LabRoom(a));
       const ps = placed(s.bricks as Brick[], lib);
       let cs = conns.current.get(s.bricks);
-      if (!cs) conns.current.set(s.bricks, (cs = findConnections(ps)));
+      if (!cs) conns.current.set(s.bricks, (cs = w === 'mine' ? joinsOf(ps) : findConnections(ps)));
       const q = new LabRun(a.sim, ps, cs, s.controls, t, p, rm.add);
       run.current = q;
       rm.start(q, e.quality === 'low');

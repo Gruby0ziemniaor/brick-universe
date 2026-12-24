@@ -836,7 +836,6 @@ Of the {0} parts in your model, this set has {1} in the right colour and {2} in 
 Missing most: => Najbardziej brakuje:
 Parts list from Rebrickable, read just now. => Lista części z Rebrickable, pobrana przed chwilą.
 Parts list from Rebrickable, as of {0}. => Lista części z Rebrickable z dnia {0}.
-It says which parts the set holds, not how they go together. There is no verified 3D file of the finished set, so the program does not show one. A model designed here is its own work, not a copy. => Mówi, jakie części są w zestawie, a nie jak je połączyć. Nie ma sprawdzonego pliku 3D gotowego zestawu, więc program go nie pokazuje. Model zaprojektowany tutaj to jego własna praca, nie kopia.
 Closest colour to => Kolor najbliższy do:
 without print => bez nadruku
 another version => inna wersja

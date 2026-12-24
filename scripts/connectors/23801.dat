@@ -1,0 +1,2 @@
+0 // Connection points that the LDCad shadow library lacks, read from the drawing of the part: bearing of the wheel hub, as in 11950
+0 !LDCAD SNAP_CYL [gender=F] [caps=none] [secs=R 14 8   R 10 18   R 9 6] [slide=true] [pos=0 0 -30] [ori=1 0 0 0 0 1 0 -1 0]

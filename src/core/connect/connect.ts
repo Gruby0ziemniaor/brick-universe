@@ -5,6 +5,7 @@
  */
 import type { Connector } from '../parts/ldraw-geometry.ts';
 import type { PartDef } from '../parts/library.ts';
+import { chainSeats, innerSeats } from './pieces.ts';
 import { cross, dot, norm, sub, unit, xd, xf, type Mat, type V3 } from '../math.ts';
 
 export interface Placed {
@@ -286,7 +287,7 @@ export function findConnections(parts: Placed[]): Connection[] {
     out.push(...ix.of(p));
     ix.add(p);
   }
-  out.push(...tyreSeats(parts));
+  out.push(...tyreSeats(parts), ...innerSeats(parts), ...chainSeats(parts, out));
   return out;
 }
 

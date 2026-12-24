@@ -1,17 +1,17 @@
 /**
  * Makes the offline list of official sets with their part inventories (public/sets) from Rebrickable's CSV files.
- *   node scripts/build-sets.ts <folder with *.csv.gz> <date of the files, YYYY-MM-DD>
+ *   node scripts/build-sets.ts <folder with *.csv.gz> <date of the files, YYYY-MM-DD> <ldraw dir>
  * Every part number is looked up in this program's own parts database. What is not there is marked, never replaced silently:
  *   0 the same part, 1 the same shape without its print, 2 another mould of the same part, 3 not in the database
  */
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { PartsLibrary } from '../src/core/parts/library.ts';
 import colors from '../src/core/parts/colors.json' with { type: 'json' };
 
-const [dir, date] = process.argv.slice(2);
-if (!dir || !/^\d{4}-\d\d-\d\d$/.test(date ?? '')) throw new Error('Usage: node scripts/build-sets.ts <folder> <YYYY-MM-DD>');
+const [dir, date, ldraw] = process.argv.slice(2);
+if (!ldraw || !/^\d{4}-\d\d-\d\d$/.test(date)) throw new Error('Usage: node scripts/build-sets.ts <folder> <YYYY-MM-DD> <ldraw dir>');
 const SHARDS = 96;
 const OUT = new URL('../public/sets/', import.meta.url);
 
@@ -214,6 +214,49 @@ const e = gzipSync(
 );
 writeFileSync(new URL('elements.bin', OUT), e);
 bytes += e.length;
+// Which parts stand for each other when a model is compared with a parts list: moulds and prints of one part, not what Rebrickable
+// calls alternates, because a pin with friction and one without do different work…
+const up = new Map<string, string>();
+const family = (n: string): string => {
+  let k = n;
+  while (up.has(k)) k = up.get(k)!;
+  return k;
+};
+const join = (a: string, b: string) => {
+  const [x, y] = [family(a), family(b)];
+  if (x !== y) up.set(x, y);
+};
+for (const [rel, child, parent] of rows('part_relationships'))
+  if ('MPT'.includes(rel)) join(lib.resolve(child) ?? child, lib.resolve(parent) ?? parent);
+for (const r of lib.rows) {
+  const base = lib.resolve(r.id.replace(/(?<=\d[a-z]?)(p[a-z0-9]{1,4}|pr\d+)$/, ''));
+  if (base && base !== r.id) join(r.id, base);
+}
+const kin = new Map<string, string[]>();
+for (const r of lib.rows) kin.set(family(r.id), [...(kin.get(family(r.id)) ?? []), r.id]);
+// …and the pieces that LDraw makes a part of. Springs are left out, because model files draw them in their own way.
+const madeOf = (id: string, depth = 0): string[] => {
+  const f = `${ldraw}/parts/${id}.dat`;
+  if (depth > 3 || !existsSync(f)) return [];
+  const t = readFileSync(f, 'utf8');
+  const moved = /^0 ~Moved to (\S+)/.exec(t);
+  if (moved) return madeOf(moved[1], depth + 1);
+  if (/^\s*[345]\s/m.test(t)) return [];
+  const refs = [...t.matchAll(/^\s*1\s+(?:\S+\s+){13}(.+?)\s*$/gm)].map(m => lib.resolve(m[1].toLowerCase().replace(/\.dat$/, '')));
+  return refs.every(Boolean) ? refs.map(r => r!).filter(r => !/Spring/.test(lib.byId.get(r)!.name)) : [];
+};
+const made: Record<string, string[]> = {};
+for (const r of lib.rows) {
+  const l = [r.id, r.id + '-f1'].map(i => madeOf(i)).find(x => x.length);
+  if (l && (l.length > 1 || family(l[0]) !== family(r.id))) made[r.id] = l;
+}
+{
+  const groups = [...kin.values()].filter(g => g.length > 1);
+  const z = gzipSync(JSON.stringify({ kin: groups, made }), { level: 9 });
+  writeFileSync(new URL('kin.bin', OUT), z);
+  bytes += z.length;
+  console.log(groups.length, 'families of parts,', Object.keys(made).length, 'parts made of pieces');
+}
 // how long and how often each part was in official sets, for the parts database: this says which parts belong to Technic
 const top = new Map(themes.map(([id, name, up]) => [id, [name, up] as const]));
 const technic = (id: number): boolean => {

@@ -11,7 +11,10 @@ test('finds a set, lays its parts out and compares it with the model', async ({ 
   const set = page.getByTestId('set');
   await expect(set).toContainText('42115');
   await expect(set).toContainText('3,682 of 3,696 parts are in this program.');
-  await expect(set).toContainText('no verified 3D file of the finished set');
+  // the model that comes with the program says how complete it is and who built it
+  await expect(page.getByTestId('built')).toContainText(/3,6\d\d of the 3,696 parts of the set \(9\d%\)/);
+  await expect(page.getByTestId('built')).toContainText('Jens Brühl');
+  await expect(set).toContainText('They are not files of the LEGO Group');
   // the search takes Polish words too
   await page.getByLabel('Search', { exact: true }).fill('koparka 2005');
   await expect(set).toContainText('8419');

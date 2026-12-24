@@ -106,7 +106,7 @@ const moved = (p: Placed, k: number, d: number): Placed => {
   m[k] += d;
   return { ...p, m };
 };
-const linked = (a: Placed, b: Placed) => findConnections([a, b]).length > 0;
+const linked = (a: Placed, b: Placed) => findConnections([a, b]).length;
 const collides = (a: Placed, b: Placed) => {
   const lim = clashThreshold(a.def, b.def, linked(a, b));
   return overlapVolume(a, b, lim * 1.5) > lim;

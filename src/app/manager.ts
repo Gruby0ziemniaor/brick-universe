@@ -37,7 +37,7 @@ import { findConstructions, insert, openShelf } from './library.ts';
 import { openOriginal, remake, remaking, UNREAD } from './remake.ts';
 import { engineering, runEngineering } from './engineering.ts';
 import { lookUp, openNotes } from './notes.ts';
-import { buildFromParts, layOutSet, sets } from './sets.ts';
+import { buildFromParts, layOutSet, models, openBuilt, sets } from './sets.ts';
 
 export interface Action {
   label: string;
@@ -615,7 +615,7 @@ export const TOOLS: Tool[] = [
     required: ['query'],
     run: async i => {
       const q = String(i.query);
-      await sets.open();
+      await Promise.all([sets.open(), models.open()]);
       const l = sets.search(q, 6);
       const open = act('Search in the Find window', 'open_find', { tab: 'sets', query: q });
       if (!l.length)
@@ -625,8 +625,12 @@ export const TOOLS: Tool[] = [
         };
       const best = l.find(s => s.listed);
       return {
-        text: `Official sets in the list:\n${l.map(s => `- ${s.num.replace(/-1$/, '')} ${s.name}, ${s.year}, ${s.theme}. ${n(s.parts, 'part')}.${s.listed ? '' : ' No parts list.'}`).join('\n')}`,
+        text: `Official sets in the list:\n${l.map(s => `- ${s.num.replace(/-1$/, '')} ${s.name}, ${s.year}, ${s.theme}. ${n(s.parts, 'part')}.${s.listed ? '' : ' No parts list.'}${models.has(s.num) ? ' Finished model in the program.' : ''}`).join('\n')}`,
         actions: [
+          ...l
+            .filter(s => models.has(s.num))
+            .slice(0, 2)
+            .map(s => act(`Open the model of ${s.num.replace(/-1$/, '')}`, 'open_set_model', { number: s.num })),
           ...(best
             ? [
                 act(`Build ${best.num.replace(/-1$/, '')} from its parts`, 'build_set', { number: best.num }),
@@ -636,6 +640,40 @@ export const TOOLS: Tool[] = [
           open,
         ],
         data: l,
+      };
+    },
+  },
+  {
+    name: 'open_set_model',
+    label: 'Opened the model of a set',
+    description:
+      'Opens the finished digital model of an official Technic set as a new project, when the program has one (about 180 sets, from the LDraw Official Model Repository, made by builders after the instructions, not by LEGO). Says how many parts of the set are in it. For other sets it opens an empty project with the parts list beside it, and says that there is no model.',
+    properties: {
+      number: { type: 'string' },
+      title: { type: 'string', description: 'which of the models of the set, when it has several' },
+    },
+    required: ['number'],
+    run: async i => {
+      await Promise.all([sets.open(), models.open()]);
+      const s = sets.get(String(i.number));
+      if (!s) return { text: `There is no set ${i.number} in the list.` };
+      const name = `${s.num.replace(/-1$/, '')} ${s.name}`;
+      const l = models.of(s.num);
+      if (!l.length) {
+        if (!s.listed) return { text: `The program has neither a finished model nor a parts list of ${name}.` };
+        await buildFromParts(s);
+        return {
+          text: `The program has no finished model of ${name}, so its parts are on the left. The list says which parts there are, not where they go: follow the building instructions, and the program counts what is already in the model. If you have a model file from Studio (.io, .ldr, .mpd), open it and I will compare it with the list.`,
+        };
+      }
+      const m = l.find(x => i.title && x.title.toLowerCase() === String(i.title).toLowerCase()) ?? l.find(x => !x.title) ?? l[0];
+      await openBuilt(s, m);
+      return {
+        text: `The model of ${name} is open. It has ${n(m.used, 'part')} of the ${m.total.toLocaleString('en')} in the set. Builders made it after the instructions; it is not a file of the LEGO Group.`,
+        actions: l
+          .filter(x => x !== m)
+          .slice(0, 4)
+          .map(x => act(x.title || 'Main model', 'open_set_model', { number: s.num, title: x.title })),
       };
     },
   },
@@ -661,7 +699,7 @@ export const TOOLS: Tool[] = [
     name: 'build_set',
     label: 'Opened the parts of a set',
     description:
-      'Opens an empty project with the parts list of an official set beside it, to put the model together by hand after its instructions. The program has no 3D file of official sets and never claims to rebuild one by itself.',
+      'Opens an empty project with the parts list of an official set beside it, to put the model together by hand after its instructions. Where the program has a finished model, open_set_model opens it; otherwise it never claims to rebuild a set by itself.',
     properties: { number: { type: 'string' } },
     required: ['number'],
     run: async i => {

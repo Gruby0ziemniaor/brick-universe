@@ -3,7 +3,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { lib } from '../lib.ts';
 import type { PartsLibrary } from '../../src/core/parts/library.ts';
 import { findConnections, type Placed } from '../../src/core/connect/connect.ts';
-import { findClashes, pairKey } from '../../src/core/analysis/collide.ts';
+import { findClashes, pairCounts } from '../../src/core/analysis/collide.ts';
 import { assemble } from '../../src/core/sim/assemble.ts';
 import { buildTrains, nullspace, ratioFrom } from '../../src/core/sim/drivetrain.ts';
 import { initPhysics, Simulation, SURFACES, qaxis, qrot, G } from '../../src/core/sim/simulation.ts';
@@ -28,7 +28,7 @@ async function parts(k: Kit) {
 const analyse = (ps: Placed[]) => {
   const cs = findConnections(ps);
   const m = assemble(ps, cs);
-  return { cs, m, trains: buildTrains(m), clashes: findClashes(ps, new Set(cs.map(c => pairKey(c.a, c.b)))) };
+  return { cs, m, trains: buildTrains(m), clashes: findClashes(ps, pairCounts(cs)) };
 };
 const floor = (s: Simulation, surface = SURFACES.asphalt) => s.addFloor(surface);
 

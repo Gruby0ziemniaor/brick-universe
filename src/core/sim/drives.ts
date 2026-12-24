@@ -310,6 +310,11 @@ export function findLoops(ps: Placed[], conns: Connection[]) {
   }
   return loops;
 }
+/** Links or pistons that no wheel or crank leads: they stay in their places on the body `to`, or by themselves without one. */
+export interface Still {
+  parts: Placed[];
+  to?: number;
+}
 export const wrapR = (pitch: number, teeth: number) => pitch / (2 * Math.sin(Math.PI / teeth));
 
 export function findBelts(
@@ -319,9 +324,14 @@ export function findBelts(
   hinges: Hinge[],
   axisOf: (p: Placed) => { c: V3; a: V3 },
   rate: (island: number, seenFrom: number, p: V3, a: V3) => Row | null,
-): { belts: Belt[]; rows: Row[] } {
+  massOf: (island: number) => number,
+): { belts: Belt[]; rows: Row[]; still: Still[] } {
   const belts: Belt[] = [],
-    rows: Row[] = [];
+    rows: Row[] = [],
+    still: Still[] = [];
+  /** what turns with the wheel's axle in it, the heaviest first */
+  const around = (w: { island: number }) =>
+    [...new Set(hinges.flatMap(h => (h.a === w.island ? [h.b] : h.b === w.island ? [h.a] : [])))].sort((a, b) => massOf(b) - massOf(a));
   for (const links of loops) {
     const { pitch, thick } = links[0][0].def.role.tread!;
     const n = unit(xd(links[0][0].m, [1, 0, 0]));
@@ -341,25 +351,42 @@ export function findBelts(
       return r;
     };
     const wheels: Belt['wheels'] = [];
+    const wide = links[0][0].def.bb[3] - links[0][0].def.bb[0];
     for (const p of ps) {
       const teeth = p.def.role.sprocket && pitch === 30 ? p.def.role.sprocket : pitch === 16 ? p.def.role.gear?.teeth : undefined;
       if (!teeth || teeth < 6) continue;
       const { c, a } = axisOf(p);
-      if (Math.abs(dot(a, n)) < 0.999 || Math.abs(dot(sub(c, mid), n)) > 12 || !inside(c)) continue;
+      // a wide link runs on two gears side by side
+      if (Math.abs(dot(a, n)) < 0.999 || Math.abs(dot(sub(c, mid), n)) > Math.max(12, wide / 2 - 4) || !inside(c)) continue;
       // the links of the narrow chain are two teeth of an ordinary gear long
       const r = wrapR(pitch, pitch === 16 ? teeth / 2 : teeth);
       const near = Math.min(...pins.map(q => norm(cross(sub(q, c), n))));
-      if (Math.abs(near - r) > 4) continue;
+      if (Math.abs(near - r) > (pitch === 16 ? 5 : 9)) continue;
       wheels.push({ part: p.id, island: islandOf.get(p.id)!, c, r });
     }
-    if (!wheels.length) continue;
-    const cand = new Set(hinges.flatMap(h => (h.a === wheels[0].island ? [h.b] : h.b === wheels[0].island ? [h.a] : [])));
+    if (!wheels.length) {
+      still.push({ parts: links.flat() });
+      continue;
+    }
+    const cand = around(wheels[0]);
     let best: { carrier: number; t: Row[] } | undefined;
     for (const x of cand) {
       const t = wheels.map(w => (w.island === x ? null : rate(w.island, x, w.c, n)));
       if (t.every(q => q?.length) && (!best || t.flat().length < best.t.flat().length)) best = { carrier: x, t: t as Row[] };
     }
-    if (!best) continue;
+    if (!best) {
+      // the wheels have no body in common, as the two of a motorcycle with a swing arm: each is seen from what carries it
+      const own = wheels.map(w =>
+        around(w)
+          .flatMap(x => rate(w.island, x, w.c, n) ?? [])
+          .slice(0, 1),
+      );
+      if (own.every(q => q.length)) best = { carrier: cand[0], t: own };
+    }
+    if (!best) {
+      still.push({ parts: links.flat(), to: cand[0] ?? wheels[0].island });
+      continue;
+    }
     const scale = (t: Row, k: number): Row => t.map(([h, c]) => [h, c * k]);
     best.t.slice(1).forEach((t, i) => rows.push(joinRows(scale(best!.t[0], 1), scale(t, -wheels[i + 1].r / wheels[0].r))));
     // the way the links are counted, seen where the first wheel carries them
@@ -385,7 +412,7 @@ export function findBelts(
       ),
     });
   }
-  return { belts, rows };
+  return { belts, rows, still };
 }
 const joinRows = (a: Row, b: Row): Row => {
   const m = new Map<number, number>();
@@ -475,24 +502,28 @@ export function findPistons(
   islandOf: Map<number, number>,
   hinges: Hinge[],
   rate: (island: number, seenFrom: number, p: V3, a: V3) => Row | null,
-): Piston[] {
+): { pistons: Piston[]; still: Still[] } {
+  const still: Still[] = [];
   const cylinders = ps.filter(p => /^Technic (Engine Cylinder|Cylinder Half)/.test(p.def.name));
-  return picked.flatMap(({ rod, piston, crank, pin }) => {
+  const pistons = picked.flatMap(({ rod, piston, crank, pin }) => {
+    const stay = (to?: number) => (still.push({ parts: [rod, piston], to }), []);
     const bore = unit(xd(piston.m, [0, 1, 0])),
       at = xf(piston.m, [0, 0, 0]);
     const cyl = cylinders.find(
       c => norm(cross(sub(xf(c.m, [0, 20, 0]), at), bore)) < 3 && Math.abs(dot(sub(xf(c.m, [0, 20, 0]), at), bore)) < 40,
     );
-    if (!cyl) return [];
+    if (!cyl) return stay();
     const block = islandOf.get(cyl.id)!,
       isl = islandOf.get(crank.id)!;
     const way = xd(rod.m, [0, 0, 1]);
     const own = hinges.find(h => (h.a === isl || h.b === isl) && Math.abs(dot(h.axis, way)) > 0.999);
-    if (!own) return [];
+    if (!own) return stay(block);
     const { p: c, axis: a } = own;
-    const turn = isl === block ? null : rate(isl, block, c, a);
-    return turn?.length ? [{ rod, piston, crank: crank.id, block, c, n: a, pin, bore, turn }] : [];
+    // the cylinders of a V engine can hang on a body of their own beside the one in which the crankshaft turns
+    const turn = isl === block ? null : (rate(isl, block, c, a) ?? rate(isl, own.a === isl ? own.b : own.a, c, a));
+    return turn?.length ? [{ rod, piston, crank: crank.id, block, c, n: a, pin, bore, turn }] : stay(block);
   });
+  return { pistons, still };
 }
 export function pistonShape(k: Piston, angle: number): { id: number; m: Mat }[] {
   const spin = (v: V3, t: number): V3 => {

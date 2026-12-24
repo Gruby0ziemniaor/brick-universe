@@ -8,7 +8,7 @@ Brick Universe is an independent program. LEGO® is a trademark of the LEGO Grou
 
 ## Install on Windows
 
-1. Run `Brick-Universe-Setup-1.2.0.exe`.
+1. Run `Brick-Universe-Setup-1.3.0.exe`.
 2. The installer is not signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
 3. Choose the folder. Shortcuts appear on the desktop and in the Start menu, and `.brick` files open with the program.
 
@@ -25,13 +25,13 @@ The same program also runs as a private page in Claude, with nothing to install.
 | Screen | What you can do |
 |---|---|
 | **Projects** | Create, open, rename, duplicate, delete with undo, sort into folders, import and export, go back to earlier versions, continue an unfinished AI build |
-| **Build** | Search 14,073 parts, place them with snapping at real studs, holes, axles and pins, rotate, paint, copy, mirror, line up, measure, undo. The panel shows what fits on a part and what could replace it. Groups work as layers |
+| **Build** | Search 22,634 parts, place them with snapping at real studs, holes, axles and pins, rotate, paint, copy, mirror, line up, measure, undo. The panel shows what fits on a part and what could replace it. Groups work as layers |
 | **LEGO TECHNIC ONLY** | A mode in which no brick or plate gets into the model, from the library, by hand or from the AI. The AI builds cars, a tipper, tractor, motorcycle, excavator, crane, bulldozer, tank, robot, arm, piston engine, gearbox and pump jack from Technic parts alone |
 | **Disassemble** | One button takes a model apart into named assemblies, all at once or step by step, and puts it back together. An assembly can be looked at alone, exchanged or saved |
 | **Engineering report** | Follows shafts and gears, presses the suspension down, turns the steering, and says what is in order and what is not |
 | **Changed copy** | Describe a change: the original stays, a second version is made, and both are compared |
 | **AI build** | Describe a model in Polish or English, with its drive, suspension, size and colours. It asks when the main choice is open, plans, builds and checks in the background, says what it cannot do, and can be cancelled |
-| **Find** | 29,001 official sets, 21,435 of them with a parts list, searched by number, name, year, kind or element number, 35 real vehicles with sourced dimensions, and constructions to use again: chassis, suspensions, gears and your own |
+| **Find** | 29,001 official sets, 21,435 of them with a parts list and 181 Technic sets with a finished digital model that opens whole, searched by number, name, year, kind or element number, 35 real vehicles with sourced dimensions, and constructions to use again: chassis, suspensions, gears and your own |
 | **World** | Drive, dig, lift and float in one open world with nine places. Watch the shock absorbers and motors while driving. Keys, mouse, on-screen levers and gamepads |
 | **Test lab** | A test hall and an outdoor track with sixteen tests: a wall at the end of a run-up of 5 to 50 m, a flood that fills the whole hall, wind, earthquake, suspension track and more. Seven cameras, a replay, a report and a comparison of two tests |
 | **Check** | Overlaps, loose parts, strength, weight on each wheel, symmetry, requirements you set, and improvements shown beside the original, which change nothing until you accept them |
@@ -41,8 +41,9 @@ The same program also runs as a private page in Claude, with nothing to install.
 ### What is real and what is not
 
 - Every part comes from the LDraw parts library. A part that is not in it is never shown as one that is.
-- For an official set the program knows **which parts** it has, not **how they are joined**. There is no verified 3D file of the finished sets in it, so it does not show one. A model "of that vehicle" is the program's own design, and it says so.
-- The list of sets is that of 23 December 2026. The part library is older (LDraw, June 2022), so newer sets contain parts that the program does not have: about 4 % of the pieces in sets of 2023 and 9 % in those of 2026. It counts and names them, and never puts another part in their place. The Windows program can look up sets that came later with your own Rebrickable key.
+- For 181 official Technic sets the program has finished digital models, 278 in all, from the LDraw Official Model Repository. Builders made them after the instructions; they are not files of the LEGO Group. How many parts of the set are in each one was counted and stands beside it: 10 are complete, 143 have at least 95 %. Hoses, cables and stickers are missing. 42173 has no such model.
+- For every other set the program knows **which parts** it has, not **how they are joined**, and it shows no finished model. A model "of that vehicle" is the program's own design, and it says so.
+- The list of sets is that of 23 December 2026. The part library is that of LDraw of 29 November 2026. About 2 % of the pieces in sets of more than 200 parts are still not in it. The program counts and names them, and never puts another part in their place. The Windows program can look up sets that came later with your own Rebrickable key.
 
 ## Optional services
 

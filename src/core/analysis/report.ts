@@ -1,7 +1,7 @@
 /** A full check-up of a model: how it is held together, what overlaps, what moves, whether it stands. */
 import type { Placed, Connection } from '../connect/connect.ts';
 import { findConnections } from '../connect/connect.ts';
-import { findClashes, pairKey, type Clash } from './collide.ts';
+import { findClashes, pairCounts, type Clash } from './collide.ts';
 import { selfWeight, standing } from './structure.ts';
 import { assemble, type Mechanism } from '../sim/assemble.ts';
 import { buildTrains, evenRates } from '../sim/drivetrain.ts';
@@ -137,7 +137,7 @@ export function analyse(
   o.progress?.(0.05, 'Finding connections');
   const conns = o.conns ?? findConnections(ps);
   o.progress?.(0.35, 'Looking for overlaps');
-  const clashes = findClashes(ps, new Set(conns.map(c => pairKey(c.a, c.b))));
+  const clashes = findClashes(ps, pairCounts(conns));
   o.progress?.(0.6, 'Working out what moves');
   const m = assemble(ps, conns);
   const pieces = m.components

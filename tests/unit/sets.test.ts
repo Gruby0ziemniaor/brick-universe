@@ -76,7 +76,7 @@ describe('a parts list', () => {
     expect(S.get('42173')).toMatchObject({ year: 2024, parts: 801 });
     expect(c.total).toBe(801);
     expect(lots.filter(l => l.spare).length).toBeGreaterThan(5);
-    expect(c.missing).toBeGreaterThan(20);
+    expect(c.missing).toBeGreaterThan(5);
     expect(c.missing / c.total).toBeLessThan(0.15);
     for (const l of lots.filter(l => l.how === 3)) {
       expect(l.part, l.num).toBe('');

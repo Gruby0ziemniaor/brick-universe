@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { findClashes, pairKey } from '../../src/core/analysis/collide.ts';
+import { findClashes, pairCounts } from '../../src/core/analysis/collide.ts';
 import { cornerOf } from '../../src/core/analysis/insight.ts';
 import { balance } from '../../src/core/analysis/insight.ts';
 import { findConnections, type Placed } from '../../src/core/connect/connect.ts';
@@ -42,7 +42,7 @@ describe('what fits on a part', () => {
         const cs = findConnections(ps);
         expect(cs.length, f.part).toBe(f.points);
         expect(cs.length, f.part).toBeGreaterThan(0);
-        expect(findClashes(ps, new Set(cs.map(c => pairKey(c.a, c.b)))), f.part).toEqual([]);
+        expect(findClashes(ps, pairCounts(cs)), f.part).toEqual([]);
       }
     },
   );

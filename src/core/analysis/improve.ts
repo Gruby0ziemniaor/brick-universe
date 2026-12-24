@@ -196,9 +196,11 @@ export function brace(lib: PartsLibrary, items: Item[], ps: Placed[], cs: Connec
               continue;
             const m: Mat = [x + dx * 10, y, z + dz * 10, ...(turn ? [0, 0, 1, 0, 1, 0, -1, 0, 0] : [1, 0, 0, 0, 1, 0, 0, 0, 1])];
             const P: Placed = { id: next, def, m };
-            const link = new Set(findConnections([...near, P]).flatMap(k => (k.a === next ? [k.b] : k.b === next ? [k.a] : [])));
+            const link = new Map<number, number>();
+            for (const k of findConnections([...near, P]))
+              if (k.a === next || k.b === next) link.set(k.a === next ? k.b : k.a, (link.get(k.a === next ? k.b : k.a) ?? 0) + 1);
             if (link.size < 2 || !(link.has(weak.a) || link.has(weak.b))) continue;
-            if (near.some(q => overlapVolume(P, q, 2000) > clashThreshold(def, q.def, link.has(q.id)))) continue;
+            if (near.some(q => overlapVolume(P, q, 6000) > clashThreshold(def, q.def, link.get(q.id) ?? 0))) continue;
             found.push({ item: { part, color: color.color, m, ...(color.g === undefined ? {} : { g: color.g }) }, links: link.size });
           }
     }

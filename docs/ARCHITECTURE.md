@@ -82,7 +82,9 @@ Saving writes a temporary file, then renames it. Loading validates every field. 
 
 The mode is a property of the model (`Model.technic`). `Model.commit` takes every part that is not Technic out of a change, so neither the editor, a file, the clipboard nor the AI can bring one in. `src/core/parts/technic.ts` decides what belongs: the official LDraw name, and for wheels, motors and hoses the Technic sets that contain the part. Vehicles and machines of this mode are planned in `technicplan.ts` and put together in `technic.ts`, `machines.ts` and `machinery.ts`; a subject without a tested design is refused.
 
-A set is known by its parts list. The program has no official 3D file of any set and says so. A model of a set is one of three things, and its panel names which: a file made by a builder (.io, .ldr, .mpd) counted against the list, a model the person builds from the list, or a design of the program's own.
+A set is known by its parts list. The program has no file of the LEGO Group of any set and says so. A model of a set is one of four things, and its panel names which: a digital model from the LDraw Official Model Repository that comes with the program, a file made by a builder (.io, .ldr, .mpd), a model the person builds from the list, or a design of the program's own. All are counted against the list.
+
+The models in `public/models` are made by `scripts/build-models.ts` from the files of the repository: only the places of the parts and the names of the assemblies are kept, no shapes. `src/core/sets/models.ts` reads and writes them. Pieces of a joint or a shock absorber that a file draws one by one become the whole part when they stand as in it (`src/core/model/combine.ts`); bent or half pressed ones stay pieces, and `src/core/connect/pieces.ts` still joins them.
 
 The only addresses in the program besides the services are links a person opens in the browser: building instructions at www.lego.com, photos and part pages at rebrickable.com and www.bricklink.com, and the pages the dimensions of vehicles were read from. The program itself never loads them.
 
@@ -92,7 +94,8 @@ The only addresses in the program besides the services are links a person opens 
 - **A kind of model:** a `kind` in `src/core/ai/plan.ts` and a generator in `generators.ts`.
 - **A construction:** an entry in `src/core/library/constructions.ts`. The tests build it and look for overlaps.
 - **A real vehicle:** an entry in `src/core/ai/vehicles.ts`, with the page its numbers come from.
-- **Newer sets:** download the CSV files from rebrickable.com/downloads and run `node scripts/build-sets.ts <folder> <date>`.
+- **Newer sets:** download the CSV files from rebrickable.com/downloads and run `node scripts/build-sets.ts <folder> <date> <ldraw>`.
+- **A newer parts library:** `node scripts/build-parts.ts <ldraw> <shadow library> <out> <earlier parts>`, then `build-joints.ts`, `build-sets.ts` and `build-models.ts`, in this order. Parts that were there before keep their shape and connectors, so that saved projects stay as they are. Connection points that the shadow library lacks are in `scripts/connectors`.
 - **A text:** English in the code, Polish in `src/app/i18n/pl-app.ts` or `pl-core.ts`.
 - **A note of the knowledge base:** an entry in `src/core/brain/brain.ts`, Polish in `src/app/i18n/pl-brain.ts`. People add their own in the program and exchange them as files.
 - **An assembly made of Technic:** an entry in `src/core/library/modules.ts`. The tests build it, look for overlaps and for bricks, and run its motor.

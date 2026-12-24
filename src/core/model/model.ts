@@ -48,6 +48,8 @@ export type Change = {
   label: string;
 };
 
+/** One count for all models: whoever remembers a version never takes another model for the one it has seen. */
+let edits = 0;
 /** The editable document: bricks, groups and motor controls, with undo and redo. */
 export class Model {
   bricks = new Map<number, Brick>();
@@ -83,7 +85,7 @@ export class Model {
     this.technic = !!d.technic;
     this.undoStack = [];
     this.redoStack = [];
-    this.version++;
+    this.version = ++edits;
   }
   toJSON(): ModelData {
     return {
@@ -113,7 +115,7 @@ export class Model {
     if (c.groups) this.groups = dir > 0 ? c.groups.after : c.groups.before;
     if (c.controls) this.controls = dir > 0 ? c.controls.after : c.controls.before;
     if (c.technic) this.technic = dir > 0 ? c.technic.after : c.technic.before;
-    this.version++;
+    this.version = ++edits;
     for (const l of this.listeners) l(c, dir);
   }
   /** In a model made only of Technic, takes out of a change every part that is not Technic. */

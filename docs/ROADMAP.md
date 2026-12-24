@@ -8,6 +8,8 @@ Version 1.1 added: the Polish interface; mechanical wishes, questions and requir
 
 Version 1.2 added: LEGO TECHNIC ONLY, with thirteen kinds of vehicles and machines made of Technic parts alone, cars with four bodies; chains and chain tracks, worm gears, linear actuators, pneumatic cylinders, piston engines and a gearbox with driving rings that work in the simulation; the engineering knowledge base, open to one's own notes; the card of a part; sets by kind, year and element, building from a parts list, and models from BrickLink Studio; taking apart step by step; changed copies with a comparison; the engineering report; assemblies checked against the model before they are added.
 
+Version 1.3 added: the LDraw parts library of 29 November 2026, 8,561 parts more; 278 finished digital models of 181 official Technic sets from the LDraw Official Model Repository, with their builders' names and a count of their parts; the simulation of models with thousands of parts; motor figures after independent measurements
+
 ## Known limits
 
 | Area | Not there yet |
@@ -18,14 +20,14 @@ Version 1.2 added: LEGO TECHNIC ONLY, with thirteen kinds of vehicles and machin
 | Suspension | Built and simulated: double wishbones on two or four wheels, and a swinging solid rear axle for trucks. Not built: MacPherson struts, multi-link axles, ride height that can be changed while driving, and solid axles on cars. The program says so when you ask for them |
 | Drive | Front, rear or all four wheels, with a differential in each driven axle. There is no differential between the axles, and no vehicle has a gearbox that shifts while driving |
 | Joints | Universal joints turn evenly, real ones do not quite. Links that form a closed chain, such as steering rods, are not checked for touching the frame while they move |
-| Official sets | Parts lists only, state of 23 December 2026. Parts that came out after June 2022 are not in the part library, so a set of 2026 lacks about 9 % of its pieces; the program names them. No 3D files of finished sets, because none could be verified. Files of BrickLink Studio that are locked with a password cannot be opened. Photos are links to Rebrickable |
+| Official sets | Parts lists of 23 December 2026. About 2 % of the pieces are not in the part library; the program names them. Finished models of 181 Technic sets, made by builders and not by the LEGO Group: 10 of the 278 models are complete, 143 have 95 % of the parts or more. 42173 has none. Stickers are left out, hoses and cables mostly. What a file draws half pressed or half pulled out, a shock absorber or an actuator in pieces, stands still in the simulation. Files of BrickLink Studio that are locked with a password cannot be opened. Photos are links to Rebrickable |
 | Improvements | Joints, loose and double parts, gears for speed, softer or harder springs. It does not redesign a whole model |
 | Materials | Bricks do not bend. A joint holds or lets go |
 | Joint strength | Engineering estimates, not manufacturer data or tests of every part |
 | AI builder | Offline it knows twenty-two kinds of model: vehicles, machines, buildings, aircraft, ships, robots, armour, gearboxes and engines. For anything else it says that it did not recognise the subject and builds an abstract sculpture. Free subjects need Claude. Interiors are simple |
 | Mech suit | Rolls on hidden wheels. It does not walk on two legs |
 | Digging | The bucket moves loose gravel. The ground itself does not change shape |
-| Language | Polish and English. In the Polish interface about 1,500 of the 12,700 names in the part library are Polish: the usual bricks, plates, tiles, slopes, beams, axles, gears, motors and everything the built-in models use. The others, mostly printed and rare parts and stickers, stay English. The search understands Polish words |
+| Language | Polish and English. In the Polish interface about 1,800 of the 20,800 names in the part library are Polish: the usual bricks, plates, tiles, slopes, beams, axles, gears, motors and everything the built-in models use. The others, mostly printed and rare parts and stickers, stay English. The search understands Polish words |
 | Updates | By running a newer installer. Automatic updates need a place to publish them |
 
 ## Written but not tested
@@ -40,5 +42,4 @@ Version 1.2 added: LEGO TECHNIC ONLY, with thirteen kinds of vehicles and machin
 2. Rubber tracks.
 3. Walking for robots and mechs.
 4. Signed installer and automatic updates.
-5. A newer parts library, with the parts since June 2022.
-6. Control of real hubs over Bluetooth, tested with the hardware.
+5. Control of real hubs over Bluetooth, tested with the hardware.

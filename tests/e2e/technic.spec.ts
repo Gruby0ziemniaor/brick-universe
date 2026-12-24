@@ -86,8 +86,8 @@ test('official Technic sets are found by kind and year, and one is built from it
     await p.getByLabel('Search', { exact: true }).fill(num);
     await expect(set).toContainText(num);
   }
-  // a parts list is not a finished model, and it says so
-  await expect(set).toContainText('no verified 3D file of the finished set');
+  // what comes with the program is the work of builders, and it says so
+  await expect(set).toContainText('They are not files of the LEGO Group');
   await set.getByRole('button', { name: 'Build it from its parts' }).click();
   const kit = p.getByTestId('kit');
   await expect(kit).toContainText('The list says which parts there are, not where they go');

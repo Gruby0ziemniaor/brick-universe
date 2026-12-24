@@ -9,8 +9,12 @@ const bytes = (base64: string) => {
   for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
   return b;
 };
-export function partsSource(base: string, dir: 'parts' | 'sets' = 'parts') {
-  const failed = dir === 'parts' ? 'Could not read the parts database' : 'Could not read the list of sets';
+export function partsSource(base: string, dir: 'parts' | 'sets' | 'models' = 'parts') {
+  const failed = {
+    parts: 'Could not read the parts database',
+    sets: 'Could not read the list of sets',
+    models: 'Could not read the digital models',
+  }[dir];
   const read = async (f: string) => {
     const r = await fetch(new URL(`${dir}/${f}`, base));
     if (!r.ok) throw new Error(`${failed} (${f})`);

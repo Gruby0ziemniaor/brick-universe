@@ -1,0 +1,2 @@
+0 // Connection points that the LDCad shadow library lacks, read from the drawing of the part: seat in the wheel rim 2998
+0 !LDCAD SNAP_CYL [group=techWhlCon1] [gender=M] [caps=none] [secs=S 17 32] [center=true] [pos=0 2 0]

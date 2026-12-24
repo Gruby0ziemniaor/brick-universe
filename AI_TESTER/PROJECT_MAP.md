@@ -73,6 +73,9 @@ src/core/  ◄────┴─────────┘     everything that 
 | `src/core/analysis/engineer.ts` | the engineering report | Check |
 | `src/core/sets/kinds.ts` | what a set is about, told from its name | Find, Official sets |
 | `src/core/model/studio-io.ts` | files of BrickLink Studio | Import |
+| `src/core/sets/models.ts` | the digital models of official sets that come with the program | Find, Official sets |
+| `src/core/connect/pieces.ts`, `src/core/connect/square.ts`, `src/core/connect/carry.ts` | joints drawn in pieces; small inaccuracies of a file; loose parts that ride along | models from files, World |
+| `src/core/model/combine.ts` | pieces of one part in a file become the part | Import |
 | `src/core/sets/sets.ts` | official sets, their parts lists, element numbers | Find, Official sets |
 | `src/core/instructions/steps.ts` | building order | manual |
 | `src/core/pricing/bom.ts` and neighbours | parts list, estimate, Excel, savings | counting, cost |
@@ -91,6 +94,7 @@ src/core/  ◄────┴─────────┘     everything that 
 | `electron/main.ts` | window, safety settings, files, updates | desktop program |
 | `electron/claude.ts`, `electron/offers.ts` | Claude, BrickLink, Rebrickable | services |
 | `public/parts/` | the packed parts database; made by `scripts/build-parts.ts`, do not edit | |
+| `public/models/` | the packed digital models of sets; made by `scripts/build-models.ts`, do not edit | |
 | `public/sets/` | the packed list of sets; made by `scripts/build-sets.ts`, do not edit | |
 
 ## Units, important for every physics test

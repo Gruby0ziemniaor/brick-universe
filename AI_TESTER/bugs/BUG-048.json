@@ -1,0 +1,40 @@
+{
+ "id": "BUG-048",
+ "title": "A large model starts with the workshop between it and the camera",
+ "severity": "Medium",
+ "status": "open",
+ "area": "world",
+ "cases": [
+  "TEC-16"
+ ],
+ "description": "The camera behind a model stands at nearly twice its length. For a model of 60 cm and more that was inside or behind the workshop hall.",
+ "steps": [
+  "Open 8880 or 42082",
+  "World"
+ ],
+ "expected": "The model can be seen.",
+ "actual": "A yellow wall, or a red building with the crane behind it.",
+ "evidence": [],
+ "suspect": [
+  "src/world/world.ts",
+  "src/core/world/layout.ts"
+ ],
+ "recommendation": "Start at the nearest spot where the model and the line to the camera are free.",
+ "found": {
+  "time": "2026-12-24T18:55:30.444Z",
+  "version": "1.3.0",
+  "hash": "434c1b4961711fc7",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-24T18:55:30.603Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.3.0",
+   "hash": "434c1b4961711fc7",
+   "note": "Found in the development version of 1.3.0 and written down after the repair."
+  }
+ ]
+}

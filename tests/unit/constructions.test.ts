@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test } from 'vitest';
-import { findClashes, pairKey } from '../../src/core/analysis/collide.ts';
+import { findClashes, pairCounts } from '../../src/core/analysis/collide.ts';
 import { findConnections } from '../../src/core/connect/connect.ts';
 import { fromFile, isConstructions, KINDS, makeTemplate, TEMPLATES, toFile } from '../../src/core/library/constructions.ts';
 import { Model } from '../../src/core/model/model.ts';
@@ -27,7 +27,7 @@ describe('built-in constructions', () => {
     const cs = findConnections(ps);
     const a = assemble(ps, cs);
     expect(a.components).toHaveLength(1);
-    expect(findClashes(ps, new Set(cs.map(c => pairKey(c.a, c.b))))).toHaveLength(0);
+    expect(findClashes(ps, pairCounts(cs))).toHaveLength(0);
     expect(buildTrains(a).filter(x => x.locked)).toHaveLength(0);
     // something in it moves
     expect(a.hinges.length).toBeGreaterThan(id.startsWith('tech-') ? 0 : 3);

@@ -4,7 +4,7 @@ import { lib } from '../lib.ts';
 import type { PartsLibrary } from '../../src/core/parts/library.ts';
 import { Kit } from '../../src/core/ai/kit.ts';
 import { trailChassis, type TrailSpec } from '../../src/core/ai/technic.ts';
-import { findClashes, pairKey } from '../../src/core/analysis/collide.ts';
+import { findClashes, pairCounts } from '../../src/core/analysis/collide.ts';
 import { findConnections, type Placed } from '../../src/core/connect/connect.ts';
 import { assemble } from '../../src/core/sim/assemble.ts';
 import { buildTrains, evenRates, ratioFrom } from '../../src/core/sim/drivetrain.ts';
@@ -30,7 +30,7 @@ async function chassis(o: TrailSpec = {}) {
 describe('wishbone chassis', () => {
   it('is one piece of real parts that do not run into each other', async () => {
     const { ps, cs } = await chassis();
-    expect(findClashes(ps, new Set(cs.map(c => pairKey(c.a, c.b))))).toEqual([]);
+    expect(findClashes(ps, pairCounts(cs))).toEqual([]);
     const m = assemble(ps, cs);
     expect(m.components.length).toBe(1);
     expect(m.springs.length).toBe(8);
@@ -58,7 +58,7 @@ describe('truck chassis with a swinging solid axle', () => {
   it('is one piece without clashes, whichever wheels are driven', async () => {
     for (const drive of ['all', 'rear', 'front'] as const) {
       const { ps, cs } = await chassis({ solid: true, drive });
-      expect(findClashes(ps, new Set(cs.map(c => pairKey(c.a, c.b)))), drive).toEqual([]);
+      expect(findClashes(ps, pairCounts(cs)), drive).toEqual([]);
       const m = assemble(ps, cs);
       expect(m.components.length, drive).toBe(1);
       expect(m.springs.length, drive).toBe(4);

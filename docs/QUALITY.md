@@ -105,8 +105,10 @@ The installer of 1.2.0 was unpacked and compared: the program code inside it is,
 - On a computer without a graphics card the program works, but slowly, and the simulation runs slower than real time.
 - Joint strengths, tyre grip, water and wind are estimates. The lab compares designs well, but its numbers are not guarantees for real bricks.
 - Universal joints run evenly in the simulation; real ones speed up and slow down a little within each turn.
-- The part library is that of LDraw from June 2022. Newer sets contain parts that it lacks: about 4 % of the pieces in sets of 2023, 9 % in those of 2026 (measured on every ninth set above 200 pieces). The program counts and names them.
-- In the Polish interface most names of printed and rare parts are still English (about 11,000 of 12,700).
+- The part library is that of LDraw of 29 November 2026. It lacks about 2 % of the pieces in sets (measured on every ninth set above 200 pieces; 2.2 % for 2023, 1.4 % for 2026). The program counts and names them.
+- The 278 models of official sets were made by hand by their builders. Of 161,479 parts, 1,040 (0.6 %) are joined to nothing in the files, and 1,877 pairs of parts overlap more than they should. The Check panel shows this for each model. In the world and in the lab the loose parts are held where they are.
+- Models above 900 parts collide with rougher shapes, exact to half a centimetre.
+- In the Polish interface most names of printed and rare parts are still English (about 19,000 of 20,800). Of the parts in the 278 set models, 98 % have a Polish name.
 - A crash that breaks a model of 2,000 parts into hundreds of pieces is worked out slowly: on the test computer 4 seconds took up to two and a half minutes. The replay runs at normal speed.
 - Two build tools, `minimatch` and `tar`, have published security warnings. They are used only to make the installer and are not inside the program.
 

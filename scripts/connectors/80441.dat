@@ -1,0 +1,2 @@
+0 // Connection points that the LDCad shadow library lacks, read from the drawing of the part: pin hole
+0 !LDCAD SNAP_CYL [gender=F] [caps=none] [secs=R 8 2   R 6 6   R 8 2] [slide=true] [pos=0 0 -5] [ori=1 0 0 0 0 1 0 -1 0]

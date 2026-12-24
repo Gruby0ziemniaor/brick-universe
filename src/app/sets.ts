@@ -4,6 +4,7 @@ import type { ImportResult } from '../core/model/ldraw-io.ts';
 import type { SetRef } from '../core/project/project.ts';
 import { coverage, enough, layOut, ownLots, SetList, supply, type Lot, type OnlineSet, type SetInfo } from '../core/sets/sets.ts';
 import { count } from '../core/text.ts';
+import { ModelList, type SetModel } from '../core/sets/models.ts';
 import { partsSource } from './partsource.ts';
 import { openFiles } from './storage.ts';
 import { create, lib, model, patchSettings, say, settle } from './studio.ts';
@@ -19,6 +20,8 @@ const refOf = (s: SetInfo, how: SetRef['how'], file?: string): SetRef => ({
 const short = (s: SetInfo) => s.num.replace(/-1$/, '');
 
 export const sets = new SetList(partsSource(document.baseURI, 'sets'));
+/** finished digital models of Technic sets that come with the program */
+export const models = new ModelList(partsSource(document.baseURI, 'models'));
 const online = new Map<string, Lot[]>();
 export const lotsOf = async (s: SetInfo): Promise<Lot[]> => online.get(s.num) ?? sets.inventory(s.num);
 
@@ -84,13 +87,26 @@ export async function openModel(r: ImportResult, file: string, s?: SetInfo) {
   await create(
     about ? `${short(about)} ${about.name}` : r.name && r.name !== 'Imported model' ? r.name : file.replace(/\.\w+$/, ''),
     '',
-    { bricks: settle(r.bricks).map((b, i) => ({ ...b, id: i + 1 })) },
+    { bricks: settle(r.bricks).map((b, i) => ({ ...b, id: i + 1 })), groups: r.groups },
     about ? { set: refOf(about, 'file', file) } : undefined,
   );
   if (!about) return null;
   patchSettings({ left: true });
-  const c = supply([...model.bricks.values()], await fetchLots(about), lib);
+  const c = supply([...model.bricks.values()], await fetchLots(about), lib, await sets.kin());
   return { set: about, ...c };
+}
+/** Opens a digital model from the program's own library as a project. Its assemblies become groups. */
+export async function openBuilt(s: SetInfo, m: SetModel) {
+  const o = await models.load(m);
+  await lib.ensure(o.bricks.map(b => b.part));
+  await create(
+    `${short(s)} ${s.name}${m.title ? ` (${m.title})` : ''}`,
+    '',
+    { bricks: settle(o.bricks).map((b, i) => ({ ...b, id: i + 1 })), groups: o.groups },
+    { set: { ...refOf(s, 'model'), by: `${m.by.join(', ')}, ${m.licence}` } },
+  );
+  patchSettings({ left: true });
+  say(`Opened with ${count(m.parts, 'part')}`);
 }
 /** asks for the file of a digital model of this set and opens it */
 export async function openSetFile(s: SetInfo): Promise<boolean> {

@@ -2,7 +2,7 @@
 import { useDeferredValue, useEffect, useMemo, useReducer, useState } from 'react';
 import { ExternalLink, Info, Search } from 'lucide-react';
 import type { SetRef } from '../../core/project/project.ts';
-import { supply, type Lot, type Supply } from '../../core/sets/sets.ts';
+import { supply, type Kin as KinOf, type Lot, type Supply } from '../../core/sets/sets.ts';
 import { fold } from '../../core/text.ts';
 import { colorInfo } from '../../render/colors.ts';
 import type { Editor } from '../editor/editor.ts';
@@ -16,6 +16,8 @@ import { hold } from '../ui/PartCard.tsx';
 /** what a project with a set really is: said in the same words wherever it is shown */
 export const WHAT: Record<SetRef['how'], string> = {
   file: 'Opened from a model file. Such files are made by builders, not by LEGO. How complete it is was counted against the parts list.',
+  model:
+    'A digital model from the LDraw Official Model Repository. Builders made it after the instructions; it is not a file of the LEGO Group. Its parts were counted against the parts list.',
   parts:
     'You are building it from its parts list. The list says which parts there are, not where they go, so the order comes from the instructions.',
   laid: 'These are the parts of the set, sorted on the ground. It is not the finished model.',
@@ -32,6 +34,7 @@ export function Kit({ of, editor }: { of: SetRef; editor: Editor }) {
   const only = useStore(app, s => s.technic);
   const [lots, setLots] = useState<Lot[] | null>(null),
     [error, setError] = useState(''),
+    [kin, setKin] = useState<KinOf>(),
     [q, setQ] = useState(''),
     [show, setShow] = useState<'left' | 'all'>('left'),
     [many, setMany] = useState(120);
@@ -39,6 +42,10 @@ export function Kit({ of, editor }: { of: SetRef; editor: Editor }) {
   const late = useDeferredValue(q);
   useEffect(() => {
     let on = true;
+    void sets.kin().then(
+      k => on && setKin(k),
+      () => {},
+    );
     void sets
       .open()
       .then(() => {
@@ -54,7 +61,7 @@ export function Kit({ of, editor }: { of: SetRef; editor: Editor }) {
       on = false;
     };
   }, [of.num]);
-  const s: Supply | null = useMemo(() => (lots ? supply([...model.bricks.values()], lots, lib) : null), [lots, version]);
+  const s: Supply | null = useMemo(() => (lots ? supply([...model.bricks.values()], lots, lib, kin) : null), [lots, kin, version]);
   const rows = useMemo(() => {
     const w = fold(late).split(/\s+/).filter(Boolean);
     return (s?.lots ?? [])
@@ -82,6 +89,11 @@ export function Kit({ of, editor }: { of: SetRef; editor: Editor }) {
         <p className="soft small" style={{ margin: 0 }}>
           {WHAT[of.how]}
         </p>
+        {of.by && (
+          <p className="muted small" style={{ margin: 0 }}>
+            <span>Built by:</span> <span translate="no">{of.by}</span>
+          </p>
+        )}
         {error && <div className="note bad">{error}</div>}
         {s && (
           <>
@@ -91,6 +103,11 @@ export function Kit({ of, editor }: { of: SetRef; editor: Editor }) {
             <div className="small" data-testid="kit-count">
               {`In the model: ${n(s.used)} of ${n(s.total + s.missing)} parts of the set`}
             </div>
+            {s.other > 0 && (
+              <p className="muted small" style={{ margin: 0 }}>
+                {`${n(s.other)} of these are another version of the same part, or have another print or none.`}
+              </p>
+            )}
             {s.missing > 0 && (
               <p className="muted small" style={{ margin: 0 }}>
                 {`${n(s.missing)} parts of the set are not in the parts database, so the model cannot be complete here.`}

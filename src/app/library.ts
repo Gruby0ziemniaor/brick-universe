@@ -151,7 +151,7 @@ export async function importConstructions(files?: { name: string; data: Uint8Arr
       } else {
         const r = importModel(f.name, f.data, lib);
         if (!r.bricks.length) throw new Error('No usable parts were found in this file.');
-        await keep(r.name || f.name.replace(/\.\w+$/, ''), { bricks: r.bricks, groups: [], controls: [] });
+        await keep(r.name || f.name.replace(/\.\w+$/, ''), { bricks: r.bricks, groups: r.groups, controls: [] });
       }
       n++;
     } catch (e) {

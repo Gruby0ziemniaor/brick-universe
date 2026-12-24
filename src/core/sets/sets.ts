@@ -61,6 +61,7 @@ export interface Element {
 }
 /** narrows a search down; what is left out does not matter */
 export interface SetFilter {
+  /** only sets with these numbers */ only?: (num: string) => boolean;
   /** beginning of the product line, such as "Technic" */ line?: string;
   kind?: SetKind;
   from?: number;
@@ -169,6 +170,7 @@ export class SetList {
     this.read = read;
   }
   /** loads the list once; a failed attempt can be repeated */
+  private related?: Promise<Kin>;
   open(): Promise<void> {
     return (this.opening ??= this.read('sets.bin')
       .then(b => this.parse(text(b)))
@@ -219,13 +221,14 @@ export class SetList {
   }
   /** Sets for a number, a name in English or Polish, a theme, a year or a mix of them; the most likely first. */
   search(q: string, limit = 200, f: SetFilter = {}): SetInfo[] {
-    const some = f.line || f.kind || f.from || f.to;
+    const some = f.line || f.kind || f.from || f.to || f.only;
     const from = some
       ? this.list.filter(
           r =>
             (!f.line || r.path === f.line || r.path.startsWith(f.line + ' /')) &&
             r.year >= (f.from || 0) &&
             r.year <= (f.to || 9999) &&
+            (!f.only || f.only(r.num)) &&
             (!f.kind || isKind(r, f.kind)),
         )
       : this.list;
@@ -303,6 +306,15 @@ export class SetList {
       out.push({ num, name, part: how === 3 ? '' : id || num, how, color, exact, colorName, qty: Math.abs(l[i + 2]), spare: l[i + 2] < 0 });
     }
     return out;
+  }
+  /** which parts count as one another; asked for when a model is compared with a parts list */
+  kin(): Promise<Kin> {
+    return (this.related ??= this.read('kin.bin')
+      .then(b => new Kin(JSON.parse(text(b))))
+      .catch(e => {
+        this.related = undefined;
+        throw e;
+      }));
   }
   private shard(i: number): Promise<Shard> {
     let p = this.shards.get(i);
@@ -468,15 +480,37 @@ export function enough(model: Piece[], lots: Lot[], lib: Pick<PartsLibrary, 'res
   return { total: model.length, exact, shape, lack: [...lack].sort((a, b) => b[1] - a[1]) };
 }
 
+/** Which parts stand for each other when the pieces of a model are counted (sets/kin.bin, made by scripts/build-sets.ts). */
+export class Kin {
+  private group = new Map<string, number>();
+  private pieces: Record<string, string[]>;
+  constructor(data: { kin: string[][]; made: Record<string, string[]> }) {
+    data.kin.forEach((g, i) => g.forEach(id => this.group.set(id, i)));
+    this.pieces = data.made;
+  }
+  /** the same for all moulds and prints of one part */
+  family(id: string): string {
+    const g = this.group.get(id);
+    return g === undefined ? id : '#' + g;
+  }
+  /** the pieces that a part is made of, when a file can draw it in pieces: the two halves of a hinge, a cylinder and its rod */
+  made(id: string): string[] {
+    return this.pieces[id] ?? [];
+  }
+}
 export interface Supply {
   /** pieces of the list that this program has, and how many of them the model holds */ total: number;
   used: number;
+  /** of these: another mould of the part, with another print or none */ other: number;
   /** pieces in the model that the list does not have */ extra: number;
   /** pieces of the list that are not in the parts database */ missing: number;
   lots: { lot: Lot; used: number }[];
 }
-/** How much of a parts list is in a model: colours first, then the same shape in another colour. */
-export function supply(model: Piece[], lots: Lot[], lib: Pick<PartsLibrary, 'resolve'>): Supply {
+/**
+ * How much of a parts list is in a model: colours first, then the same shape in another colour, then another mould or print of the
+ * part, and last parts that the model has in pieces.
+ */
+export function supply(model: Piece[], lots: Lot[], lib: Pick<PartsLibrary, 'resolve'>, kin?: Kin): Supply {
   const id = (p: string) => lib.resolve(p) ?? p;
   const left = new Map<string, number>();
   for (const b of model) {
@@ -493,9 +527,34 @@ export function supply(model: Piece[], lots: Lot[], lib: Pick<PartsLibrary, 'res
   const rest = new Map<string, string[]>();
   for (const [k, n] of left) if (n) rest.set(k.split('|')[0], [...(rest.get(k.split('|')[0]) ?? []), k]);
   for (const r of rows) for (const k of rest.get(id(r.lot.part)) ?? []) take(r, k);
+  let other = 0;
+  if (kin) {
+    const spare = new Map<string, number>();
+    for (const [k, n] of left) if (n) spare.set(kin.family(k.split('|')[0]), (spare.get(kin.family(k.split('|')[0])) ?? 0) + n);
+    left.clear();
+    for (const r of rows) {
+      const f = kin.family(id(r.lot.part));
+      const n = Math.min(r.lot.qty - r.used, spare.get(f) ?? 0);
+      if (!n) continue;
+      r.used += n;
+      other += n;
+      spare.set(f, spare.get(f)! - n);
+    }
+    for (const r of rows) {
+      if (r.used >= r.lot.qty) continue;
+      const need = new Map<string, number>();
+      for (const p of kin.made(id(r.lot.part))) need.set(kin.family(p), (need.get(kin.family(p)) ?? 0) + 1);
+      if (!need.size) continue;
+      const n = Math.min(r.lot.qty - r.used, ...[...need].map(([f, q]) => Math.floor((spare.get(f) ?? 0) / q)));
+      for (const [f, q] of need) spare.set(f, (spare.get(f) ?? 0) - n * q);
+      r.used += n;
+    }
+    for (const [f, n] of spare) left.set(f, n);
+  }
   return {
     total: rows.reduce((s, r) => s + r.lot.qty, 0),
     used: rows.reduce((s, r) => s + r.used, 0),
+    other,
     extra: [...left.values()].reduce((a, b) => a + b, 0),
     missing: lots.reduce((s, l) => s + (l.spare || l.part ? 0 : l.qty), 0),
     lots: rows,

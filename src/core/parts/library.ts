@@ -1,6 +1,7 @@
 import { gunzipSync } from 'fflate';
 import { unpackDelta } from './codec.ts';
-import type { Mat, V3 } from '../math.ts';
+import { innerPieces } from '../connect/pieces.ts';
+import { inv, type Mat, type V3 } from '../math.ts';
 import type { Connector } from './ldraw-geometry.ts';
 import { toEnglish } from './polish.ts';
 import { roleOf, trueMass, type PartRole } from './roles.ts';
@@ -32,6 +33,7 @@ export interface PartDef {
   custom?: boolean;
   /** what a part that bends or slides is made of: piston, cylinder and spring, or the two forks and the cross of a joint */
   pieces?: Piece[];
+  /** this part is such a piece */ inner?: InnerPiece;
 }
 export interface Piece {
   def: PartDef;
@@ -63,6 +65,14 @@ export interface Uses {
 }
 export type Loader = (file: string) => Promise<Uint8Array>;
 
+/** what a part is inside a joint, a shock absorber or an actuator; see connect/pieces.ts */
+export interface InnerPiece {
+  kind: 'fork' | 'cross' | 'tube' | 'rod' | 'screw';
+  /** origin and axis of the whole part, in the frame of this piece */ at: V3;
+  axis: V3;
+  /** how far it can move along the axis from where the whole part is drawn */ range: [number, number];
+  /** the whole parts that have it */ of: string[];
+}
 /** balls, sockets and the pieces of moving parts (joints.json); see scripts/build-joints.ts */
 interface Joints {
   con: Record<string, [g: 'M' | 'F', x: number, y: number, z: number, r: number, grp?: string][]>;
@@ -153,6 +163,7 @@ export class PartsLibrary {
   private shards = new Map<number, Promise<void>>();
   private bins = new Map<string, Uint8Array>();
   private joints: Joints = { con: {}, split: {} };
+  private inner?: Map<string, InnerPiece>;
   private load: Loader;
   constructor(load: Loader) {
     this.load = load;
@@ -205,6 +216,10 @@ export class PartsLibrary {
   has(id: string) {
     return this.resolve(id) !== undefined;
   }
+  /** parts that bend or slide, with the pieces they are made of */
+  get wholes(): Joints['split'] {
+    return this.joints.split;
+  }
   get(id: string): PartDef | undefined {
     const k = this.resolve(id);
     if (!k) return undefined;
@@ -222,6 +237,13 @@ export class PartsLibrary {
     for (const [g, x, y, z, r, grp] of this.joints.con[k] ?? [])
       d.con.push({ k: 's', g, p: [x, y, z] as V3, a: [0, 1, 0], x: [1, 0, 0], len: 0, r, ...(grp ? { grp } : {}) });
     if (pieces) d.pieces = pieces as Piece[];
+    this.inner ??= innerPieces(
+      this.joints.split,
+      id => (this.byId.has(id) ? roleOf(id, this.byId.get(id)!.name) : undefined),
+      id => this.byId.get(id)?.name ?? '',
+      inv,
+    );
+    if (this.inner.has(k)) d.inner = this.inner.get(k);
     this.bins.delete(k);
     this.defs.set(k, d);
     return d;

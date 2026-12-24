@@ -3,8 +3,7 @@
  * archive with a password; those are not opened here, and the person is told how to save the model in a way that can be read.
  */
 import { unzipSync } from 'fflate';
-import type { PartsLibrary } from '../parts/library.ts';
-import { importLdr, type ImportResult } from './ldraw-io.ts';
+import { importLdr, type ImportResult, type PartNames } from './ldraw-io.ts';
 
 const LIMIT = 80_000_000;
 export const isZip = (d: Uint8Array) => d[0] === 0x50 && d[1] === 0x4b && (d[2] === 3 || d[2] === 5);
@@ -14,7 +13,7 @@ function locked(d: Uint8Array): boolean {
     if (d[i] === 0x50 && d[i + 1] === 0x4b && d[i + 2] === 3 && d[i + 3] === 4) return (d[i + 6] & 1) === 1;
   return false;
 }
-export function importStudio(data: Uint8Array, lib: Pick<PartsLibrary, 'resolve'>): ImportResult {
+export function importStudio(data: Uint8Array, lib: PartNames): ImportResult {
   if (!isZip(data)) throw new Error('This is not a file saved by BrickLink Studio.');
   if (locked(data))
     throw new Error(
@@ -33,6 +32,6 @@ export function importStudio(data: Uint8Array, lib: Pick<PartsLibrary, 'resolve'
   return best;
 }
 /** whichever format a file is in */
-export function importModel(name: string, data: Uint8Array, lib: Pick<PartsLibrary, 'resolve'>): ImportResult {
+export function importModel(name: string, data: Uint8Array, lib: PartNames): ImportResult {
   return /\.io$/i.test(name) || isZip(data) ? importStudio(data, lib) : importLdr(new TextDecoder().decode(data), lib);
 }

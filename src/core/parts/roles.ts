@@ -6,7 +6,7 @@ export interface MotorSpec {
   /** stall torque in N·cm and no-load speed in rpm at nominal voltage */
   stall: number;
   rpm: number;
-  mass: number;
+  /** grams, where it has been weighed */ mass?: number;
   servo?: boolean;
   note: string;
 }
@@ -16,7 +16,7 @@ export interface Cone {
   to: 1 | -1;
 }
 export interface PartRole {
-  gear?: { teeth: number; kind: GearKind; cone?: Cone[] };
+  gear?: { teeth: number; kind: GearKind; cone?: Cone[]; /** pitch in millimetres per tooth, where it is not 1 */ module?: number };
   /** housing of a differential: its short pins carry the bevel gears that turn between the two half shafts */
   differential?: true;
   /** a joint that hands on rotation between two shafts at an angle; its centre is the part's origin, its axis z */
@@ -51,9 +51,9 @@ export interface RamSpec {
   /** driven by air instead of a shaft: fastest movement, LDU per second */ air?: number;
 }
 
-// Third-party bench figures as commonly published for these motors. They are inputs to the
-// simulation, not LEGO specifications, and are labelled as approximate in the UI.
-const M = (stall: number, rpm: number, mass: number, servo?: boolean): MotorSpec => ({
+// Bench figures at 9 V as published by Philo (philohome.com/motors/motorcomp.htm) and weights by Sariel (motors.sariel.pl); for the
+// three angular motors the technical fact sheets of LEGO Education. They are labelled as approximate in the program.
+const M = (stall: number, rpm: number, mass?: number, servo?: boolean): MotorSpec => ({
   stall,
   rpm,
   mass,
@@ -69,14 +69,32 @@ export const MOTORS: Record<string, MotorSpec> = {
   '58121c01': M(40, 210, 69),
   '99498': M(25, 100, 44, true),
   '99498c01': M(25, 100, 44, true),
-  '22169': M(18, 315, 55),
-  '22169c01': M(18, 315, 55),
-  '22172': M(40, 330, 80),
-  '22172c01': M(40, 330, 80),
-  '21980': M(11, 380, 32),
-  '21980c01': M(11, 380, 32),
-  '2838c01': M(6, 350, 48),
+  '22169': M(26, 315, 55),
+  '22169c01': M(26, 315, 55),
+  '22172': M(22, 330, 80),
+  '22172c01': M(22, 330, 80),
+  '21980': M(11, 380, 34),
+  '21980c01': M(11, 380, 34),
+  '26913': M(9.5, 255),
+  '26913c01': M(9.5, 255),
+  '87577': M(3.4, 780, 50),
+  '2838c01': M(0.85, 4100, 48),
+  '74569': M(0.85, 4100, 48),
+  '71427': M(6, 360, 42),
+  '47154c01': M(6, 460),
+  '53787': M(50, 170, 80),
+  '95658': M(43, 175, 82),
+  '99455': M(15, 260, 39),
 };
+const ANGULAR: Record<string, MotorSpec> = {
+  '54675': M(25, 175, 71),
+  '69730': M(25, 175, 71),
+  '54696': M(18, 185, 49),
+  '68488': M(5, 110, 23),
+};
+// the same motors with another print on the back or with a cable
+for (const [id, spec] of Object.entries(ANGULAR))
+  for (const v of ['', 'p01', 'p02']) for (const c of ['', 'c01']) MOTORS[id + v + c] = spec;
 /**
  * Bevel gears with teeth on one side, read off their official shape: where the tips of the teeth are widest, and which way the
  * cone goes. The large gear of a differential is part of its housing.
@@ -84,12 +102,15 @@ export const MOTORS: Record<string, MotorSpec> = {
 const CONES: Record<string, Cone[]> = {
   '6589': [{ at: 2, to: 1 }],
   '32198': [{ at: -2, to: 1 }],
+  '32198b': [{ at: -2, to: 1 }],
   '62821': [{ at: 25, to: -1 }],
   '73071': [
     { at: 15, to: -1 },
     { at: 25, to: 1 },
   ],
 };
+/** two gears with larger teeth, which fit only each other; their radius in the LDraw files is 1.5 mm for every two teeth */
+const MODULE: Record<string, number> = { '69761': 1.5, '69762': 1.5 };
 /** housings of differentials with the teeth they carry */
 const HOUSING: Record<string, [teeth: number, kind: GearKind]> = { '62821': [28, 'bevel'], '73071': [28, 'double'] };
 /**
@@ -108,7 +129,14 @@ const SHOCKS: Record<string, [full: number, stroke: number]> = {
   '41475-f1': [1000, 40],
   '95292-f1': [1200, 40],
   '65151-f1': [533, 40],
+  '65151c02-f1': [533, 40],
   '76320-f1': [530, 60],
+  // no measurements known: the stroke is read from the LDraw files, the force is taken from the closest relative
+  '67498-f1': [530, 60],
+  '79717p01-f1': [530, 20],
+  '79717p02-f1': [530, 20],
+  '79717p03-f1': [530, 20],
+  '79717p04-f1': [530, 20],
 };
 
 /**
@@ -121,6 +149,7 @@ const LARGE = 100 / ((9649 * Math.PI) / 180),
   SMALL = 60 / ((7160 * Math.PI) / 180);
 const RAMS: Record<string, [axis: V3, eye: number, stroke: number, lead: number, force: number, air?: number]> = {
   '61927': [[0, 0, 1], 190, 100, LARGE, 34],
+  '43097': [[0, 0, 1], 190, 100, LARGE, 34],
   '40918': [[0, 0, 1], 270, 160, LARGE, 34],
   '92693c01': [[0, 0, 1], 120, 60, SMALL, 15],
   '19475': [[0, -1, 0], 78, 38, 25, 6, 120],
@@ -136,7 +165,14 @@ const ramOf = (id: string): RamSpec | undefined => {
   const out = m[2] === '2' ? stroke : 0;
   return { axis, eye: eye + out, out, stroke, lead, force, ...(air ? { air } : {}) };
 };
-const TREADS: Record<string, [pitch: number, thick: number]> = { '57518': [30, 14], '88323': [30, 14], '3711': [16, 5], '3873': [16, 5] };
+const TREADS: Record<string, [pitch: number, thick: number]> = {
+  '57518': [30, 14],
+  '88323': [30, 14],
+  '69910': [30, 22],
+  '3711': [16, 5],
+  '14696': [16, 5],
+  '3873': [16, 5],
+};
 /** driving rings of gearboxes: how far from their middle the teeth of a clutch gear begin to take hold, LDU */
 const RINGS: Record<string, number> = { '18947': 34, '6539': 26 };
 const SPROCKETS: Record<string, number> = { '57519': 10, '57520': 6, '42529': 14 };
@@ -162,7 +198,7 @@ export function roleOf(id: string, name: string): PartRole {
   else if ((m = /^Technic Turntable .*?(\d+) Tooth/.exec(n)) && /Top/.test(n)) r.gear = { teeth: +m[1], kind: 'turntable' };
   else if ((m = /^Technic Gear\s+(\d+) Tooth/.exec(n))) {
     const kind: GearKind = /Double Bevel/.test(n) ? 'double' : /Bevel/.test(n) ? 'bevel' : /Crown/.test(n) ? 'crown' : 'spur';
-    r.gear = { teeth: +m[1], kind, ...(CONES[id] ? { cone: CONES[id] } : {}) };
+    r.gear = { teeth: +m[1], kind, ...(CONES[id] ? { cone: CONES[id] } : {}), ...(MODULE[id] ? { module: MODULE[id] } : {}) };
   } else if (HOUSING[id]) r.gear = { teeth: HOUSING[id][0], kind: HOUSING[id][1], cone: CONES[id] };
   if (HOUSING[id]) r.differential = true;
   if (/^Technic Universal Joint .*\(Complete/.test(n)) r.cardan = true;
@@ -182,9 +218,9 @@ export function roleOf(id: string, name: string): PartRole {
   if (RINGS[id]) r.ring = RINGS[id];
   if (/^Technic Gear\s+\d+ Tooth.* with Clutch\b/.test(n)) r.clutch = true;
   if (/^Technic Pneumatic Pump|^Electric Mindstorms EV3 .*Compressor/.test(n)) r.pump = true;
-  if (/^Technic Shock Absorber .*\((Complete|Extended)\)/.test(n)) {
+  if (/^Technic Shock Absorber .*\((Complete|Extended)\)/.test(n) && !/L( Thick| Damped)?( Fake| Internal)? Spring\b/.test(n)) {
     // a rate not on the list is taken from the closest relative
-    const [full, travel] = SHOCKS[id] ?? [/Hard|Stiff/.test(n) ? 1100 : 530, 40];
+    const [full, travel] = SHOCKS[id] ?? [/Hard|Stiff/.test(n) ? 1100 : 530, /6\.5L/.test(n) ? 20 : 40];
     const preload = 0.12 * travel;
     r.spring = { k: (full * 0.00981) / ((travel + preload) * 0.04), c: full * 2.2e-4, preload, travel };
   }

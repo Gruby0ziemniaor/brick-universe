@@ -412,6 +412,16 @@
   ],
   "src/app/notes.ts": [
    "technic"
+  ],
+  "public/models": [
+   "sets",
+   "technic",
+   "web"
+  ],
+  "scripts/connectors": [
+   "library",
+   "snapping",
+   "technic"
   ]
  },
  "cases": [
@@ -666,6 +676,22 @@
    "auto": [
     "unit:requirements >",
     "e2e:keeps requirements with the project"
+   ]
+  },
+  {
+   "id": "PRJ-15",
+   "area": "projects",
+   "priority": "high",
+   "kind": "unusual",
+   "title": "Nothing of one project stays on the screen in the next",
+   "steps": [
+    "Open one set model",
+    "Open another"
+   ],
+   "expected": "All panels show the second model.",
+   "auto": [
+    "e2e:going from one set to the next",
+    "unit:the version of a model is never that of another"
    ]
   },
   {
@@ -3218,6 +3244,68 @@
     "e2e:DISASSEMBLE INTO COMPONENTS",
     "unit:LEGO Technic models >",
     "unit:one step at a time >"
+   ]
+  },
+  {
+   "id": "TEC-14",
+   "area": "technic",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Digital models of official sets are what they say they are",
+   "steps": [
+    "Look at every model that comes with the program",
+    "Count its parts against the parts list",
+    "Open 8880, 42082, 42100 and 42115"
+   ],
+   "expected": "Every model belongs to a set, names its builder and date, and the count beside it is right. All its parts exist. 42173 has none, and the program says so.",
+   "auto": [
+    "unit:digital models of official sets >",
+    "e2e:the finished model of an official set opens"
+   ]
+  },
+  {
+   "id": "TEC-15",
+   "area": "technic",
+   "priority": "high",
+   "kind": "normal",
+   "title": "What belongs together in a set model is joined",
+   "steps": [
+    "Look at chains, tracks, pistons, wheels and joints of the set models"
+   ],
+   "expected": "Chains and tracks are closed loops, pistons sit on their crankshafts, tyres on their rims. Less than 1.5 % of the pairs of parts count as overlaps.",
+   "auto": [
+    "unit:what holds together in them >"
+   ]
+  },
+  {
+   "id": "TEC-16",
+   "area": "technic",
+   "priority": "high",
+   "kind": "normal",
+   "title": "A set model drives off whole",
+   "steps": [
+    "Open 8880",
+    "World"
+   ],
+   "expected": "Nothing breaks or falls out, the program says how many parts the file joins to nothing, and the model is cheap enough to follow.",
+   "auto": [
+    "unit:a digital model in the world >",
+    "e2e:in the world a set drives off whole"
+   ]
+  },
+  {
+   "id": "TEC-17",
+   "area": "technic",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "Files made in other programs",
+   "steps": [
+    "Import a file with groups, parts inside the file, old part numbers and joints drawn in pieces"
+   ],
+   "expected": "Groups are kept, old numbers find the part, joints in pieces work.",
+   "auto": [
+    "unit:model files >",
+    "unit:other numbers of the same part >"
    ]
   },
   {

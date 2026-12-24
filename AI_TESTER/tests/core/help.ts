@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { PartsLibrary } from '../../../src/core/parts/library.ts';
 import { findConnections, type Connection, type Placed } from '../../../src/core/connect/connect.ts';
-import { findClashes, overlappingPairs, overlapVolume, pairKey } from '../../../src/core/analysis/collide.ts';
+import { findClashes, overlappingPairs, overlapVolume, pairCounts, pairKey } from '../../../src/core/analysis/collide.ts';
 import { initPhysics, qrot, Simulation, SURFACES, type Construct } from '../../../src/core/sim/simulation.ts';
 import { aabb } from '../../../src/core/math.ts';
 
@@ -43,7 +43,7 @@ export const one = (L: PartsLibrary, part: string, x = 0, y = 0, z = 0, id = 0, 
   def: L.must(part),
   m: [x, y, z, ...r],
 });
-export const clashes = (ps: Placed[], cs: Connection[] = findConnections(ps)) => findClashes(ps, new Set(cs.map(c => pairKey(c.a, c.b))));
+export const clashes = (ps: Placed[], cs: Connection[] = findConnections(ps)) => findClashes(ps, pairCounts(cs));
 /** how far the model's origin must be above the floor for the model to stand on it, cm */
 export const standing = (ps: Placed[]) => Math.max(...ps.map(p => aabb(p.m, p.def.bd)[4])) * 0.04;
 export const floor = (s: Simulation, surface = SURFACES.asphalt) => s.addFloor(surface);

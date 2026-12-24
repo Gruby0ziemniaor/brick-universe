@@ -3,33 +3,36 @@
  * in a few large packs. They are JSON because a page in Claude may not carry files of an unknown binary kind.
  */
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 const OUT = 'dist-web',
   PACK = 1_600_000;
 rmSync(OUT, { recursive: true, force: true });
 execFileSync('npx', ['vite', 'build', '--mode', 'web', '--outDir', OUT], { stdio: ['ignore', 'ignore', 'inherit'] });
 
-for (const dir of ['parts', 'sets']) pack(dir);
+for (const dir of ['parts', 'sets', 'models']) pack(dir);
 function pack(dir) {
   rmSync(`${OUT}/${dir}`, { recursive: true });
   mkdirSync(`${OUT}/${dir}`);
   const files = readdirSync('public/' + dir).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
-  // a set needs one file of the list, so its packs are small; the list of all sets and the element numbers stand alone
-  const alone = f => dir === 'sets' && !/^i\d/.test(f);
+  // a set needs one file of the list, so its packs are small; what is read at the start stands alone
+  const alone = f => !/^[a-z]?\d/.test(f);
   const index = {};
-  let n = 0,
-    open = {},
+  let open = {},
     size = 0;
   const flush = () => {
     if (!size) return;
-    writeFileSync(`${OUT}/${dir}/p${n++}.json`, JSON.stringify(open));
+    // named after what is in it: a page that is open keeps its packs when a new version comes, and only new packs are uploaded
+    const text = JSON.stringify(open);
+    const name = `p${createHash('sha256').update(text).digest('hex').slice(0, 12)}.json`;
+    writeFileSync(`${OUT}/${dir}/${name}`, text);
+    for (const f of Object.keys(open)) index[f] = name;
     open = {};
     size = 0;
   };
   for (const f of files) {
     const b = readFileSync(`public/${dir}/${f}`);
-    if (alone(f) || size + b.length > (dir === 'sets' ? 200_000 : PACK)) flush();
-    index[f] = `p${n}.json`;
+    if (alone(f) || size + b.length > (dir === 'parts' ? PACK : 200_000)) flush();
     open[f] = b.toString('base64');
     size += b.length;
     if (alone(f)) flush();

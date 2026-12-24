@@ -43,8 +43,9 @@ export function mechanics(def: PartDef): [string, string][] {
     if (r.gear.kind === 'worm') out.push(['One turn moves a gear by', '1 tooth']);
     else {
       out.push(['Number of teeth', String(r.gear.teeth)]);
-      // module of all these teeth: a gear with 16 teeth has a radius of one beam hole
-      if (r.gear.kind !== 'turntable') out.push(['Distance from shaft to teeth', `${round(r.gear.teeth / 16, 3)} modules`]);
+      // nearly all gears have the same size of teeth: one with 16 teeth has a radius of one beam hole
+      if (r.gear.kind !== 'turntable')
+        out.push(['Distance from shaft to teeth', `${round((r.gear.teeth * (r.gear.module ?? 1)) / 16, 3)} modules`]);
     }
   }
   if (r.clutch) out.push(['On a shaft', 'Turns freely until a driving ring takes hold']);

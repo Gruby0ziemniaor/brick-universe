@@ -1,7 +1,7 @@
 /**
  * Joints that the parts database did not hold: balls and ball sockets of steering and suspension parts, and the pieces of parts
  * that bend or slide (universal joints, shock absorbers, linear actuators, pneumatic cylinders).
- *   node scripts/build-joints.ts <ldraw dir> <shadow dir> [out file]
+ *   node scripts/build-joints.ts <ldraw dir> <shadow dir> [out file] [earlier joints.json, whose entries stay as they are]
  * Balls and sockets come from the LDCad shadow library. The end sockets of steering links have no entry there; they are read
  * from the geometry of the LDraw file (see LINKS), and so is one pin that is described at one end only (see FIXED).
  */
@@ -9,7 +9,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { LDrawFlattener, type Connector } from '../src/core/parts/ldraw-geometry.ts';
 
-const [ldraw, shadow, out = 'public/parts/joints.json'] = process.argv.slice(2);
+const [ldraw, shadow, out = 'public/parts/joints.json', earlier] = process.argv.slice(2);
 const reader = (dirs: string[]) => {
   const memo = new Map<string, string | undefined>();
   return (n: string) => {
@@ -56,15 +56,25 @@ const LINKS: Record<string, [number, number, number][]> = {
   ],
 };
 /** constant velocity joints: a ball with cross pins inside a slotted cup; both centres are the origin of the LDraw file */
-const CV: Record<string, 'M' | 'F'> = { '52730': 'F', '52731': 'M', '32494': 'M', '32496': 'F' };
+const CV: Record<string, 'M' | 'F'> = { '52730': 'F', '52731': 'M', '32494': 'M', '32496': 'F', '77590': 'M', '4192': 'F', '92906': 'F' };
 
 /** parts whose record misses a connector: here the end that the LDraw file draws with a pin the shadow library does not describe */
 const FIXED: Record<string, Connector[]> = {
+  // the reinforced chain link has the size and the hooks of the older one (3711), of which the shadow library knows all connectors
+  '14696': new LDrawFlattener(src, sh).part('3711.dat').con.filter((c: Connector) => c.k !== 's') as Connector[],
   // the end web of a crankshaft: the hole for its axle, and the stub that carries the connecting rod (read from the LDraw file)
   '2853': [
     { k: 'c', g: 'F', p: [0, 0, -10], a: [0, 0, -1], x: [1, 0, 0], len: 10, s: [['A', 6, 10]], caps: 'one' },
     { k: 'c', g: 'M', p: [-10, 0, 20], a: [0, 0, -1], x: [1, 0, 0], len: 30, s: [['A', 6, 30]], caps: 'one' },
   ],
+  // the joiner on which the newer driving ring slides: smooth, but with the same four ribs as 18948
+  '26287': [
+    { k: 'c', g: 'F', p: [0, 0, -10], a: [0, 0, -1], x: [0, 1, 0], len: 20, slide: 1, s: [['A', 6, 20]], caps: 'none' },
+    { k: 'c', g: 'F', p: [0, 0, 10], a: [0, 0, 1], x: [1, 0, 0], len: 20, slide: 1, s: [['A', 6, 20]], caps: 'none' },
+    { k: 'c', g: 'M', p: [0, 0, 30], a: [0, 0, -1], x: [0.7071, -0.7071, 0], len: 60, grp: 'drivingRing2', slide: 1, s: [['A', 10, 60]], caps: 'none' },
+  ],
+  // the axle at the back of a steering joint
+  '4192': [{ k: 'c', g: 'M', p: [0, 0, -9], a: [0, 0, -1], x: [1, 0, 0], len: 40, s: [['A', 6, 40]], caps: 'one' }],
   '32556': [
     {
       k: 'c',
@@ -117,6 +127,11 @@ for (const [id, name] of names) {
     if (real.length > 1 && real.every(p => names.has(p[0]))) split[id] = real;
     else console.log('not made of parts:', id, name, t.map(p => p[0]).join(' '));
   }
+}
+if (earlier) {
+  const e = JSON.parse(readFileSync(earlier, 'utf8'));
+  Object.assign(con, e.con);
+  Object.assign(split, e.split);
 }
 writeFileSync(
   out,

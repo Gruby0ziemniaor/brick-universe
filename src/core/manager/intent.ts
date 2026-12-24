@@ -231,10 +231,16 @@ export function understand(text: string, c: Context): Call[] {
     return one('what_fits');
   {
     // an official set, by its number or its name; "set" is also a verb
-    const num = /\b(?:lego|zestaw\w*|sets?)(?: lego)?(?: number| no| nr| numer)?[ :.]*(\d{3,7}(?:-\d+)?)\b/.exec(t);
+    const num =
+      /\b(?:lego|zestaw\w*|sets?|model\w*)(?: (?:lego|zestaw\w*|(?:of )?(?:the )?set))?(?: number| no| nr| numer)?[ :.]*(\d{3,7}(?:-\d+)?)\b/.exec(
+        t,
+      );
     if (num)
-      return /^(zloz|poskladaj|odtworz|zrekonstruuj|assemble|reconstruct|rebuild|put together)\b/.test(t) || (BUILD.test(t) && !question)
-        ? one('build_set', { number: num[1] })
+      return /^(zloz|poskladaj|odtworz|zrekonstruuj|otworz|wczytaj|zaladuj|open|load|assemble|reconstruct|rebuild|put together)\b/.test(
+        t,
+      ) ||
+        (BUILD.test(t) && !question)
+        ? one('open_set_model', { number: num[1] })
         : one('find_set', { query: num[1] });
     const part = /\b(?:czesc\w*|element\w*|part|piece)(?: (?:nr|numer|number|no))?[ .:]*(\d{3,6}[a-z]?(?:c\d\d)?)\b/.exec(t);
     if (part && asks) return one('about_part', { id: part[1] });

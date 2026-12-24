@@ -417,12 +417,14 @@ export function assemble(all: Placed[], given: Connection[], whole = new Set<num
     }
     return [...P].map(([k, bodies]) => ({ line: Number(k.split('|')[1]), bodies })).filter(c => c.bodies.length > 1);
   };
+  // what two shared lines hold stays held whatever else is joined, so a large machine need not start over after every find
+  const many = ps.length > 900;
   for (let again = true; again;) {
     again = false;
     let cl = clusters();
     const seen = new Map<string, number>();
     for (const c of cl)
-      for (let i = 0; i < c.bodies.length && !again; i++)
+      for (let i = 0; i < c.bodies.length && (many || !again); i++)
         for (let j = i + 1; j < c.bodies.length; j++) {
           const a = Math.min(c.bodies[i], c.bodies[j]),
             b = Math.max(c.bodies[i], c.bodies[j]);
@@ -430,6 +432,7 @@ export function assemble(all: Placed[], given: Connection[], whole = new Set<num
           if (seen.has(k)) {
             U.join(a, b);
             again = true;
+            if (many) continue;
             break;
           }
           seen.set(k, c.line);
@@ -604,17 +607,21 @@ export function assemble(all: Placed[], given: Connection[], whole = new Set<num
   }
 
   const { meshes, unresolved } = findMeshes(ps, islandOf, hinges);
-  const { belts, rows } = findBelts(loops, ps, islandOf, hinges, gearAxis, rate);
-  const pistons = findPistons(picked, ps, islandOf, hinges, rate);
+  const { belts, rows, still } = findBelts(loops, ps, islandOf, hinges, gearAxis, rate, i => islands[i].mass);
+  const { pistons, still: idle } = findPistons(picked, ps, islandOf, hinges, rate);
   const shifts = findShifts(ps, islandOf, gearAxis, rate);
   couplings.push(...moved.flatMap(r => r.rows), ...rows);
-  // what follows nothing is a part like any other
-  const kept = new Set([...belts.flatMap(b => b.links.flat()), ...pistons.flatMap(k => [k.rod, k.piston])].map(p => p.id));
-  for (const p of all)
-    if (led.has(p.id) && !kept.has(p.id)) {
-      islandOf.set(p.id, islands.length);
-      islands.push({ id: islands.length, parts: [p], mass: p.def.mass, com: xf(p.m, p.def.com) });
+  // what follows nothing stays where it was built
+  for (const { parts, to } of [...still, ...idle]) {
+    const id = to ?? islands.length;
+    const i = (islands[id] ??= { id, parts: [], mass: 0, com: [0, 0, 0] });
+    for (const p of parts) {
+      islandOf.set(p.id, id);
+      i.parts.push(p);
+      i.com = mulS(add(mulS(i.com, i.mass), mulS(xf(p.m, p.def.com), p.def.mass)), 1 / (i.mass + p.def.mass));
+      i.mass += p.def.mass;
     }
+  }
   const C = new Union(islands.length);
   for (const h of hinges) C.join(h.a, h.b);
   for (const b of balls) C.join(b.a, b.b);
@@ -780,8 +787,8 @@ function relRate(i: number, h: number, p: V3, a: V3, hinges: Hinge[], by: Map<nu
   return null;
 }
 
-/** pitch radius: LEGO gears are module 1 mm, so r = teeth / 2 mm = 1.25 LDU per tooth */
-export const pitchR = (teeth: number) => teeth * 1.25;
+/** pitch radius: nearly all LEGO gears are module 1 mm, so r = teeth / 2 mm = 1.25 LDU per tooth */
+export const pitchR = (teeth: number, module = 1) => teeth * 1.25 * module;
 
 function findMeshes(ps: Placed[], islandOf: Map<number, number>, hinges: Hinge[]) {
   const gs = ps
@@ -796,14 +803,14 @@ function findMeshes(ps: Placed[], islandOf: Map<number, number>, hinges: Hinge[]
       let A = gs[i],
         B = gs[j];
       if (A.isl === B.isl) continue;
-      if (norm(sub(A.c, B.c)) > 160) continue;
+      if (norm(sub(A.c, B.c)) > 160 || (A.g.module ?? 1) !== (B.g.module ?? 1)) continue;
       if (B.g.kind === 'worm') [A, B] = [B, A];
       const d = dot(A.a, B.a);
       const w = sub(B.c, A.c);
       let contact: V3 | null = null,
         tan: V3 | null = null;
-      let rA = pitchR(A.g.teeth),
-        rB = pitchR(B.g.teeth);
+      let rA = pitchR(A.g.teeth, A.g.module),
+        rB = pitchR(B.g.teeth, B.g.module);
       let note = '';
       if (A.g.kind === 'worm') {
         if (B.g.kind === 'worm' || Math.abs(d) > 0.05) continue;

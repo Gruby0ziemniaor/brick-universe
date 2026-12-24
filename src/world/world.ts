@@ -4,7 +4,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { Arena, type LooseBody } from './arena.ts';
 import { Ground } from './ground.ts';
 import { material, mergeSolids, solidGeometry } from './materials.ts';
-import { layout, type Layout, type Loose } from '../core/world/layout.ts';
+import { layout, startAt, type Layout, type Loose } from '../core/world/layout.ts';
 import { addGround, addSolids, grain, rockPoint } from '../core/world/physics.ts';
 import { PLACES, sampleGrid, START, TRACK, waterAt, type Place, type TerrainData } from '../core/world/terrain.ts';
 import { noise } from '../core/world/terrain.ts';
@@ -246,9 +246,10 @@ export class World {
     return { p: [p.x, this.heightAt(p.x, p.z), p.z], yaw: p.yaw };
   }
   /** a spot under the whole model that is as high as its highest point of ground */
-  spawnAt(id: string, size = 30): { p: V3; yaw: number } {
+  spawnAt(id: string, size = 30, span = size * 1.2): { p: V3; yaw: number } {
     const q = PLACES.find(p => p.id === id) ?? PLACES[0];
-    return { p: this.rest(q.x, q.z, size, q.water), yaw: q.yaw };
+    const s = startAt(this.plan, q, size, span);
+    return { p: this.rest(s.x, s.z, size, q.water), yaw: q.yaw };
   }
   rest(x: number, z: number, size = 30, water = false): V3 {
     let h = water ? (waterAt(x, z) ?? -1e3) : this.heightAt(x, z);

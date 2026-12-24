@@ -9,9 +9,10 @@ export interface SetRef {
   num: string;
   name: string;
   year: number;
-  /** opened from a digital model, being built from its parts by hand, its parts laid out, or designed by the program after its name */
-  how: 'file' | 'parts' | 'laid' | 'design';
+  /** opened from a file, a digital model of the program's own library, being built from its parts by hand, its parts laid out, or designed by the program after its name */
+  how: 'file' | 'model' | 'parts' | 'laid' | 'design';
   /** the file it was opened from */ file?: string;
+  /** who built the digital model, and under what licence it is passed on */ by?: string;
 }
 export const FORMAT = 'brick-universe-project';
 export interface ProjectMeta {

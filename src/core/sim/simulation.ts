@@ -18,7 +18,7 @@ import { Stops } from './stops.ts';
 import { pairKey } from '../analysis/collide.ts';
 import { type Load } from '../analysis/structure.ts';
 import { findFracture, type Standing, type Fracture, type SolverCache } from '../analysis/fracture.ts';
-import { shell, type PartBox } from './shell.ts';
+import { dice, shell, type PartBox } from './shell.ts';
 import { add, cross, dot, mulS, norm, quat, sub, unit, xd, xf, type Mat, type V3 } from '../math.ts';
 
 export const LDU = 0.04;
@@ -58,6 +58,8 @@ export const TYRE_GRIP = 1.05;
 export const TRACK_GRIP = 0.85;
 /** bodies with more boxes than this collide as a merged shell */
 export const SHELL_FROM = 80;
+/** a construction of more parts than this has rougher shapes for what it touches: to half a centimetre instead of half that */
+export const ROUGH_FROM = 900;
 export const NEWTON = 1e5; // 1 N in g·cm/s²
 export const G = 981;
 type R = typeof RAPIER;
@@ -171,6 +173,7 @@ interface Guard {
   /** what each hinge would run into, by its number and the sign of the direction */ touch: Map<string, string>;
   /** limits the solver was told last */ told: Map<number, string>;
   /** hinge angles at the last look; where nothing has turned since, the answer is the same */ seen: Float64Array;
+  /** where the look at the freely swinging hinges of a large machine goes on next time */ turn?: number;
 }
 
 interface Blow {
@@ -623,10 +626,17 @@ export class Simulation {
         let radius = 0;
         body = { rb, parts: s.parts, com: cp, mass, construct: c, shafts: [], island: s.id, radius: 0 };
         const skin: PartBox[] = [];
+        const rough = c.parts.length > ROUGH_FROM;
         const merged = new Set<number>();
         for (const p of all) {
           const R = p.m.slice(3);
-          if (p.def.role.wheel || !p.def.box.length || R.some(v => Math.abs(v) > 1e-3 && Math.abs(Math.abs(v) - 1) > 1e-3)) continue;
+          if (p.def.role.wheel || !p.def.box.length) continue;
+          if (R.some(v => Math.abs(v) > 1e-3 && Math.abs(Math.abs(v) - 1) > 1e-3)) {
+            if (!rough || shod.has(p.id)) continue;
+            merged.add(p.id);
+            for (const b of p.def.box) skin.push(...dice(p.id, p.m, b));
+            continue;
+          }
           merged.add(p.id);
           for (const b of p.def.box)
             skin.push({
@@ -635,9 +645,9 @@ export class Simulation {
               h: [0, 1, 2].map(k => Math.abs(R[k * 3]) * b[3] + Math.abs(R[k * 3 + 1]) * b[4] + Math.abs(R[k * 3 + 2]) * b[5]) as V3,
             });
         }
-        if (skin.length > SHELL_FROM) {
+        if (skin.length > (rough ? 8 : SHELL_FROM)) {
           body.skin = skin;
-          for (const b of shell(skin)) {
+          for (const b of shell(skin, rough ? (skin.length > 400 ? [20, 8, 20] : [10, 8, 10]) : undefined)) {
             const at = sub(flip(b.c), cp);
             const col = this.world.createCollider(
               RAPIER.ColliderDesc.cuboid(b.h[0] * LDU, b.h[1] * LDU, b.h[2] * LDU)
@@ -675,7 +685,7 @@ export class Simulation {
             this.colliderPart.set(col.handle, { c, part: partOf(p.id) });
             radius = Math.max(radius, norm(sub(flip(xf(p.m, local)), cp)));
           };
-          const wheel = role.wheel === 'tyre' || role.wheel === 'complete';
+          const wheel = role.wheel === 'tyre' || role.wheel === 'complete' || (rough && !!role.wheel);
           const track = shod.get(p.id);
           if (track) {
             const g = gearAxis(p);
@@ -857,7 +867,7 @@ export class Simulation {
     }
     // the load on a screw is read from how far it gives; without a thorough solution an arm of 60 g looked like 4 kg and stood still
     c.chained = m.springs.length > 0 || m.rams.length > 0 || m.struts.some(x => x.rod) || m.meshes.some(g => g.worm);
-    for (const b of bodies) b.rb.setAdditionalSolverIterations(c.chained ? CHAIN : 0);
+    for (const b of bodies) b.rb.setAdditionalSolverIterations(c.chained ? (c.parts.length > ROUGH_FROM ? CHAIN / 2 : CHAIN) : 0);
     for (const j of c.bumps.values()) if (this.world.getImpulseJoint(j.handle)) this.world.removeImpulseJoint(j, true);
     c.bumps.clear();
     c.links = tiesOf(m, c.parts).flatMap(t => {
@@ -1291,8 +1301,18 @@ export class Simulation {
     if (!still) c.joints.forEach((J, i) => J && (g.seen[i] = J.angle));
     const now: Mat[] = [];
     const pose = (k: number) => (now[k] ??= this.bodyPose(c.bodies[k]));
-    for (const [i, J] of c.joints.entries()) {
+    // in a machine of thousands of parts the hinges that no motor turns are looked at in turns, a few at a time
+    const n = c.joints.length,
+      from = c.parts.length > ROUGH_FROM ? (g.turn ?? 0) % n : 0;
+    let few = c.parts.length > ROUGH_FROM ? 6 : Infinity;
+    for (let q = 0; q < n; q++) {
+      const i = (from + q) % n,
+        J = c.joints[i];
       if (!J || !g.stops.side[i]) continue;
+      if (Math.abs(want[i]) < 1e-6 && Math.max(Math.abs(J.w), Number.isFinite(g.hi[i]) || Number.isFinite(g.lo[i]) ? 1 : 0) >= 0.03) {
+        if (few <= 0) continue;
+        if (!--few) g.turn = i + 1;
+      }
       for (const dir of [1, -1]) {
         const end = dir > 0 ? g.hi : g.lo;
         const rate = Math.max(want[i] * dir, J.w * dir, 0);

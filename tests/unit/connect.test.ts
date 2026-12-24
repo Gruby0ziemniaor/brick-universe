@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { lib } from '../lib.ts';
 import type { PartsLibrary } from '../../src/core/parts/library.ts';
 import { ConnectorIndex, findConnections, type Placed } from '../../src/core/connect/connect.ts';
-import { findClashes, pairKey } from '../../src/core/analysis/collide.ts';
+import { findClashes, pairCounts } from '../../src/core/analysis/collide.ts';
 import { at, RX, RY, RZ } from '../../src/core/math.ts';
 import { turn, X, Z } from '../../src/core/ai/kit.ts';
 let L: PartsLibrary;
@@ -14,7 +14,7 @@ const P = (id: number, part: string, x: number, y: number, z: number, r?: number
   def: L.must(part),
   m: at(x, y, z, r),
 });
-const clash = (ps: Placed[]) => findClashes(ps, new Set(findConnections(ps).map(c => pairKey(c.a, c.b))));
+const clash = (ps: Placed[]) => findClashes(ps, pairCounts(findConnections(ps)));
 
 describe('connections', () => {
   it('stacks bricks on studs', () => {

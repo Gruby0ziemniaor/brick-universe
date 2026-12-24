@@ -19,7 +19,7 @@ test('theme, quality, keys and layout are kept', async ({ page: p }) => {
   await d.getByText('Gamepad', { exact: true }).click();
   await expect(d).toContainText('No gamepad');
   await d.getByText('About', { exact: true }).click();
-  await expect(d).toContainText('14,073 parts');
+  await expect(d).toContainText('22,634 parts');
   await p.keyboard.press('Escape');
   await expect(d).toHaveCount(0);
   await p.reload();

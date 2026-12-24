@@ -1,0 +1,9 @@
+0 // Connection points that the LDCad shadow library lacks, read from the drawing of the part: pin hole in the middle, six in the spokes, seat of the wheel hub 2999
+0 !LDCAD SNAP_CYL [gender=F] [caps=none] [secs=R 8 2   R 6 16   R 8 2] [slide=true] [pos=0 0 0] [ori=1 0 0 0 0 1 0 -1 0]
+0 !LDCAD SNAP_CYL [gender=F] [caps=none] [secs=R 8 2   R 6 16] [slide=true] [pos=40 0 -20] [ori=1 0 0 0 0 1 0 -1 0]
+0 !LDCAD SNAP_CYL [gender=F] [caps=none] [secs=R 8 2   R 6 16] [slide=true] [pos=20 34.64 -20] [ori=1 0 0 0 0 1 0 -1 0]
+0 !LDCAD SNAP_CYL [gender=F] [caps=none] [secs=R 8 2   R 6 16] [slide=true] [pos=-20 34.64 -20] [ori=1 0 0 0 0 1 0 -1 0]
+0 !LDCAD SNAP_CYL [gender=F] [caps=none] [secs=R 8 2   R 6 16] [slide=true] [pos=-40 0 -20] [ori=1 0 0 0 0 1 0 -1 0]
+0 !LDCAD SNAP_CYL [gender=F] [caps=none] [secs=R 8 2   R 6 16] [slide=true] [pos=-20 -34.64 -20] [ori=1 0 0 0 0 1 0 -1 0]
+0 !LDCAD SNAP_CYL [gender=F] [caps=none] [secs=R 8 2   R 6 16] [slide=true] [pos=20 -34.64 -20] [ori=1 0 0 0 0 1 0 -1 0]
+0 !LDCAD SNAP_CYL [group=techWhlCon1] [gender=F] [caps=none] [secs=S 17 32] [center=true] [pos=0 0 23] [ori=1 0 0 0 0 1 0 -1 0]

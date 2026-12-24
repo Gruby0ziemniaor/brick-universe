@@ -6,7 +6,7 @@ import type { PartsLibrary } from '../parts/library.ts';
 import type { Group } from '../model/model.ts';
 import { findConnections, type Connection, type Placed } from '../connect/connect.ts';
 import { count } from '../text.ts';
-import { findClashes, pairKey } from '../analysis/collide.ts';
+import { findClashes, pairCounts } from '../analysis/collide.ts';
 import { selfWeight, type Interface } from '../analysis/structure.ts';
 import { assemble } from '../sim/assemble.ts';
 import { buildTrains } from '../sim/drivetrain.ts';
@@ -110,7 +110,7 @@ export async function build(
       ? `${motors} motor${motors > 1 ? 's' : ''}, ${km.meshes.length} gear pair${km.meshes.length === 1 ? '' : 's'}, ${km.hinges.length} turning joint${km.hinges.length === 1 ? '' : 's'}`
       : 'no moving parts needed',
   );
-  const kClash = findClashes(kp, new Set(kc.map(c => pairKey(c.a, c.b)))).length;
+  const kClash = findClashes(kp, pairCounts(kc)).length;
   const locked = buildTrains(km).filter(t => t.locked).length;
   await step(
     5,
@@ -158,7 +158,7 @@ export async function build(
   const checks: BuildChecks = {
     parts: ps.length,
     mass: ps.reduce((s, p) => s + p.def.mass, 0),
-    clashes: findClashes(ps, new Set(cs.map(c => pairKey(c.a, c.b)))).length,
+    clashes: findClashes(ps, pairCounts(cs)).length,
     pieces: mech.components.length,
     motors,
     gearsLocked: buildTrains(mech).filter(t => t.locked).length,
@@ -218,7 +218,7 @@ async function buildTechnic(
     await new Promise(r => setTimeout(r, 0));
   }
   await step(7, `${ps.length} parts, ${cs.length} connections`);
-  const clashes = findClashes(ps, new Set(cs.map(c => pairKey(c.a, c.b)))).length;
+  const clashes = findClashes(ps, pairCounts(cs)).length;
   stop();
   const weak = selfWeight(ps, cs).interfaces;
   const use = pull(weak),

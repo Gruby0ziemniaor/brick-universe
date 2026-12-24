@@ -2,7 +2,7 @@
 
 > Written from `cases.json` by `npm run qa -- check`. Change the cases there.
 
-245 cases: 63 critical, 133 high, 45 medium, 4 low. 239 run automatically, 6 are done by hand.
+250 cases: 63 critical, 137 high, 46 medium, 4 low. 244 run automatically, 6 are done by hand.
 
 One case: `npm run qa -- run PHY-03`. One area: `npm run qa -- run physics`. The present result of each case is in [TEST_RESULTS.md](TEST_RESULTS.md).
 
@@ -189,6 +189,17 @@ Priority **high**, normal.
 Expected: The limits are kept and compared with the model; wishes in words are never called fulfilled.
 
 Automatic: `unit:requirements >`, `e2e:keeps requirements with the project`
+
+### PRJ-15 Nothing of one project stays on the screen in the next
+
+Priority **high**, unusual.
+
+1. Open one set model
+2. Open another
+
+Expected: All panels show the second model.
+
+Automatic: `e2e:going from one set to the next`, `unit:the version of a model is never that of another`
 
 ## Parts library, search and filters (`library`)
 
@@ -2679,3 +2690,46 @@ Priority **high**, normal.
 Expected: Every step can be undone; at the end the model is exactly as before.
 
 Automatic: `e2e:step by step: one assembly after another`, `e2e:DISASSEMBLE INTO COMPONENTS`, `unit:LEGO Technic models >`, `unit:one step at a time >`
+
+### TEC-14 Digital models of official sets are what they say they are
+
+Priority **high**, normal.
+
+1. Look at every model that comes with the program
+2. Count its parts against the parts list
+3. Open 8880, 42082, 42100 and 42115
+
+Expected: Every model belongs to a set, names its builder and date, and the count beside it is right. All its parts exist. 42173 has none, and the program says so.
+
+Automatic: `unit:digital models of official sets >`, `e2e:the finished model of an official set opens`
+
+### TEC-15 What belongs together in a set model is joined
+
+Priority **high**, normal.
+
+1. Look at chains, tracks, pistons, wheels and joints of the set models
+
+Expected: Chains and tracks are closed loops, pistons sit on their crankshafts, tyres on their rims. Less than 1.5 % of the pairs of parts count as overlaps.
+
+Automatic: `unit:what holds together in them >`
+
+### TEC-16 A set model drives off whole
+
+Priority **high**, normal.
+
+1. Open 8880
+2. World
+
+Expected: Nothing breaks or falls out, the program says how many parts the file joins to nothing, and the model is cheap enough to follow.
+
+Automatic: `unit:a digital model in the world >`, `e2e:in the world a set drives off whole`
+
+### TEC-17 Files made in other programs
+
+Priority **medium**, normal.
+
+1. Import a file with groups, parts inside the file, old part numbers and joints drawn in pieces
+
+Expected: Groups are kept, old numbers find the part, joints in pieces work.
+
+Automatic: `unit:model files >`, `unit:other numbers of the same part >`

@@ -1,7 +1,8 @@
 /** Read and write LDraw model files (.ldr, .mpd), the common exchange format of brick CAD tools. */
-import type { Brick } from './model.ts';
+import type { Brick, Group } from './model.ts';
 import { mul, clean, type Mat } from '../math.ts';
 import type { PartsLibrary } from '../parts/library.ts';
+import { combine } from './combine.ts';
 import colors from '../parts/colors.json' with { type: 'json' };
 
 const rgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
@@ -38,11 +39,18 @@ export function exportLdr(bricks: Iterable<Brick>, name: string, steps?: number[
 
 export interface ImportResult {
   bricks: Omit<Brick, 'id'>[];
+  /** the submodels of the file, so far as they divide the model into its assemblies */ groups: Group[];
   unknown: Map<string, number>;
   name: string;
   /** the file asks for more than the limits allow, so only its beginning was read */ cut: boolean;
 }
-export function importLdr(text: string, lib: Pick<PartsLibrary, 'resolve'>): ImportResult {
+/** what the import has to know about the parts */
+export type PartNames = Pick<PartsLibrary, 'resolve'> & Partial<Pick<PartsLibrary, 'wholes' | 'byId'>>;
+/** shapes that parts are drawn with, not parts: cylinders, studs, subfiles. A submodel made of them is a hose or a spring drawn for this model. */
+const SHAPE = /^((s|p|48|8)[\\/]|\d+-\d+\w*\.dat$|(\d+(-\d+)? - )?(stud|axle|box|rect|ring|tri|disc|npeg|peg|connect|confric)\w*\.dat$)/;
+/** springs, and the cross in the middle of a joint */
+const ROUND = /Spring|Universal Joint .*Cent(re|er)/;
+export function importLdr(text: string, lib: PartNames): ImportResult {
   const files = new Map<string, string[]>();
   let cur: string[] = [],
     first = '';
@@ -70,6 +78,8 @@ export function importLdr(text: string, lib: Pick<PartsLibrary, 'resolve'>): Imp
   }
   const out: Omit<Brick, 'id'>[] = [];
   const unknown = new Map<string, number>();
+  const nodes: Node[] = [{ name: '', up: -1, own: 0, all: 0 }];
+  const from: number[] = [];
   const refs = new Map<string, { color: string; m: Mat; ref: string; k: string }[]>();
   for (const [key, lines] of files)
     refs.set(
@@ -82,24 +92,96 @@ export function importLdr(text: string, lib: Pick<PartsLibrary, 'resolve'>): Imp
         return m.every(Number.isFinite) ? [{ color: t[1], m, ref, k: ref.toLowerCase() }] : [];
       }),
     );
+  /** A part that is written into the file itself, because it was not official then. The database has it now, or it is one unknown part. */
+  const inFile = (k: string): string | 1 | undefined => {
+    if (!k.endsWith('.dat')) return undefined;
+    const own = k.replace(/^.*[\\/]/, '').replace(/^\d+(-\d+)? - /, '');
+    const drawn = () =>
+      files.get(k)!.some(l => /^[34]\s/.test(l)) || refs.get(k)!.some(r => !files.has(r.k) && !lib.resolve(r.k.replace(/^.*[\\/]/, '')));
+    return lib.resolve(own) ?? (drawn() ? 1 : undefined);
+  };
   let left = MAX_LINES,
     cut = false;
-  const walk = (key: string, m: Mat, color: number, depth: number) => {
+  const walk = (key: string, m: Mat, color: number, depth: number, node: number) => {
     if (depth > 30) return;
+    let drawn = false;
     for (const { color: given, m: v, ref, k } of refs.get(key) ?? []) {
       if (!left-- || out.length >= MAX_PARTS) cut = true;
       if (cut) return;
       const c = colorOf(given, color);
       const M = mul(m, v);
-      if (files.has(k)) {
-        walk(k, M, c, depth + 1);
+      const written = files.has(k) ? inFile(k) : undefined;
+      if (files.has(k) && !written) {
+        nodes.push({ name: ref, up: node, own: 0, all: 0 });
+        walk(k, M, c, depth + 1, nodes.length - 1);
         continue;
       }
-      const id = lib.resolve(k.replace(/\\/g, '/').replace(/^.*\//, ''));
-      if (id) out.push({ part: id, color: c, m: clean(M) });
-      else unknown.set(ref, (unknown.get(ref) ?? 0) + 1);
+      const id = written === 1 ? undefined : (written ?? lib.resolve(k.replace(/\\/g, '/').replace(/^.*\//, '')));
+      if (id) {
+        out.push({ part: id, color: c, m: clean(M) });
+        from.push(node);
+        nodes[node].own++;
+        continue;
+      }
+      // a drawn hose counts once, not once for every cylinder in it
+      const shape = SHAPE.test(k);
+      const what = shape && nodes[node].name ? nodes[node].name : ref;
+      if (!shape || !drawn) unknown.set(what, (unknown.get(what) ?? 0) + 1);
+      drawn ||= shape;
     }
   };
-  walk(first, [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], 7, 0);
-  return { bricks: out, unknown, name: name || 'Imported model', cut };
+  walk(first, [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], 7, 0, 0);
+  const groups = assemblies(nodes, from, out);
+  const bricks = lib.wholes ? combine(out, lib.wholes, p => ROUND.test(lib.byId?.get(p)?.name ?? '')).bricks : out;
+  return { bricks, groups, unknown, name: name || 'Imported model', cut };
+}
+
+/** one use of a submodel: what it is in, and its parts without and with those of the submodels in it */
+interface Node {
+  name: string;
+  up: number;
+  own: number;
+  all: number;
+}
+const MOST = 24;
+/**
+ * Makes groups of the submodels of a file. Files are nested in any way their authors liked, so the largest submodel is taken apart
+ * until none holds a third of the model or there are enough of them; submodels of a few parts stay with what they are in.
+ */
+function assemblies(nodes: Node[], from: number[], bricks: Omit<Brick, 'id'>[]): Group[] {
+  const below: number[][] = nodes.map(() => []);
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    const n = nodes[i];
+    n.all += n.own;
+    if (n.up < 0) continue;
+    nodes[n.up].all += n.all;
+    if (n.all > 3) below[n.up].unshift(i);
+  }
+  const on = new Set(below[0]);
+  for (;;) {
+    const big = [...on].filter(i => below[i].some(j => !on.has(j))).sort((a, b) => nodes[b].all - nodes[a].all)[0];
+    if (big === undefined || on.size + below[big].length > MOST || nodes[big].all < bricks.length / 3) break;
+    for (const j of below[big]) on.add(j);
+    // what is left in it are its own parts; as good as none need no group
+    if (nodes[big].own < 4) on.delete(big);
+    else below[big] = [];
+  }
+  if (on.size < 2) return [];
+  const id = new Map([...on].map((i, k) => [i, k + 1]));
+  bricks.forEach((b, k) => {
+    for (let i = from[k]; i >= 0; i = nodes[i].up)
+      if (id.has(i)) {
+        b.g = id.get(i);
+        break;
+      }
+  });
+  const used = new Set(bricks.map(b => b.g));
+  const title = (n: string) =>
+    n
+      .replace(/^\d{3,}(-\d+)? ?- ?/, '')
+      .replace(/\.(ldr|mpd|dat|lcd)$/i, '')
+      .replace(/_/g, ' ')
+      .trim()
+      .slice(0, 60);
+  return [...id].filter(([, g]) => used.has(g)).map(([i, g]) => ({ id: g, name: title(nodes[i].name) || `Assembly ${g}` }));
 }

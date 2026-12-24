@@ -1,5 +1,5 @@
 /** Will a construction work in this model? Looked at before it is put in: parts, joints, controls, power and size. */
-import { findClashes, pairKey } from '../analysis/collide.ts';
+import { findClashes, pairCounts } from '../analysis/collide.ts';
 import { channelsOf, channel, operated } from '../control/control.ts';
 import { findConnections, type Placed } from '../connect/connect.ts';
 import { joins, pointKind, taken, type PointKind } from '../connect/suggest.ts';
@@ -82,7 +82,7 @@ export function compatibility(
   if (ps.length && ps.length <= 3000) {
     const cs = findConnections(ps);
     const pieces = assemble(ps, cs).components.length;
-    const clash = findClashes(ps, new Set(cs.map(c => pairKey(c.a, c.b)))).length;
+    const clash = findClashes(ps, pairCounts(cs)).length;
     out.push(
       clash || pieces > 1
         ? {

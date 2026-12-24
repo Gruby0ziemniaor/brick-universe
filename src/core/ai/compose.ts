@@ -5,7 +5,7 @@
  */
 import type { PartDef, PartsLibrary } from '../parts/library.ts';
 import type { Brick, Group } from '../model/model.ts';
-import { filled, findClashes, pairKey, solidOf } from '../analysis/collide.ts';
+import { filled, findClashes, pairCounts, solidOf } from '../analysis/collide.ts';
 import { findConnections, isStud, type Placed } from '../connect/connect.ts';
 import { aabb, dot, sub, xd, xf, xfi, type V3 } from '../math.ts';
 import { brickify, ck, unck, Volume, type Fixed } from './brickify.ts';
@@ -481,7 +481,7 @@ export function compose(lib: PartsLibrary, d: Design, seed = 7, hooks: Hooks = {
       }
       return false;
     };
-    for (const c of findClashes(ps, new Set(cs.map(c => pairKey(c.a, c.b)))))
+    for (const c of findClashes(ps, pairCounts(cs)))
       (trace.clash?.(items[c.a], items[c.b], c.volume), kill(Math.max(c.a, c.b)) || kill(Math.min(c.a, c.b)));
     const adj = new Map<number, number[]>();
     for (const c of cs)

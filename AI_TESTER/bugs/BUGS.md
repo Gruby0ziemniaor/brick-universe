@@ -2,7 +2,7 @@
 
 > Written by `npm run qa`. The source is one JSON file per bug in this folder. How to register one: [BUG_REPORT_TEMPLATE.md](../BUG_REPORT_TEMPLATE.md).
 
-45 bugs, 0 open.
+50 bugs, 5 open.
 
 ## BUG-001
 
@@ -1747,4 +1747,176 @@ History:
 - 2026-12-24 15:57 **open** by tester, version 1.2.0-beta.1, source `64cdab1a00868658`: Found in 1.2.0-beta.1 (commit 408e0f7) and written down after the repair. The tests of the cases were run against that commit too: they fail there.
 - 2026-12-24 15:59 **fixed** by developer, version 1.2.0, source `bd29f831ff9dfddc`: Refused with a reason; a test covers it.
 - 2026-12-24 16:42 **verified** by tester, version 1.2.0, source `bd29f831ff9dfddc`: Executed again: TEC-08 passed.
+
+## BUG-046
+
+**Panels show the groups of the project before**
+
+- Severity: **Medium**
+- Status: **open**
+- Area: projects; cases PRJ-15
+- Found: 2026-12-24 in version 1.3.0 (source `434c1b4961711fc7`), Linux 6.18.44-fc-v5705
+
+Every model counted its changes from the same number. When the next project had as many changes as the one before, the panels saw no difference and kept showing the old groups.
+
+Steps:
+
+1. Open 8880
+2. Open 42082 from the Find window
+3. Look at Details, Groups
+
+Expected: The groups of 42082.
+
+Actual:
+
+```text
+The groups of 8880, and a click on one selected nothing.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/model/model.ts`
+
+Recommended repair: One counter for all models.
+
+History:
+
+- 2026-12-24 18:55 **open** by tester, version 1.3.0, source `434c1b4961711fc7`: Found and reproduced.
+
+## BUG-047
+
+**Models of thousands of parts crawl in the world, and their loose parts shake them**
+
+- Severity: **High**
+- Status: **open**
+- Area: technic; cases TEC-16
+- Found: 2026-12-24 in version 1.3.0 (source `434c1b4961711fc7`), Linux 6.18.44-fc-v5705
+
+A digital model of an official set has 4,000 to 11,000 collision shapes. One second of 8880 took 8 seconds to work out, of 42115 more than 30. Pins, springs and tiles that the file joins to nothing rattled inside the machine and pushed it about.
+
+Steps:
+
+1. Open 8880
+2. World
+3. Wait
+
+Expected: The car stands still on its wheels and can be driven.
+
+Actual:
+
+```text
+Running at 2 % of real speed on the test computer; the standing car showed 9 m/s.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/sim/simulation.ts`, `src/core/sim/shell.ts`, `src/core/connect/carry.ts`
+
+Recommended repair: Fewer, rougher shapes for large models; loose parts of a file ride along, and the program says so.
+
+History:
+
+- 2026-12-24 18:55 **open** by tester, version 1.3.0, source `434c1b4961711fc7`: Found and reproduced.
+
+## BUG-048
+
+**A large model starts with the workshop between it and the camera**
+
+- Severity: **Medium**
+- Status: **open**
+- Area: world; cases TEC-16
+- Found: 2026-12-24 in version 1.3.0 (source `434c1b4961711fc7`), Linux 6.18.44-fc-v5705
+
+The camera behind a model stands at nearly twice its length. For a model of 60 cm and more that was inside or behind the workshop hall.
+
+Steps:
+
+1. Open 8880 or 42082
+2. World
+
+Expected: The model can be seen.
+
+Actual:
+
+```text
+A yellow wall, or a red building with the crane behind it.
+```
+
+Evidence: the output above
+
+Suspected place: `src/world/world.ts`, `src/core/world/layout.ts`
+
+Recommended repair: Start at the nearest spot where the model and the line to the camera are free.
+
+History:
+
+- 2026-12-24 18:55 **open** by tester, version 1.3.0, source `434c1b4961711fc7`: Found and reproduced.
+
+## BUG-049
+
+**A small plate hidden inside a brick is not reported**
+
+- Severity: **High**
+- Status: **open**
+- Area: snapping; cases SNP-04
+- Found: 2026-12-24 in version 1.3.0 (source `434c1b4961711fc7`), Linux 6.18.44-fc-v5705
+
+The room that a pin may take in its hole was given to studs as well, which fit without cutting into anything.
+
+Steps:
+
+1. Put a plate 1 x 1 inside a brick 2 x 4
+2. Check
+
+Expected: One overlap.
+
+Actual:
+
+```text
+None.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/analysis/collide.ts`
+
+Recommended repair: Count pins and axles only.
+
+History:
+
+- 2026-12-24 18:55 **open** by tester, version 1.3.0, source `434c1b4961711fc7`: Found and reproduced.
+
+## BUG-050
+
+**Official models are full of false overlaps and loose wheels**
+
+- Severity: **Medium**
+- Status: **open**
+- Area: technic; cases TEC-15
+- Found: 2026-12-24 in version 1.3.0 (source `434c1b4961711fc7`), Linux 6.18.44-fc-v5705
+
+In the 278 models of official sets the check found 5,374 overlaps and 2,017 single loose parts. Most were none: tyres on their rims, pins in their holes, links of tracks, pistons, wheel hubs whose axle hole the parts database did not know.
+
+Steps:
+
+1. Open an official set model
+2. Check
+
+Expected: Only real faults of the file.
+
+Actual:
+
+```text
+Dozens of overlaps in a model that people have built.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/analysis/collide.ts`, `src/core/connect/pieces.ts`, `scripts/build-parts.ts`
+
+Recommended repair: Measure what a fit takes on the models themselves; add the missing connection points.
+
+History:
+
+- 2026-12-24 18:55 **open** by tester, version 1.3.0, source `434c1b4961711fc7`: Found and reproduced.
 

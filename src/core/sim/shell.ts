@@ -2,7 +2,7 @@
  * Collision shell for bodies made of many bricks. Hundreds of touching boxes are replaced by a few larger ones
  * that follow the outer surface to within half a cell; hollows nothing could get into are filled.
  */
-import type { V3 } from '../math.ts';
+import { xf, type Mat, type V3 } from '../math.ts';
 export interface PartBox {
   part: number;
   /** centre and half size, along the axes of the body */ c: V3;
@@ -12,6 +12,20 @@ export interface ShellBox {
   c: V3;
   h: V3;
   /** boxes of the parts in it */ of: number[];
+}
+/** a box that is not in line with the axes of the body, as small upright ones that fill the same room */
+export function dice(part: number, m: Mat, b: ArrayLike<number>, size = 14): PartBox[] {
+  const n = [3, 4, 5].map(k => Math.max(1, Math.round((b[k] * 2) / size)));
+  const h = [0, 1, 2].map(k => b[3 + k] / n[k]);
+  const half = [0, 1, 2].map(k => Math.abs(m[3 + k * 3]) * h[0] + Math.abs(m[4 + k * 3]) * h[1] + Math.abs(m[5 + k * 3]) * h[2]) as V3;
+  const out: PartBox[] = [];
+  for (let i = 0; i < n[0]; i++)
+    for (let j = 0; j < n[1]; j++)
+      for (let k = 0; k < n[2]; k++) {
+        const at = [i, j, k].map((v, q) => b[q] - b[3 + q] + h[q] * (2 * v + 1)) as V3;
+        out.push({ part, c: xf(m, at), h: half.slice() as V3 });
+      }
+  return out;
 }
 export function shell(boxes: PartBox[], cell: V3 = [10, 4, 10]): ShellBox[] {
   if (!boxes.length) return [];

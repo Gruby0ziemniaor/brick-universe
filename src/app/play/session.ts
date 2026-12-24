@@ -2,8 +2,10 @@
 import { combine, fromKeys, fromPad, keymap, CHANNELS, type PadLike } from '../../core/control/control.ts';
 import type { TerrainData } from '../../core/world/terrain.ts';
 import type { Construct, Simulation } from '../../core/sim/simulation.ts';
-import type { Connection } from '../../core/connect/connect.ts';
-import { app } from '../studio.ts';
+import { findConnections, type Connection, type Placed } from '../../core/connect/connect.ts';
+import { carry } from '../../core/connect/carry.ts';
+import { count } from '../../core/text.ts';
+import { app, say } from '../studio.ts';
 import { checker, strength } from '../core.ts';
 
 let terrain: Promise<TerrainData> | null = null;
@@ -12,6 +14,16 @@ export const getTerrain = () =>
     terrain = null;
     throw e;
   }));
+
+/** How the open project's parts hold together. In a set opened from a file, what its author joined to nothing rides along. */
+export function joinsOf(ps: Placed[]): Connection[] {
+  const cs = findConnections(ps);
+  const how = app.state.project?.set?.how;
+  if (how !== 'model' && how !== 'file') return cs;
+  const k = carry(ps, cs);
+  if (k.parts) say(`${count(k.parts, 'part')} joined to nothing in the file, held in place here`);
+  return k.conns.length ? [...cs, ...k.conns] : cs;
+}
 
 /** Large models have their strength checked in a worker so that a crash never freezes the picture. */
 export function useWorkerStrength(sim: Simulation) {

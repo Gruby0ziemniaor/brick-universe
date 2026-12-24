@@ -265,3 +265,53 @@ function lamp(l: Solid[], x: number, z: number, side: number) {
     { shape: 'box', p: [x + side * 10, 29, z + (side ? 0 : -10)], s: [3, 1, 3], mat: 'yellow', ghost: true },
   );
 }
+/** is there something standing within `r` of this point, between the heights `lo` and `hi`? */
+const taken = (l: Solid[], x: number, y: number, z: number, r: number, up: number) =>
+  l.some(s => {
+    if (s.s[1] < 1.2 || y - r > s.p[1] + s.s[1] || y + up < s.p[1]) return false;
+    const c = Math.cos(s.yaw ?? 0),
+      n = Math.sin(s.yaw ?? 0);
+    const dx = x - s.p[0],
+      dz = z - s.p[2];
+    return Math.abs(dx * c - dz * n) < s.s[0] / 2 + r && Math.abs(dx * n + dz * c) < s.s[2] / 2 + r;
+  });
+/**
+ * Where a model starts at a place. `size` is the longer side of what it covers, `span` its diagonal, cm. A large one would stand in a wall, or have one between itself and the camera
+ * behind it; it starts at the nearest spot where neither is so.
+ */
+export function startAt(
+  plan: Layout,
+  q: { x: number; z: number; yaw: number; water?: boolean },
+  size: number,
+  span = size * 1.2,
+): { x: number; z: number } {
+  if (q.water) return q;
+  const [fx, fz] = [Math.sin(q.yaw), Math.cos(q.yaw)];
+  const near = plan.solids.filter(s => Math.hypot(s.p[0] - q.x, s.p[2] - q.z) < 200 + span * 3 + s.s[0] + s.s[2]);
+  const things: Solid[] = plan.loose.map(l => ({
+    shape: 'box',
+    p: l.p,
+    s: [l.s[0], Math.max(l.s[1], 1.2), l.s[2]],
+    yaw: l.yaw,
+    mat: l.mat,
+  }));
+  const h0 = height(q.x, q.z);
+  const free = (x: number, z: number) => {
+    const h = height(x, z);
+    if (Math.abs(h - h0) > 2 || taken(near, x, h + size * 0.62, z, size * 0.6, 0) || taken(things, x, h + size * 0.62, z, size * 0.5, 0))
+      return false;
+    // the camera looks from 1.84 lengths behind and 0.59 above
+    for (let t = 0.3; t <= 1.9; t += 0.05)
+      if (taken(near, x - fx * span * t, h + span * (0.05 + 0.32 * t), z - fz * span * t, 1 + size * 0.45 * (1 - t / 1.9), 1)) return false;
+    return true;
+  };
+  if (free(q.x, q.z)) return q;
+  for (let r = 10; r <= 160; r += 10)
+    for (let k = 0; k < 16; k++) {
+      const a = q.yaw + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 8);
+      const x = q.x + Math.sin(a) * r,
+        z = q.z + Math.cos(a) * r;
+      if (free(x, z)) return { x, z };
+    }
+  return q;
+}
