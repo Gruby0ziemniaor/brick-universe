@@ -117,6 +117,7 @@ test('a click in the picture chooses an assembly; keys that edit do nothing; lea
 });
 
 test('step by step: one assembly after another comes off and goes back, and one alone comes apart on the bench', async ({ page }) => {
+  test.setTimeout(240_000); // thirty animations, drawn without a graphics card
   await fresh(page);
   await load(page, 'offroad');
   const before = await doc(page);
