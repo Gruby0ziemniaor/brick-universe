@@ -49,6 +49,8 @@ const state = (p: Page) =>
     };
   });
 test('crash test: preview, the whole way to the wall, replay, cameras, comparison', async ({ page: p }) => {
+  // two whole crashes, drawn by the processor while other tests run beside them; alone it takes 76 s
+  test.setTimeout(240_000);
   await fresh(p);
   await load(p, 'house');
   await go(p, 'Test lab');

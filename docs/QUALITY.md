@@ -4,13 +4,13 @@ Measured on 24 December 2026 on the code that is inside the installer. The measu
 
 ## Result
 
-**89 of 100, "not proven".** Of 229 test cases 222 passed, none failed, 1 could not be judged here and 6 were not run. The score cannot go above 89 before somebody has installed the program on a real Windows computer, because that is a critical case.
+**89 of 100, "not proven".** Of 245 test cases 238 passed, none failed, 1 could not be judged here and 6 were not run. The score cannot go above 89 before somebody has installed the program on a real Windows computer, because that is a critical case.
 
 | Set | Tests | Passed |
 |---|---|---|
-| Parts, connections, mechanics, AI builder, sets, physics, lab, manual, manager, files | 441 | 441 |
-| The tester's own checks of the same areas, without a screen | 186 | 186 |
-| Every screen in a browser, used like a person would | 67 | 67 |
+| Parts, connections, mechanics, AI builder, sets, physics, lab, manual, manager, files | 622 | 622 |
+| The tester's own checks of the same areas, without a screen | 206 | 206 |
+| Every screen in a browser, used like a person would | 76 | 76 |
 | The tester's own checks on the screen, with pictures of all screens and random clicking | 45 | 45 |
 | The web edition, with a stand-in for what Claude gives a page | 8 | 8 |
 | The desktop program | 5 | 5 |
@@ -41,6 +41,8 @@ Measured on 24 December 2026 on the code that is inside the installer. The measu
 - Screws slipped in the simulation, so a boom hardly lifted (BUG-020). Models with worm gears get more solver steps now.
 - A machine on tracks was given a "longer wheelbase" (BUG-045). The program refuses now.
 - The panel of changed copies spoke English (BUG-044), and one button covered others in a middle-sized window (BUG-041).
+- In the last full run one of 979 tests failed: the crash test with its replay took longer than the 110 seconds it was given, because it calculates two whole crashes while other tests run beside it. Alone it takes 76 seconds. It has more time now and passed again twice.
+- Two faults were in the test package itself. Six cases that only a person can do, among them the installation on real Windows, were counted as passed after the list of cases had been tidied up. And saving was timed without a change to save. Both are corrected, a case without a test can no longer pass, and the numbers in this report were made afterwards.
 - Before the first test version: Technic machines on tracks turned left when right was pressed (BUG-040), the grey shock absorber was twice as strong as the real one (BUG-038), and the report said a car falls over because its front wheels are smaller (BUG-039).
 
 ## Repaired in 1.1
@@ -72,14 +74,14 @@ The test computer has **no graphics card**. The processor draws every picture, s
 | Measurement | Result |
 |---|---|
 | Start until the first page can be used, in a browser | 0.6 s |
-| Physics alone, against real time | from 2 times faster (excavator, crane) to 25 times faster (house); 1.5 times for the off-road vehicle with 20 moving bodies. Repeated runs on this shared computer differ by up to half |
+| Physics alone, against real time | from 1.4 times faster (excavator, crane) to 23 times faster (house); 1.3 times for the off-road vehicle with 20 moving bodies. This shared computer is up to a quarter faster or slower from one run to the next, so the middle of three runs counts. Measured in turn with it, version 1.1.1 is no faster |
 | Frame rate with a graphics card | **not measured** |
 
 | Project | Paint all | Save | Open | Memory of the page |
 |---|---|---|---|---|
-| 150 parts | 10 ms | 0.1 s | 0.2 s | 24 MB |
-| 982 parts | 32 ms | 0.3 s | 0.3 s | 28 MB |
-| 10,802 parts, 4.1 million triangles | 0.3 s | 1.9 s | 0.5 s | 77 MB |
+| 150 parts | 17 ms | 0.2 s | 0.2 s | 25 MB |
+| 982 parts | 38 ms | 0.4 s | 0.4 s | 29 MB |
+| 10,802 parts, 4.1 million triangles | 0.3 s | 2.3 s | 0.6 s | 77 MB |
 
 Six rounds through all screens left the number of shapes in graphics memory unchanged.
 

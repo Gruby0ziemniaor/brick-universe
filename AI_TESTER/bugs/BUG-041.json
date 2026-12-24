@@ -2,7 +2,7 @@
  "id": "BUG-041",
  "title": "The button for taking a model apart covers the view buttons in a middle-sized window",
  "severity": "Medium",
- "status": "fixed",
+ "status": "verified",
  "area": "menu",
  "cases": [
   "MNU-02"
@@ -45,6 +45,14 @@
    "version": "1.2.0",
    "hash": "bd29f831ff9dfddc",
    "note": "The button stands above the view buttons up to 780 px instead of 640."
+  },
+  {
+   "time": "2026-12-24T16:37:46.052Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.2.0",
+   "hash": "bd29f831ff9dfddc",
+   "note": "Executed again: MNU-02 passed."
   }
  ]
 }

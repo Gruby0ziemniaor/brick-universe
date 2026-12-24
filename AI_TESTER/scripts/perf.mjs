@@ -27,10 +27,17 @@ const add = (id, title, status, values, error = '') => {
 const judge = (id, title, values, bad) => add(id, title, bad.length ? 'failed' : 'passed', values, bad.join('; '));
 
 // ---- 1. physics without drawing; first and alone, so that nothing else uses the processor -------------------------------------
-const core = JSON.parse(
-  (await promisify(execFile)(process.execPath, ['--no-warnings', join(HERE, 'scripts/perf-core.mts')], { cwd: ROOT, maxBuffer: 1e8 }))
-    .stdout,
-);
+// Always three times, one after the other, and the middle one counts for each model: on a shared computer the same code differs by a quarter
+// from one run to the next, which a single run would report as a fault, or hide.
+const runs = [];
+for (let i = 0; i < 3; i++)
+  runs.push(
+    JSON.parse(
+      (await promisify(execFile)(process.execPath, ['--no-warnings', join(HERE, 'scripts/perf-core.mts')], { cwd: ROOT, maxBuffer: 1e8 }))
+        .stdout,
+    ),
+  );
+const core = Object.fromEntries(Object.keys(runs[0]).map(k => [k, runs.map(r => r[k]).sort((a, b) => a.realTime - b.realTime)[1]]));
 judge(
   'PRF-01',
   'physics keeps up with real time for every example model',
@@ -205,7 +212,18 @@ for (const [name, parts] of Object.entries(sizes)) {
   // in between takes as long as the saving itself
   const saves = [];
   for (let i = 0; i < 3; i++) {
-    await page.evaluate(() => window.__app.editor.nudge([0, -8, 0]));
+    // a real change every time: without one there would be nothing to save, and the time would mean nothing
+    const changed = await page.evaluate(async () => {
+      const a = window.__app;
+      // saving by itself, a second and a half after a change, would come first
+      a.app.set({ settings: { ...a.app.state.settings, autosave: false } });
+      a.editor.select([a.model.bricks.keys().next().value]);
+      a.editor.nudge([0, -8, 0]);
+      // the pictures that show the change are not part of the saving
+      for (let k = 0; k < 4; k++) await new Promise(requestAnimationFrame);
+      return a.app.state.dirty;
+    });
+    if (!changed) throw new Error('The model was not changed, so saving it cannot be measured');
     const s0 = performance.now();
     await page.keyboard.press('Control+s');
     await page.waitForFunction(() => !window.__app.app.state.dirty, null, { timeout: 60_000 });

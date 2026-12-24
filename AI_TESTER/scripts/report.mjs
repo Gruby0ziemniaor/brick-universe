@@ -25,9 +25,10 @@ export function matches(auto, t) {
 }
 /** passed only when every test of the case ran against exactly this source and passed */
 export function caseStatus(c, st, hash) {
-  if (!c.auto) {
+  // no test at all is no proof, also when the list is there and empty
+  if (!c.auto?.length) {
     const m = st.manual[c.id];
-    if (!m) return { status: 'untested', why: c.manual, tests: [] };
+    if (!m) return { status: 'untested', why: c.manual ?? 'no test belongs to this case', tests: [] };
     if (m.hash !== hash && m.status === 'passed')
       return {
         status: 'untested',

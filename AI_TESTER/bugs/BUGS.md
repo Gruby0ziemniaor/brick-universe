@@ -2,7 +2,7 @@
 
 > Written by `npm run qa`. The source is one JSON file per bug in this folder. How to register one: [BUG_REPORT_TEMPLATE.md](../BUG_REPORT_TEMPLATE.md).
 
-45 bugs, 9 open.
+45 bugs, 0 open.
 
 ## BUG-001
 
@@ -741,7 +741,7 @@ History:
 **On a slow computer the steering reacts late**
 
 - Severity: **Medium**
-- Status: **fixed**
+- Status: **verified**
 - Area: vehicles; cases VEH-06
 - Found: 2026-12-23 in version 1.0.2 (source `95dffecede72105d`), Linux 6.18.44-fc-v5705
 
@@ -774,13 +774,14 @@ History:
 - 2026-12-23 13:20 **verified** by tester, version 1.0.2, source `2e3777202ee52f10`: Executed again: VEH-06 passed.
 - 2026-12-24 15:22 **reopened** by tester, version 1.2.0-beta.1, source `64cdab1a00868658`: Executed again: still failing in VEH-06.
 - 2026-12-24 15:59 **fixed** by developer, version 1.2.0, source `bd29f831ff9dfddc`: The crane and the excavator use linear actuators now, and their screws slipped in the simulation (see BUG-020). With enough solver steps both tests of the world pass again.
+- 2026-12-24 16:37 **verified** by tester, version 1.2.0, source `bd29f831ff9dfddc`: Executed again: VEH-06 passed.
 
 ## BUG-020
 
 **Arms pass through their own machine**
 
 - Severity: **High**
-- Status: **fixed**
+- Status: **verified**
 - Area: mechanics; cases MEC-06, MEC-08
 - Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
 
@@ -813,6 +814,7 @@ History:
 - 2026-12-23 16:52 **verified** by tester, version 1.0.3, source `b00a712917e3e638`: Executed again: MEC-06, MEC-08 passed.
 - 2026-12-24 15:22 **reopened** by tester, version 1.2.0-beta.1, source `64cdab1a00868658`: Executed again: still failing in MEC-06.
 - 2026-12-24 15:59 **fixed** by developer, version 1.2.0, source `bd29f831ff9dfddc`: Models with worm gears and screws get as many solver steps as models with chains, and the nut follows its screw four times as closely. A boom no longer reads as 60 g.
+- 2026-12-24 16:37 **verified** by tester, version 1.2.0, source `bd29f831ff9dfddc`: Executed again: MEC-06, MEC-08 passed.
 
 ## BUG-021
 
@@ -1036,7 +1038,7 @@ History:
 **Trucks with a swinging driven axle are four times too slow**
 
 - Severity: **High**
-- Status: **fixed**
+- Status: **verified**
 - Area: mechanics; cases MEC-09
 - Found: 2026-12-23 in version 1.0.3 (source `26f26bdcac4e8ebb`), Linux 6.18.44-fc-v5705
 
@@ -1067,6 +1069,7 @@ History:
 - 2026-12-23 22:56 **verified** by tester, version 1.1.0, source `f65da6c199882cf4`: Executed again: MEC-09 passed.
 - 2026-12-24 15:22 **reopened** by tester, version 1.2.0-beta.1, source `64cdab1a00868658`: Executed again: still failing in MEC-09.
 - 2026-12-24 15:59 **fixed** by developer, version 1.2.0, source `bd29f831ff9dfddc`: The program was right: tracks are driven by drive+turn and drive-turn, and the test only pressed controls called drive. The test now presses both.
+- 2026-12-24 16:37 **verified** by tester, version 1.2.0, source `bd29f831ff9dfddc`: Executed again: MEC-09 passed.
 
 ## BUG-028
 
@@ -1363,7 +1366,7 @@ History:
 **The manager answers partly in English and does not understand three Polish questions**
 
 - Severity: **Low**
-- Status: **fixed**
+- Status: **verified**
 - Area: language; cases LNG-06
 - Found: 2026-12-24 in version 1.1.0 (source `bba1bbe724ba22ed`), Linux 6.18.44-fc-v5705
 
@@ -1398,6 +1401,7 @@ History:
 - 2026-12-24 01:43 **verified** by tester, version 1.1.0, source `a100b69ccaba6130`: Executed again: LNG-06 passed.
 - 2026-12-24 15:22 **reopened** by tester, version 1.2.0-beta.1, source `64cdab1a00868658`: Executed again: still failing in LNG-06.
 - 2026-12-24 16:03 **fixed** by developer, version 1.2.0, source `bd29f831ff9dfddc`: A title followed by a colon is translated like one followed by a full stop. All questions of LNG-06 were asked again in Polish: no English word is left.
+- 2026-12-24 16:37 **verified** by tester, version 1.2.0, source `bd29f831ff9dfddc`: Executed again: LNG-06 passed.
 
 ## BUG-037
 
@@ -1553,7 +1557,7 @@ History:
 **The button for taking a model apart covers the view buttons in a middle-sized window**
 
 - Severity: **Medium**
-- Status: **fixed**
+- Status: **verified**
 - Area: menu; cases MNU-02
 - Found: 2026-12-24 in version 1.2.0-beta.1 (source `7de0ffef6c67d1af`), Linux 6.18.44-fc-v5705
 
@@ -1597,13 +1601,14 @@ History:
 
 - 2026-12-24 15:34 **open** by tester, version 1.2.0-beta.1, source `7de0ffef6c67d1af`: Found and reproduced.
 - 2026-12-24 15:59 **fixed** by developer, version 1.2.0, source `bd29f831ff9dfddc`: The button stands above the view buttons up to 780 px instead of 640.
+- 2026-12-24 16:37 **verified** by tester, version 1.2.0, source `bd29f831ff9dfddc`: Executed again: MNU-02 passed.
 
 ## BUG-042
 
 **A link to the building instructions at lego.com is not on the list of known addresses**
 
 - Severity: **Low**
-- Status: **fixed**
+- Status: **verified**
 - Area: security; cases SEC-14
 - Found: 2026-12-24 in version 1.2.0-beta.1 (source `7de0ffef6c67d1af`), Linux 6.18.44-fc-v5705
 
@@ -1632,15 +1637,16 @@ History:
 
 - 2026-12-24 15:34 **open** by tester, version 1.2.0-beta.1, source `7de0ffef6c67d1af`: Found and reproduced.
 - 2026-12-24 15:59 **fixed** by developer, version 1.2.0, source `bd29f831ff9dfddc`: Written down in docs/ARCHITECTURE.md and allowed for this one file. The check also makes sure that the program never loads the page itself.
+- 2026-12-24 16:37 **verified** by tester, version 1.2.0, source `bd29f831ff9dfddc`: Executed again: SEC-14 passed.
 
 ## BUG-043
 
 **Sets with small or long linear actuators show them as missing from the parts database**
 
 - Severity: **High**
-- Status: **fixed**
+- Status: **verified**
 - Area: technic; cases TEC-05, TEC-01
-- Found: 2026-12-24 in version 1.2.0 (source `bd29f831ff9dfddc`), Linux 6.18.44-fc-v5705
+- Found: 2026-12-24 in version 1.2.0-beta.1 (source `64cdab1a00868658`), Linux 6.18.44-fc-v5705
 
 Rebrickable lists the small linear actuator as 92693 and the long one as 40918. The program has both (92693c01-f1, 40918-f1), but the list of sets did not connect the numbers, so 42100 and others seemed to lack parts the program has.
 
@@ -1665,17 +1671,18 @@ Recommended repair: Name the two numbers in the table of the import and build th
 
 History:
 
-- 2026-12-24 15:57 **open** by tester, version 1.2.0, source `bd29f831ff9dfddc`: Found and reproduced.
+- 2026-12-24 15:57 **open** by tester, version 1.2.0-beta.1, source `64cdab1a00868658`: Found in 1.2.0-beta.1 (commit 408e0f7) and written down after the repair. The tests of the cases were run against that commit too: they fail there.
 - 2026-12-24 15:59 **fixed** by developer, version 1.2.0, source `bd29f831ff9dfddc`: Both numbers are in the table of the import, so is the older universal joint 9244. The list was built again from the same files of 23 December 2026: 17 shards changed.
+- 2026-12-24 16:42 **verified** by tester, version 1.2.0, source `bd29f831ff9dfddc`: Executed again: TEC-05, TEC-01 passed.
 
 ## BUG-044
 
 **The panel of a changed copy speaks English in the Polish program**
 
 - Severity: **Medium**
-- Status: **fixed**
+- Status: **verified**
 - Area: technic; cases TEC-08, LNG-01
-- Found: 2026-12-24 in version 1.2.0 (source `bd29f831ff9dfddc`), Linux 6.18.44-fc-v5705
+- Found: 2026-12-24 in version 1.2.0-beta.1 (source `64cdab1a00868658`), Linux 6.18.44-fc-v5705
 
 The texts of src/core/rebuild were not in the list of folders the check of the translations reads, so 58 texts had no Polish form and no test failed.
 
@@ -1701,17 +1708,18 @@ Recommended repair: Add the folder to the check, translate, and test real change
 
 History:
 
-- 2026-12-24 15:57 **open** by tester, version 1.2.0, source `bd29f831ff9dfddc`: Found and reproduced.
+- 2026-12-24 15:57 **open** by tester, version 1.2.0-beta.1, source `64cdab1a00868658`: Found in 1.2.0-beta.1 (commit 408e0f7) and written down after the repair. The tests of the cases were run against that commit too: they fail there.
 - 2026-12-24 15:59 **fixed** by developer, version 1.2.0, source `bd29f831ff9dfddc`: The folder is part of the check now. All texts are translated, and a test runs real changes and looks for English words in what they say.
+- 2026-12-24 16:42 **verified** by tester, version 1.2.0, source `bd29f831ff9dfddc`: Executed again: TEC-08, LNG-01 passed.
 
 ## BUG-045
 
 **A longer wheelbase is reported for a machine on tracks**
 
 - Severity: **Medium**
-- Status: **fixed**
+- Status: **verified**
 - Area: technic; cases TEC-08
-- Found: 2026-12-24 in version 1.2.0 (source `bd29f831ff9dfddc`), Linux 6.18.44-fc-v5705
+- Found: 2026-12-24 in version 1.2.0-beta.1 (source `64cdab1a00868658`), Linux 6.18.44-fc-v5705
 
 A tracked excavator has no wheels and no wheelbase. The change moved 242 parts and called it done.
 
@@ -1736,6 +1744,7 @@ Recommended repair: Refuse when no front and rear axle with wheels is found.
 
 History:
 
-- 2026-12-24 15:57 **open** by tester, version 1.2.0, source `bd29f831ff9dfddc`: Found and reproduced.
+- 2026-12-24 15:57 **open** by tester, version 1.2.0-beta.1, source `64cdab1a00868658`: Found in 1.2.0-beta.1 (commit 408e0f7) and written down after the repair. The tests of the cases were run against that commit too: they fail there.
 - 2026-12-24 15:59 **fixed** by developer, version 1.2.0, source `bd29f831ff9dfddc`: Refused with a reason; a test covers it.
+- 2026-12-24 16:42 **verified** by tester, version 1.2.0, source `bd29f831ff9dfddc`: Executed again: TEC-08 passed.
 

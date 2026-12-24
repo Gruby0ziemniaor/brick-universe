@@ -2,7 +2,7 @@
  "id": "BUG-042",
  "title": "A link to the building instructions at lego.com is not on the list of known addresses",
  "severity": "Low",
- "status": "fixed",
+ "status": "verified",
  "area": "security",
  "cases": [
   "SEC-14"
@@ -43,6 +43,14 @@
    "version": "1.2.0",
    "hash": "bd29f831ff9dfddc",
    "note": "Written down in docs/ARCHITECTURE.md and allowed for this one file. The check also makes sure that the program never loads the page itself."
+  },
+  {
+   "time": "2026-12-24T16:37:46.052Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.2.0",
+   "hash": "bd29f831ff9dfddc",
+   "note": "Executed again: SEC-14 passed."
   }
  ]
 }

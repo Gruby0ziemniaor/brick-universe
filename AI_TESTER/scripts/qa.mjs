@@ -533,7 +533,7 @@ const COMMANDS = {
     const l = cs.filter(c => ids.includes(c.id) || ids.includes(c.area.toUpperCase()));
     for (const i of ids) if (!cs.some(c => c.id === i) && !areas.includes(i.toLowerCase())) unknown(i);
     if (!l.length) unknown('(nothing)');
-    for (const c of l.filter(c => !c.auto)) say(`${c.id} is done by hand: ${c.manual}`);
+    for (const c of l.filter(c => !c.auto?.length)) say(`${c.id} is done by hand: ${c.manual}`);
     return finish(await runSuites(plan(l), 'cases'));
   },
   /** after a repair: the cases of the bugs, then everything near the change */

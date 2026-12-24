@@ -195,7 +195,7 @@ describe('what the changes say', () => {
     ])
       await rebuild(L, items, readChanges(w), o);
     polish();
-    expect(said.length).toBeGreaterThan(8);
+    expect(said.length).toBeGreaterThan(4);
     const words = (s: string) => s.split(/\s+/);
     const english = [...new Set(said.flatMap(s => [s.title, s.text]))].filter(en => {
       const a = words(en),

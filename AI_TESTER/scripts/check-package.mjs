@@ -45,7 +45,7 @@ export function writeCases() {
         '',
         `Expected: ${c.expected}`,
         '',
-        c.auto ? `Automatic: ${c.auto.map(x => `\`${x}\``).join(', ')}` : `By hand: ${c.manual}`,
+        c.auto?.length ? `Automatic: ${c.auto.map(x => `\`${x}\``).join(', ')}` : `By hand: ${c.manual}`,
         '',
       );
     }
@@ -64,7 +64,9 @@ export function check() {
     ids.add(c.id);
     if (!areas[c.area]) bad.push(`${c.id}: unknown area ${c.area}`);
     if (!PRIORITY.includes(c.priority)) bad.push(`${c.id}: unknown priority`);
-    if (!c.steps?.length || !c.expected || (!c.auto && !c.manual)) bad.push(`${c.id}: steps, expected result or way of testing is missing`);
+    if (c.auto && c.manual) bad.push(`${c.id}: done by hand and by tests at the same time`);
+    if (!c.steps?.length || !c.expected || (!c.auto?.length && !c.manual))
+      bad.push(`${c.id}: steps, expected result or way of testing is missing`);
   }
   // 2. every test that is named really exists, asked from the test programs themselves
   const node = (f, a) =>

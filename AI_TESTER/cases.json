@@ -1353,8 +1353,7 @@
    ],
    "expected": "The plan comes from Claude; a wrong key gives a clear message.",
    "manual": "Needs a real, paid API key. Never ask for one in chat: the person types it into the program.",
-   "needs": "key",
-   "auto": []
+   "needs": "key"
   },
   {
    "id": "AIC-12",
@@ -2136,8 +2135,7 @@
    ],
    "expected": "Sticks, triggers and buttons work.",
    "manual": "Needs a real gamepad on a computer with a screen.",
-   "needs": "gamepad",
-   "auto": []
+   "needs": "gamepad"
   },
   {
    "id": "WLD-01",
@@ -2254,8 +2252,7 @@
    ],
    "expected": "Fitting sounds, not too loud, off with the switch.",
    "manual": "Needs loudspeakers and somebody who listens.",
-   "needs": "sound",
-   "auto": []
+   "needs": "sound"
   },
   {
    "id": "LAB-01",
@@ -2824,8 +2821,7 @@
    ],
    "expected": "Current prices with their source.",
    "manual": "Needs real access keys, which the person types into the program.",
-   "needs": "key",
-   "auto": []
+   "needs": "key"
   },
   {
    "id": "SET-01",
@@ -3549,8 +3545,7 @@
     "Look for bad light, crude models, flicker, uneven spacing, mixed styles"
    ],
    "expected": "It looks like one finished product.",
-   "manual": "The tester must open the pictures and look. Note what was seen as evidence.",
-   "auto": []
+   "manual": "The tester must open the pictures and look. Note what was seen as evidence."
   },
   {
    "id": "VIS-16",
@@ -4041,8 +4036,7 @@
    ],
    "expected": "It installs without errors, starts, keeps projects, and uninstalls cleanly.",
    "manual": "Needs a real Windows 10 or 11 computer. Emulation such as Wine does not count.",
-   "needs": "windows",
-   "auto": []
+   "needs": "windows"
   },
   {
    "id": "WEB-01",

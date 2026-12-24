@@ -2,7 +2,7 @@
  "id": "BUG-020",
  "title": "Arms pass through their own machine",
  "severity": "High",
- "status": "fixed",
+ "status": "verified",
  "area": "mechanics",
  "cases": [
   "MEC-06",
@@ -71,6 +71,14 @@
    "version": "1.2.0",
    "hash": "bd29f831ff9dfddc",
    "note": "Models with worm gears and screws get as many solver steps as models with chains, and the nut follows its screw four times as closely. A boom no longer reads as 60 g."
+  },
+  {
+   "time": "2026-12-24T16:37:46.042Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.2.0",
+   "hash": "bd29f831ff9dfddc",
+   "note": "Executed again: MEC-06, MEC-08 passed."
   }
  ]
 }

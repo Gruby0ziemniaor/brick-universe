@@ -2,7 +2,7 @@
 
 > Written from `cases.json` by `npm run qa -- check`. Change the cases there.
 
-245 cases: 63 critical, 133 high, 45 medium, 4 low. 245 run automatically, 0 are done by hand.
+245 cases: 63 critical, 133 high, 45 medium, 4 low. 239 run automatically, 6 are done by hand.
 
 One case: `npm run qa -- run PHY-03`. One area: `npm run qa -- run physics`. The present result of each case is in [TEST_RESULTS.md](TEST_RESULTS.md).
 
@@ -690,7 +690,7 @@ Priority **medium**, normal. Needs: key.
 
 Expected: The plan comes from Claude; a wrong key gives a clear message.
 
-Automatic: 
+By hand: Needs a real, paid API key. Never ask for one in chat: the person types it into the program.
 
 ### AIC-12 Turning upper parts of new models are free
 
@@ -1252,7 +1252,7 @@ Priority **medium**, normal. Needs: gamepad.
 
 Expected: Sticks, triggers and buttons work.
 
-Automatic: 
+By hand: Needs a real gamepad on a computer with a screen.
 
 ## Virtual world (`world`)
 
@@ -1338,7 +1338,7 @@ Priority **low**, normal. Needs: sound.
 
 Expected: Fitting sounds, not too loud, off with the switch.
 
-Automatic: 
+By hand: Needs loudspeakers and somebody who listens.
 
 ## Destruction laboratory (`lab`)
 
@@ -1757,7 +1757,7 @@ Priority **medium**, normal. Needs: key.
 
 Expected: Current prices with their source.
 
-Automatic: 
+By hand: Needs real access keys, which the person types into the program.
 
 ## Settings and interface (`settings`)
 
@@ -1982,7 +1982,7 @@ Priority **high**, visual.
 
 Expected: It looks like one finished product.
 
-Automatic: 
+By hand: The tester must open the pictures and look. Note what was seen as evidence.
 
 ### VIS-16 Screen "Find" is laid out properly
 
@@ -2343,7 +2343,7 @@ Priority **critical**, normal. Needs: windows.
 
 Expected: It installs without errors, starts, keeps projects, and uninstalls cleanly.
 
-Automatic: 
+By hand: Needs a real Windows 10 or 11 computer. Emulation such as Wine does not count.
 
 ## Web edition (`web`)
 

@@ -10,9 +10,9 @@ About four minutes. Close other programs first. With a real graphics card put `G
 
 | Case | What | How |
 |---|---|---|
-| PRF-01 | Physics alone: speed against real time, mean, 99th percentile and worst step | `scripts/perf-core.mts`: each example model drives for 4 simulated seconds, no drawing |
+| PRF-01 | Physics alone: speed against real time, mean, 99th percentile and worst step | `scripts/perf-core.mts`: each example model drives for 4 simulated seconds, no drawing; always three times, and the middle one counts for each model |
 | PRF-02 | Start until the first page can be used | empty browser cache |
-| PRF-03, 04, 05 | Small (150), medium (about 1,000) and large (more than 10,000 parts) project: show, select all, paint, undo, move, save, open, memory, draw calls, triangles | the real program, camera turning; opening is the middle of three tries, each begun when the start of the program is over |
+| PRF-03, 04, 05 | Small (150), medium (about 1,000) and large (more than 10,000 parts) project: show, select all, paint, undo, move, save, open, memory, draw calls, triangles | the real program, camera turning; opening is the middle of three tries, each begun when the start of the program is over; saving too, each time after a real change and after the pictures of that change |
 | PRF-06 | FPS, p50, p95, p99, worst frame, spikes, while building and while driving | counts only with a graphics card |
 | PRF-07 | Leaks: six rounds through World, Test lab, Manual, Build, Home | growth of memory, shapes and textures per round after two warm-up rounds |
 | PRF-08 | Errors during all of this | console and page errors |
