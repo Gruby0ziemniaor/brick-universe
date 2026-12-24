@@ -2,7 +2,7 @@
  "id": "BUG-036",
  "title": "The manager answers partly in English and does not understand three Polish questions",
  "severity": "Low",
- "status": "verified",
+ "status": "reopened",
  "area": "language",
  "cases": [
   "LNG-06"
@@ -75,6 +75,14 @@
    "version": "1.1.0",
    "hash": "a100b69ccaba6130",
    "note": "Executed again: LNG-06 passed."
+  },
+  {
+   "time": "2026-12-24T15:22:18.787Z",
+   "status": "reopened",
+   "by": "tester",
+   "version": "1.2.0-beta.1",
+   "hash": "64cdab1a00868658",
+   "note": "Executed again: still failing in LNG-06."
   }
  ]
 }

@@ -674,10 +674,18 @@ export function findNotes(q: string, all: Note[] = NOTES, tr: (s: string) => str
 }
 /** words that say nothing about the subject of a question */
 const FILLER =
-  /\b(jak|jaki|jaka|jakie|co|to|jest|czy|czemu|dlaczego|zrobic|zbudowac|moge|mam|mi|dla|do|na|w|z|ze|i|sie|the|a|an|is|are|how|what|why|which|do|does|i|my|to|for|in|of|on|make|build|should|can|best|najlepszy|najlepiej|lego|technic|model|modelu|powinien|powinna|dobrze|dobry|dobre|explain|wyjasnij|opowiedz|powiedz|about|o|po)\b/g;
+  /\b(jak|jaki|jaka|jakie|co|to|jest|czy|czemu|dlaczego|zrobic|zbudowac|moge|mam|mi|dla|do|na|w|z|ze|i|sie|the|a|an|is|are|how|what|why|which|do|does|i|my|to|for|in|of|on|make|build|should|can|best|najlepszy|najlepiej|lego|technic|model|modelu|powinien|powinna|dobrze|dobry|dobre|explain|wyjasnij|opowiedz|powiedz|about|o|po|dziala|dzialaja|ile|kiedy|ktory|ktora|ktore|potrzebny|potrzebna|ustawic|work|works|need|when|many|much)\b/g;
+/** other words for the same thing; _ stands for a space */
+const SAME: [RegExp, string][] = [
+  [/\b(4 ?x ?4|awd|4wd)\b/g, 'cztery_kola'],
+  [/\b(tylny naped|naped (na )?tyln\w*( kol\w*| os\w*)?|rwd)\b/g, 'naped_tyl'],
+  [/\b(przedni naped|naped (na )?przed\w*( kol\w*| os\w*)?|fwd)\b/g, 'naped_przod'],
+  [/\bkardan\w*/g, 'cardan'],
+  [/\b(spada|spadaja|zsuwa|zsuwaja|zjezdza|zjezdzaja)\b/g, 'ogranicznik'],
+];
 /** Notes for a whole question: the words that carry its meaning, and fewer of them when all together find nothing. */
 export function notesFor(question: string, all: Note[] = NOTES, tr?: (s: string) => string): Note[] {
-  const words = fold(question)
+  const words = SAME.reduce((t, [rx, w]) => t.replace(rx, w), fold(question))
     .replace(/[^a-z0-9 ]+/g, ' ')
     .replace(FILLER, ' ')
     .split(/\s+/)
@@ -686,10 +694,15 @@ export function notesFor(question: string, all: Note[] = NOTES, tr?: (s: string)
   const hit = findNotes(words.join(' '), all, tr);
   if (hit.length || words.length === 1) return hit;
   const n = new Map<Note, number>();
-  for (const w of new Set(words)) findNotes(w, all, tr).forEach((x, i) => n.set(x, (n.get(x) ?? 0) + 1 + 1 / (i + 2)));
+  for (const w of new Set(words)) {
+    const l = findNotes(w, all, tr);
+    // a word that few notes have says more than one that is everywhere
+    const rare = Math.log(1 + all.length / (l.length || 1));
+    l.forEach((x, i) => n.set(x, (n.get(x) ?? 0) + rare * (1 + 1 / (i + 1))));
+  }
   const best = Math.max(0, ...n.values());
   return [...n]
-    .filter(x => x[1] > 1.2 && x[1] > best * 0.6)
+    .filter(x => x[1] > best * 0.6)
     .sort((a, b) => b[1] - a[1])
     .map(x => x[0]);
 }
@@ -735,7 +748,7 @@ export function notesFromFile(text: string): Note[] {
       body = str(x?.text, 4000);
     if (!title || !body) return [];
     const area = AREAS.some(a => a[0] === x.area) ? (x.area as Area) : 'chassis';
-    const kind = x.kind in NOTE_KINDS ? (x.kind as NoteKind) : 'principle';
+    const kind = Object.hasOwn(NOTE_KINDS, String(x.kind)) ? (x.kind as NoteKind) : 'principle';
     const id = str(x.id, 60) || title;
     return [{ id: id.startsWith('own-') ? id : `own-${id}`, area, kind, title, text: body, own: true as const }];
   });

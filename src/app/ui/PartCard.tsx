@@ -65,7 +65,7 @@ export function PartCard({ id, color }: { id: string; color?: number }) {
   const [w, h, l] = row.size;
   const own = made?.filter(m => m.how === 0) ?? [];
   const near = made?.filter(m => m.how > 0) ?? [];
-  const shown = all ? [...own, ...near] : own.slice(0, 24);
+  const shown = all ? [...own, ...near] : (own.length ? own : near).slice(0, 24);
   const facts = def ? mechanics(def) : [];
   return (
     <Modal title={clean(row.name)} wide={860} onClose={closeDialog}>

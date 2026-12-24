@@ -66,6 +66,13 @@ src/core/  ◄────┴─────────┘     everything that 
 | `src/core/manager/intent.ts`, `src/core/manager/mechanics.ts`, `src/core/manager/topics.ts` | AI Manager: understanding and calculating | wrong answers |
 | `src/core/manager/needs.ts` | requirements of a project and whether the model meets them | requirements |
 | `src/core/library/constructions.ts` | ready constructions and a person's own, as files too | Find, Constructions |
+| `src/core/library/modules.ts`, `src/core/library/compat.ts` | assemblies made only of Technic; does one fit this model | Find, Constructions |
+| `src/core/parts/technic.ts`, `src/core/parts/card.ts` | what belongs to LEGO Technic; what is known about a part | Parts, card of a part |
+| `src/core/brain/brain.ts` | the engineering knowledge base, and notes of one's own | Find, Knowledge |
+| `src/core/rebuild/` | a changed version of a finished model: wheelbase, wheels, springs, motor, frame | AI build, Changed copy |
+| `src/core/analysis/engineer.ts` | the engineering report | Check |
+| `src/core/sets/kinds.ts` | what a set is about, told from its name | Find, Official sets |
+| `src/core/model/studio-io.ts` | files of BrickLink Studio | Import |
 | `src/core/sets/sets.ts` | official sets, their parts lists, element numbers | Find, Official sets |
 | `src/core/instructions/steps.ts` | building order | manual |
 | `src/core/pricing/bom.ts` and neighbours | parts list, estimate, Excel, savings | counting, cost |

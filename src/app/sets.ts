@@ -6,7 +6,7 @@ import { coverage, enough, layOut, ownLots, SetList, supply, type Lot, type Onli
 import { count } from '../core/text.ts';
 import { partsSource } from './partsource.ts';
 import { openFiles } from './storage.ts';
-import { app, create, lib, model, patchSettings, save, say, settle } from './studio.ts';
+import { create, lib, model, patchSettings, say, settle } from './studio.ts';
 import { startNew } from './ai.ts';
 
 const refOf = (s: SetInfo, how: SetRef['how'], file?: string): SetRef => ({
@@ -105,14 +105,6 @@ export async function openSetFile(s: SetInfo): Promise<boolean> {
 }
 export const found = (c: { used: number; total: number; missing: number; extra: number }) =>
   `The file has ${c.used.toLocaleString('en')} of the ${count(c.total + c.missing, 'part')} of the set${c.extra ? `, and ${count(c.extra, 'part')} that the set does not have` : ''}.`;
-/** ties the open model to a set, or takes the tie away */
-export async function linkSet(s: SetInfo | null) {
-  const p = app.state.project;
-  if (!p) return;
-  const { set: _, ...rest } = p;
-  app.set({ project: s ? { ...rest, set: refOf(s, 'parts') } : rest });
-  await save(true);
-}
 /** what the open model would need beyond the parts of the set */
 export async function compareSet(s: SetInfo) {
   const lots = await fetchLots(s);

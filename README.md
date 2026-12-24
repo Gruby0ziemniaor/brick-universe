@@ -8,7 +8,7 @@ Brick Universe is an independent program. LEGO® is a trademark of the LEGO Grou
 
 ## Install on Windows
 
-1. Run `Brick-Universe-Setup-1.2.0-beta.1.exe`.
+1. Run `Brick-Universe-Setup-1.2.0.exe`.
 2. The installer is not signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
 3. Choose the folder. Shortcuts appear on the desktop and in the Start menu, and `.brick` files open with the program.
 

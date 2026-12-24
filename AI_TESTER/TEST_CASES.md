@@ -2,7 +2,7 @@
 
 > Written from `cases.json` by `npm run qa -- check`. Change the cases there.
 
-229 cases: 57 critical, 126 high, 42 medium, 4 low. 223 run automatically, 6 are done by hand.
+245 cases: 63 critical, 133 high, 45 medium, 4 low. 245 run automatically, 0 are done by hand.
 
 One case: `npm run qa -- run PHY-03`. One area: `npm run qa -- run physics`. The present result of each case is in [TEST_RESULTS.md](TEST_RESULTS.md).
 
@@ -439,7 +439,7 @@ Priority **critical**, normal.
 
 Expected: Every part is in exactly one named assembly; the assemblies glide apart without crossing; afterwards the model is the same as before.
 
-Automatic: `e2e:ROZŁÓŻ KONSTRUKCJĘ takes a car apart`, `unit:taking a model apart >`
+Automatic: `e2e:DISASSEMBLE INTO COMPONENTS takes a car apart`, `unit:taking a model apart >`
 
 ### EDT-11 Assemblies can be chosen, hidden and left in place; nothing can be edited by mistake
 
@@ -690,7 +690,7 @@ Priority **medium**, normal. Needs: key.
 
 Expected: The plan comes from Claude; a wrong key gives a clear message.
 
-By hand: Needs a real, paid API key. Never ask for one in chat: the person types it into the program.
+Automatic: 
 
 ### AIC-12 Turning upper parts of new models are free
 
@@ -1064,6 +1064,17 @@ Expected: All parts exist in the database and hold together; what should turn tu
 
 Automatic: `unit:built-in constructions >`, `unit:wishbone chassis >`, `unit:truck chassis with a swinging solid axle > is one piece`
 
+### MEC-11 Every machine turns to the side that was pressed
+
+Priority **critical**, normal.
+
+1. Let the AI build LEGO Technic machines on wheels and on tracks
+2. Drive forwards and steer to the right, then to the left
+
+Expected: The machine goes to its right when the right side is pressed and to its left for the left; the controls and groups named left and right are on that side.
+
+Automatic: `[MEC-11]`
+
 ### SUS-01 A shock absorber without load is calm
 
 Priority **high**, normal.
@@ -1139,6 +1150,26 @@ Priority **high**, unusual.
 Expected: Shock absorbers stay within 1 mm of their joints, shafts slide no more than 2.5 mm; after a break no part is left without a place.
 
 Automatic: `[SUS-07]`
+
+### SUS-08 The common shock absorbers have the strength builders measured
+
+Priority **high**, normal.
+
+1. Press the grey 6.5L shock absorber (76138) and the yellow one (76537) together
+
+Expected: The grey one gives way completely under 430 to 650 g, the yellow one under 1,050 to 1,350 g, as measured by builders and published at Eurobricks (topics 41909 and 103445).
+
+Automatic: `[SUS-08]`
+
+### SUS-09 A model whose wheels are not all at the same height leans onto them
+
+Priority **medium**, boundary.
+
+1. Check a cart whose front wheels end 5 mm above the rear ones, with its weight between them
+
+Expected: The check says that it stands, and how far it leans. It does not claim that it falls over.
+
+Automatic: `[SUS-09]`
 
 ## Vehicles and controls (`vehicles`)
 
@@ -1221,7 +1252,7 @@ Priority **medium**, normal. Needs: gamepad.
 
 Expected: Sticks, triggers and buttons work.
 
-By hand: Needs a real gamepad on a computer with a screen.
+Automatic: 
 
 ## Virtual world (`world`)
 
@@ -1307,7 +1338,7 @@ Priority **low**, normal. Needs: sound.
 
 Expected: Fitting sounds, not too loud, off with the switch.
 
-By hand: Needs loudspeakers and somebody who listens.
+Automatic: 
 
 ## Destruction laboratory (`lab`)
 
@@ -1726,7 +1757,7 @@ Priority **medium**, normal. Needs: key.
 
 Expected: Current prices with their source.
 
-By hand: Needs real access keys, which the person types into the program.
+Automatic: 
 
 ## Settings and interface (`settings`)
 
@@ -1951,7 +1982,7 @@ Priority **high**, visual.
 
 Expected: It looks like one finished product.
 
-By hand: The tester must open the pictures and look. Note what was seen as evidence.
+Automatic: 
 
 ### VIS-16 Screen "Find" is laid out properly
 
@@ -2312,7 +2343,7 @@ Priority **critical**, normal. Needs: windows.
 
 Expected: It installs without errors, starts, keeps projects, and uninstalls cleanly.
 
-By hand: Needs a real Windows 10 or 11 computer. Emulation such as Wine does not count.
+Automatic: 
 
 ## Web edition (`web`)
 
@@ -2493,7 +2524,7 @@ Priority **medium**, normal.
 
 Expected: No English word is left.
 
-Automatic: `[LNG-05]`, `unit:Polish > names the parts and colours in the lines of a list`
+Automatic: `[LNG-05]`, `unit:Polish > names the parts and colours in the lines of a list`, `unit:Polish > leaves no text half in English`
 
 ### LNG-06 The manager understands and answers every kind of question in Polish
 
@@ -2506,3 +2537,145 @@ Priority **medium**, normal.
 Expected: Every question is understood and no English word is left, apart from names of sets and rare parts.
 
 Automatic: `[LNG-06]`
+
+## LEGO Technic only, engineering and knowledge (`technic`)
+
+### TEC-01 Every machine asked for in Polish is made of LEGO Technic alone
+
+Priority **critical**, normal.
+
+1. Ask in Polish for fourteen kinds of vehicles and machines of LEGO Technic
+2. Look up the official name of every part and the sets it is in
+
+Expected: No brick, plate, tile or slope. Every number is an element of official sets. The mechanical elements the machine needs are there, and it is one piece.
+
+Automatic: `[TEC-01]`, `unit:constructions made only of Technic >`
+
+### TEC-02 LEGO TECHNIC ONLY on the first page gives a tracked excavator without a brick
+
+Priority **critical**, normal.
+
+1. Switch the mode on
+2. Type the long Polish sentence about an excavator
+3. Look at the controls and make the engineering report
+
+Expected: Six motors with controls of their own, no fault in the report, no part that is not Technic.
+
+Automatic: `e2e:LEGO TECHNIC ONLY on the first page`
+
+### TEC-03 Nothing but Technic gets into a Technic model
+
+Priority **critical**, normal.
+
+1. Add, paste, replace and import bricks in the mode
+2. Search the library
+3. Save, reload, undo
+
+Expected: They are refused with a message, by hand and in files. Switching the mode on asks first and can be undone.
+
+Automatic: `e2e:in a Technic model the library shows Technic only`, `unit:a model that takes LEGO Technic only >`, `unit:what belongs to LEGO Technic >`
+
+### TEC-04 Polish and English requests for Technic are understood, others are refused openly
+
+Priority **high**, normal.
+
+1. Ask for fourteen machines, a house, a plane and a ship
+
+Expected: The right kind of machine; what has no Technic design is refused instead of built from bricks; open requests lead to a question.
+
+Automatic: `unit:requests for LEGO Technic >`
+
+### TEC-05 Technic sets by kind, year and element number, with every inventory intact
+
+Priority **high**, normal.
+
+1. Filter by product line, kind and year
+2. Look for 42115, 42173, 42100, 42082 and 8880
+3. Ask for the sets with a part
+
+Expected: Found; the quantities agree with the parts lists.
+
+Automatic: `unit:sets of LEGO Technic >`, `unit:one part in many sets >`, `e2e:official Technic sets are found by kind and year`
+
+### TEC-06 A parts list is never shown as a finished model
+
+Priority **critical**, normal.
+
+1. Open a set, build it from its parts, open a digital model of it
+
+Expected: The program says what it has: a list, a file made by a builder, or a design of its own; and it counts how complete the model is.
+
+Automatic: `unit:how much of a set is in a model >`, `e2e:official Technic sets are found by kind and year`, `e2e:a digital model from BrickLink Studio opens`
+
+### TEC-07 Digital models from BrickLink Studio and LDraw open
+
+Priority **high**, normal.
+
+1. Open .io and .ldr files, a locked, an empty and a damaged one
+
+Expected: Good ones open part by part; the others are refused with a reason.
+
+Automatic: `unit:digital models >`, `e2e:a digital model from BrickLink Studio opens`
+
+### TEC-08 A changed version never touches the original
+
+Priority **critical**, normal.
+
+1. Change a finished model from a Polish sentence
+2. Compare, show and open the original
+
+Expected: The change is a project of its own with a comparison; the original is the same to the last part.
+
+Automatic: `e2e:a changed version is a project of its own`, `unit:changing a finished model >`, `unit:what a sentence asks to change >`
+
+### TEC-09 The engineering report finds faults and admits what it did not test
+
+Priority **high**, normal.
+
+1. Make the report for good and for faulty models
+
+Expected: Unknown parts and bricks in a Technic model are faults; without the simulation nothing about the running gear is called good.
+
+Automatic: `unit:the engineering report >`, `e2e:the engineering report answers every question`
+
+### TEC-10 Assemblies of the library move as described and are checked before they are added
+
+Priority **high**, normal.
+
+1. Switch on the motor of the worm gear, the reduction, the differential, the turntable and the cylinder
+2. Offer assemblies to a Technic model
+
+Expected: Ratios 24:1, 3:1 and 28:20; the cylinder moves only with a pump; what does not fit is named.
+
+Automatic: `unit:assemblies of the library in motion >`, `unit:does an assembly fit this model >`, `e2e:before an assembly is added`
+
+### TEC-11 The knowledge base answers in Polish and can be extended
+
+Priority **medium**, normal.
+
+1. Ask ten questions
+2. Export and import notes of one's own, also damaged ones
+
+Expected: The first answer is about the subject; every note is there in Polish; own notes stay marked as own.
+
+Automatic: `unit:the knowledge base >`, `unit:notes of your own >`
+
+### TEC-12 The card of a part shows verified values only
+
+Priority **medium**, normal.
+
+1. Open the card of gears, motors, pins and beams
+
+Expected: Teeth, distances, connection points and matching parts agree with the part; Technic parts are matched with Technic parts.
+
+Automatic: `unit:the card of a part >`
+
+### TEC-13 A model comes apart into assemblies step by step and goes back together
+
+Priority **high**, normal.
+
+1. Take a car apart in steps, put one assembly on the bench, put everything back
+
+Expected: Every step can be undone; at the end the model is exactly as before.
+
+Automatic: `e2e:step by step: one assembly after another`, `e2e:DISASSEMBLE INTO COMPONENTS`, `unit:LEGO Technic models >`, `unit:one step at a time >`

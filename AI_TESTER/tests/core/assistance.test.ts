@@ -55,7 +55,7 @@ describe('ready constructions', () => {
       const c = s.addConstruct(ps, findConnections(ps), [0, standing(ps) + 0.05, 0], { assumePower: true });
       const x = () => s.main(c).rb.translation().z;
       const go = (v: number) => {
-        for (const q of m.controls) s.setInput(c, q.index, q.pos === 'drive' ? v * (q.invert ? -1 : 1) : 0, q.mode, q.speed);
+        for (const q of m.controls) s.setInput(c, q.index, /^drive\b/.test(q.pos ?? '') ? v * (q.invert ? -1 : 1) : 0, q.mode, q.speed);
       };
       run(s, 1);
       const rate = (v: number) => {

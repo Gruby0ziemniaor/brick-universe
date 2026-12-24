@@ -2,7 +2,7 @@
  "id": "BUG-019",
  "title": "On a slow computer the steering reacts late",
  "severity": "Medium",
- "status": "verified",
+ "status": "fixed",
  "area": "vehicles",
  "cases": [
   "VEH-06"
@@ -51,6 +51,22 @@
    "version": "1.0.2",
    "hash": "2e3777202ee52f10",
    "note": "Executed again: VEH-06 passed."
+  },
+  {
+   "time": "2026-12-24T15:22:18.778Z",
+   "status": "reopened",
+   "by": "tester",
+   "version": "1.2.0-beta.1",
+   "hash": "64cdab1a00868658",
+   "note": "Executed again: still failing in VEH-06."
+  },
+  {
+   "time": "2026-12-24T15:59:45.393Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.2.0",
+   "hash": "bd29f831ff9dfddc",
+   "note": "The crane and the excavator use linear actuators now, and their screws slipped in the simulation (see BUG-020). With enough solver steps both tests of the world pass again."
   }
  ]
 }

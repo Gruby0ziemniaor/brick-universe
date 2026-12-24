@@ -1,0 +1,50 @@
+{
+ "id": "BUG-044",
+ "title": "The panel of a changed copy speaks English in the Polish program",
+ "severity": "Medium",
+ "status": "fixed",
+ "area": "technic",
+ "cases": [
+  "TEC-08",
+  "LNG-01"
+ ],
+ "description": "The texts of src/core/rebuild were not in the list of folders the check of the translations reads, so 58 texts had no Polish form and no test failed.",
+ "steps": [
+  "Set the program to Polish",
+  "Build a Technic excavator",
+  "Changed copy: mocniejszy silnik i wzmocnij ramę"
+ ],
+ "expected": "All steps in Polish.",
+ "actual": "2 motors exchanged. 18 N·cm and 380 rpm instead z 11 N·cm and 380 rpm (bench figures z builders).",
+ "evidence": [],
+ "suspect": [
+  "scripts/i18n.ts:11",
+  "src/core/rebuild/rebuild.ts"
+ ],
+ "recommendation": "Add the folder to the check, translate, and test real changes in Polish.",
+ "found": {
+  "time": "2026-12-24T15:57:34.263Z",
+  "version": "1.2.0",
+  "hash": "bd29f831ff9dfddc",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-24T15:57:34.357Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.2.0",
+   "hash": "bd29f831ff9dfddc",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-24T15:59:48.056Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.2.0",
+   "hash": "bd29f831ff9dfddc",
+   "note": "The folder is part of the check now. All texts are translated, and a test runs real changes and looks for English words in what they say."
+  }
+ ]
+}

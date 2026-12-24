@@ -247,6 +247,8 @@ export async function rebuild(
   };
   const wheelbase = async (by: number) => {
     const title = by > 0 ? 'Longer wheelbase' : 'Shorter wheelbase';
+    if (dimensions(now)[0] === null)
+      return no(title, 'The program found no front and rear axle with wheels, so there is no wheelbase to change.');
     const w = wheelsOf(now.ps, now.cs);
     const k = lengthAxis(now.ps, w);
     const at = w.map(x => x.c[k]);
@@ -277,7 +279,7 @@ export async function rebuild(
       take(copy, v);
       yes(
         title,
-        `${a && z ? `From ${cm(a)} to ${cm(z)}.` : `By ${cm(Math.abs(n * M))}.`} ${count(c.moved, 'part')} moved, ${c.exchanged} exchanged for ${n > 0 ? 'longer' : 'shorter'} ones.${c.lost > pins.length ? ` ${count(c.lost - pins.length, 'joint')} between the halves had to be given up, so look for gaps in the bodywork.` : ''}${n === by ? '' : ` ${count(Math.abs(by), 'module')} did not work, so it became ${Math.abs(n)}.`}`,
+        `${a && z ? `From ${cm(a)} to ${cm(z)}.` : `By ${cm(Math.abs(n * M))}.`} ${count(c.moved, 'part')} moved.${c.exchanged ? ` ${count(c.exchanged, 'part')} exchanged for ${n > 0 ? 'longer' : 'shorter'} ones.` : ''}${c.lost > pins.length ? ` ${count(c.lost - pins.length, 'joint')} between the halves had to be given up, so look for gaps in the bodywork.` : ''}${n === by ? '' : ` ${count(Math.abs(by), 'module')} did not work, so it became ${Math.abs(n)}.`}`,
       );
       return;
     }

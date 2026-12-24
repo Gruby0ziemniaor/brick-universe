@@ -1,0 +1,50 @@
+{
+ "id": "BUG-041",
+ "title": "The button for taking a model apart covers the view buttons in a middle-sized window",
+ "severity": "Medium",
+ "status": "fixed",
+ "area": "menu",
+ "cases": [
+  "MNU-02"
+ ],
+ "description": "At a window width of 1280 with both side panels open the view buttons (3D, Front, Side, Top) lie in a row at the bottom and touch the longer button DISASSEMBLE INTO COMPONENTS. The button got its longer name in 1.2.0 while the limit at which it moves up stayed at 640 pixels.",
+ "steps": [
+  "Open a model of two or more parts",
+  "Set the window to 1280 x 720 with both panels open",
+  "Look at the bottom of the view"
+ ],
+ "expected": "The menu opens at its button and stays inside the window.",
+ "actual": "the bars over the model never cover each other\nError: window 1280 wide\nwindow 1280 wide\nexpect(received).toEqual(expected) // deep equality\n- Expected  - 1\n+ Received  + 3\n- Array []\n+ Array [\n+   \".views covers .apart\",\n+ ]\nCall Log:\n- Timeout 5000ms exceeded while waiting on the predicate\n  47 |         return out;\n  48 |       });\n> 49 |     await expect.poll(bad, { message: `window ${width} wide`, timeout: 5000 }).toEqual([]);",
+ "evidence": [
+  "AI_TESTER/bugs/evidence/BUG-041-layout-1280.txt"
+ ],
+ "suspect": [
+  "src/app/theme.css:1853"
+ ],
+ "recommendation": "Move the button above the view buttons at the same width at which those go to the bottom.",
+ "found": {
+  "time": "2026-12-24T15:34:47.642Z",
+  "version": "1.2.0-beta.1",
+  "hash": "7de0ffef6c67d1af",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-24T15:34:47.750Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.2.0-beta.1",
+   "hash": "7de0ffef6c67d1af",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-24T15:59:46.727Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.2.0",
+   "hash": "bd29f831ff9dfddc",
+   "note": "The button stands above the view buttons up to 780 px instead of 640."
+  }
+ ]
+}

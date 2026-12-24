@@ -6,9 +6,11 @@ import { fingerprint, measure, type Item } from '../../src/core/analysis/improve
 import type { PartsLibrary } from '../../src/core/parts/library.ts';
 import { notTechnic } from '../../src/core/parts/technic.ts';
 import { readChanges, type Change } from '../../src/core/rebuild/changes.ts';
-import { contrast, difference, rebuild, wheelsOf, type Options } from '../../src/core/rebuild/rebuild.ts';
+import { contrast, difference, rebuild as change, wheelsOf, type Options } from '../../src/core/rebuild/rebuild.ts';
 import * as physics from '../../src/core/sim/simulation.ts';
 import { understand } from '../../src/core/manager/intent.ts';
+import { load, tr } from '../../src/app/i18n/i18n.ts';
+import { polish } from '../../src/app/i18n/pl.ts';
 import { lib } from '../lib.ts';
 
 let L: PartsLibrary;
@@ -31,6 +33,13 @@ const model = (text: string) => {
       })),
     );
   return made.get(text)!;
+};
+/** everything the changes below said, for the check that all of it is there in Polish */
+const said: { title: string; text: string }[] = [];
+const rebuild: typeof change = async (...a) => {
+  const r = await change(...a);
+  said.push(...r.steps);
+  return r;
 };
 const place = (l: Item[]) => l.map(b => ({ id: b.id, def: L.must(b.part), m: b.m }));
 
@@ -164,5 +173,29 @@ describe('changing a finished model', () => {
     ];
     expect(fingerprint(l)).toBe(fingerprint([...l].reverse()));
     expect(fingerprint(l)).not.toBe(fingerprint([l[0], { ...l[1], m: [20, ...m.slice(1)] as Item['m'] }]));
+  });
+});
+
+describe('what the changes say', () => {
+  it('refuses a longer wheelbase for a machine on tracks', async () => {
+    const { items, o } = await model('koparka LEGO Technic');
+    const r = await rebuild(L, items, [{ kind: 'wheelbase', by: 2 }], o);
+    expect(r.steps).toMatchObject([{ done: false, text: expect.stringMatching(/no front and rear axle/) }]);
+    expect(r.items).toEqual(items);
+  });
+  it('is Polish from the first word to the last', async () => {
+    const { items, o } = await model('czerwony samochód sportowy');
+    for (const w of ['koła terenowe', 'twardsze zawieszenie', 'mocniejszy silnik', 'inne zawieszenie', 'skróć rozstaw osi o 1 moduł', 'zrób inne nadwozie'])
+      await rebuild(L, items, readChanges(w), o);
+    polish();
+    expect(said.length).toBeGreaterThan(8);
+    const words = (s: string) => s.split(/\s+/);
+    const english = [...new Set(said.flatMap(s => [s.title, s.text]))].filter(en => {
+      const a = words(en),
+        pl = ` ${words(tr(en)).join(' ')} `;
+      return a.some((x, i) => a[i + 1] && [x, a[i + 1]].every(y => /^[A-Za-z’'-]{2,}[,.:]?$/.test(y)) && pl.includes(` ${x} ${a[i + 1]} `));
+    });
+    load('en');
+    expect(english).toEqual([]);
   });
 });

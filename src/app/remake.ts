@@ -43,14 +43,15 @@ export function route(
     const s = nextBody(m.plan);
     m.changes.push(s);
   }
-  const parts = /shock absorbers|^(Drive|Suspension|Steering|Motor):|^With offroad$/;
+  const parts = /shock absorbers|^(Drive|Suspension|Steering|Motor):|^With (offroad|torque|fast)$/;
   const design = changes.some(c => c.kind === 'design') || m.changes.some(c => !parts.test(c));
   if (!design || !m.changes.length) return { plan: null, words: [], limits: [], changes };
   const style = m.plan.style !== plan.style || m.plan.wheels !== plan.wheels;
   const spring = (p: BuildPlan) => p.features.filter(f => f === 'soft' || f === 'hard').join();
   return {
     plan: m.plan,
-    words: m.changes,
+    // a stronger motor or another gear is an exchange of parts, and it reports for itself
+    words: m.changes.filter(c => !/^With (torque|fast)$/.test(c) || !changes.some(x => x.kind === 'motor' || x.kind === 'gears')),
     limits: m.plan.limits.filter(
       l => !plan.limits.includes(l) && !(changes.some(c => c.kind === 'wheelbase') && l.startsWith('The size of this kind')),
     ),

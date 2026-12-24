@@ -2,7 +2,7 @@
  "id": "BUG-039",
  "title": "The check says a standing car falls over when its front wheels are smaller",
  "severity": "Medium",
- "status": "fixed",
+ "status": "verified",
  "area": "mechanics",
  "cases": [
   "SUS-09"
@@ -43,6 +43,14 @@
    "version": "1.1.1",
    "hash": "5f2f12a7d42aa1ac",
    "note": "The plane a model rests on is found first; it is levelled before its stability is measured."
+  },
+  {
+   "time": "2026-12-24T15:22:18.788Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.2.0-beta.1",
+   "hash": "64cdab1a00868658",
+   "note": "Executed again: SUS-09 passed."
   }
  ]
 }

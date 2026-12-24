@@ -4,7 +4,7 @@ Brick Universe to niezależny program do budowania z prawdziwych części. LEGO�
 
 ## Instalacja w Windows
 
-1. Uruchom `Brick-Universe-Setup-1.2.0-beta.1.exe`.
+1. Uruchom `Brick-Universe-Setup-1.2.0.exe`.
 2. Instalator nie jest podpisany, więc Windows może pokazać okno „System Windows ochronił ten komputer”. Wybierz **Więcej informacji**, potem **Uruchom mimo to**.
 3. Wybierz folder. Skróty pojawią się na pulpicie i w menu Start.
 

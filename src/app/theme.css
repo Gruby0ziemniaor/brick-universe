@@ -877,6 +877,10 @@ kbd {
   z-index: 120;
   pointer-events: none;
 }
+/* above the button that takes a model apart */
+body:has(.apart) .toasts {
+  bottom: 134px;
+}
 .toast {
   background: #0f1419;
   color: #f2f5f8;
@@ -1851,7 +1855,7 @@ summary {
   background: var(--panel3);
 }
 /* the buttons for the views stand beside it at the bottom; in a small window there is no room for both */
-@container view (max-width: 640px) {
+@container view (max-width: 780px) {
   .apart {
     bottom: 86px;
   }

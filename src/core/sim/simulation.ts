@@ -51,7 +51,7 @@ export const RAMP = 0.4;
 const LOOK = 8;
 /** how far a driven screw gives, rad at its output, under the most its motor or clutch can do; and how fast it settles, 1/s */
 const SCREW_GIVE = 0.012,
-  LEAD_RATE = 30;
+  LEAD_RATE = 120;
 const GAP = 0.008;
 export const TYRE_GRIP = 1.05;
 /** the plastic shoes of a track, some of them with rubber feet; an estimate */
@@ -855,7 +855,8 @@ export class Simulation {
         c.springs.push(j);
       }
     }
-    c.chained = m.springs.length > 0 || m.rams.length > 0 || m.struts.some(x => x.rod);
+    // the load on a screw is read from how far it gives; without a thorough solution an arm of 60 g looked like 4 kg and stood still
+    c.chained = m.springs.length > 0 || m.rams.length > 0 || m.struts.some(x => x.rod) || m.meshes.some(g => g.worm);
     for (const b of bodies) b.rb.setAdditionalSolverIterations(c.chained ? CHAIN : 0);
     for (const j of c.bumps.values()) if (this.world.getImpulseJoint(j.handle)) this.world.removeImpulseJoint(j, true);
     c.bumps.clear();

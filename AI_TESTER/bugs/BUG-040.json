@@ -2,7 +2,7 @@
  "id": "BUG-040",
  "title": "LEGO Technic machines on tracks turn left when right is pressed",
  "severity": "High",
- "status": "fixed",
+ "status": "verified",
  "area": "mechanics",
  "cases": [
   "MEC-11"
@@ -45,6 +45,14 @@
    "version": "1.1.1",
    "hash": "cddb69b0cdcaa946",
    "note": "The track at +x is the left one: name and control exchanged."
+  },
+  {
+   "time": "2026-12-24T15:22:18.789Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.2.0-beta.1",
+   "hash": "64cdab1a00868658",
+   "note": "Executed again: MEC-11 passed."
   }
  ]
 }

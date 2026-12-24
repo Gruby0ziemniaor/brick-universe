@@ -74,3 +74,40 @@ describe('machines of LEGO Technic', () => {
     60_000,
   );
 });
+
+/** what a person may ask for, and the words of a part's name that show it is there */
+const MACHINES: [wish: string, has: RegExp[]][] = [
+  ['czerwony supersamochód', [/Differential/, /Shock Absorber/, /Universal Joint/, /Motor/, /Gear/]],
+  ['wyścigówka', [/Differential/, /Shock Absorber/, /Motor/]],
+  ['samochód terenowy 4x4', [/Differential/, /Shock Absorber/, /Universal Joint/, /Motor/]],
+  ['wywrotka', [/Differential/, /Shock Absorber/, /Linear Actuator/, /Motor/]],
+  ['ciągnik rolniczy', [/Differential/, /Shock Absorber/, /Motor/]],
+  ['koparka z ramieniem hydraulicznym', [/Turntable/, /Linear Actuator/, /(Chain|Tread)/, /Bucket/, /Motor/]],
+  ['dźwig', [/Turntable/, /Linear Actuator/, /(Chain|Tread)/, /Hook/, /Motor/]],
+  ['spychacz', [/Linear Actuator/, /(Chain|Tread)/, /Motor/]],
+  ['motocykl', [/Chain/, /Motorcycle/, /Motor\b/]],
+  ['robot', [/Turntable/, /Linear Actuator/, /(Chain|Tread)/, /Motor/]],
+  ['ramię robota z chwytakiem', [/Turntable/, /Linear Actuator/, /Motor/]],
+  ['skrzynia biegów', [/Driving Ring/, /Gear/, /Axle/]],
+  ['silnik tłokowy', [/Piston/, /Cylinder/, /Crank/]],
+  ['maszyna przemysłowa', [/Gear/, /Motor/]],
+];
+describe('LEGO Technic only', () => {
+  it.each(MACHINES)('[TEC-01] %s: Technic parts alone, every one of them an element of official sets', async (wish, has) => {
+    const r = await build(L, planOffline(`Zbuduj ${wish} LEGO Technic`, 1));
+    expect(r.items.length).toBeGreaterThan(50);
+    const rows = [...new Set(r.items.map(i => L.resolve(i.part)))].map(id => L.byId.get(id!)!);
+    // judged by the official name and the kind of part, without asking the program's own filter
+    expect(rows.filter(x => !/^Technic /.test(x.name) && !['Wheel', 'Tyre', 'Electric'].includes(x.cat)).map(x => x.name)).toEqual([]);
+    expect(rows.filter(x => /^(Technic )?(Brick|Plate|Tile|Slope)\b/.test(x.name)).map(x => x.name)).toEqual([]);
+    // parts sold only put together (c01) are looked up under the number they are sold with
+    const sold = (id: string) => [id, id + 'c01'].some(k => L.byId.get(k)?.uses?.sets);
+    expect(rows.filter(x => !sold(x.id)).map(x => `${x.id} ${x.name}`)).toEqual([]);
+    for (const rx of has) expect(rows.some(x => rx.test(x.name)) || String(rx) + ' is missing').toBe(true);
+    // one machine, not a heap, and nothing inside anything else
+    const ps = r.items.map((b, i) => ({ id: i, def: L.must(b.part), m: b.m }));
+    const rep = analyse(ps);
+    expect(rep.pieces.length).toBe(1);
+    expect(rep.loose).toEqual([]);
+  });
+});

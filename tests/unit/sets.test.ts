@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { OfferService } from '../../electron/offers.ts';
-import { coverage, enough, layOut, ownLots, SetList } from '../../src/core/sets/sets.ts';
+import { isKind, SET_KINDS } from '../../src/core/sets/kinds.ts';
+import { coverage, enough, layOut, ownLots, SetList, supply } from '../../src/core/sets/sets.ts';
 import type { PartsLibrary } from '../../src/core/parts/library.ts';
 import { findClashes } from '../../src/core/analysis/collide.ts';
 import { lib } from '../lib.ts';
@@ -163,5 +164,69 @@ describe('newer sets from Rebrickable', () => {
     expect(await service.sets('42173', null)).toMatchObject({ ok: false });
     expect(await service.parts('../../users', 'K')).toMatchObject({ ok: false });
     expect(asked).toHaveLength(before);
+  });
+});
+
+describe('sets of LEGO Technic', () => {
+  const tech = (kind?: (typeof SET_KINDS)[number][0], q = '', more = {}) => S.search(q, 60, { line: 'Technic', kind, ...more });
+  test('every kind lists sets, all of the product line Technic, the newest first', () => {
+    for (const [k] of SET_KINDS) {
+      const l = tech(k);
+      expect(l.length, k).toBeGreaterThan(1);
+      expect(l.filter(s => !/^Technic( \/|$)/.test(s.path) || !isKind(s, k)).map(s => s.name)).toEqual([]);
+      expect(l.map(s => s.year)).toEqual(l.map(s => s.year).sort((a, b) => b - a));
+    }
+  });
+  test.each([
+    ['42115-1', 'car'],
+    ['42173-1', 'car'],
+    ['42100-1', 'excavator'],
+    ['42082-1', 'crane'],
+    ['8880-1', 'car'],
+    ['42055-1', 'excavator'],
+    ['42131-1', 'dozer'],
+  ] as const)('%s is found under "%s"', (num, kind) => {
+    const s = S.rows.find(r => r.num === num)!;
+    expect(isKind(s, kind), s.name).toBe(true);
+  });
+  test('years and words narrow it down further', () => {
+    const l = tech(undefined, '', { from: 1994, to: 1994 });
+    expect(l.length).toBeGreaterThan(3);
+    expect(new Set(l.map(s => s.year))).toEqual(new Set([1994]));
+    expect(l.map(s => s.num)).toContain('8880-1');
+    expect(tech('excavator', 'liebherr').map(s => s.num)).toContain('42100-1');
+    expect(tech('crane', 'zamek')).toEqual([]);
+  });
+});
+
+describe('one part in many sets', () => {
+  test('the sets that contain it are counted, and one of them is checked against its list', async () => {
+    const l = await S.setsWith({ part: L.resolve('4716')! });
+    expect(l.length).toBeGreaterThan(50);
+    expect(l.map(x => x.set.year)).toEqual(l.map(x => x.set.year).sort((a, b) => b - a));
+    const { set, qty } = l.find(x => x.set.path.startsWith('Technic'))!;
+    const lots = (await S.inventory(set.num)).filter(x => x.part === L.resolve('4716') && !x.spare);
+    expect(lots.reduce((a, b) => a + b.qty, 0)).toBe(qty);
+  });
+  test('a part nobody made is in no set', async () => expect(await S.setsWith({ part: 'nope' })).toEqual([]));
+  test('its colours come with element numbers that lead back to it', async () => {
+    const m = await S.made(L.resolve('32524')!);
+    expect(m.length).toBeGreaterThan(5);
+    for (const x of m.slice(0, 5)) expect(await S.element(x.element)).toMatchObject({ part: L.resolve('32524'), colorName: x.colorName });
+  });
+});
+
+describe('how much of a set is in a model', () => {
+  test('nothing, everything, another colour, something else, never more than the list has', async () => {
+    const lots = await S.inventory('42082-1');
+    const all = lots.filter(l => !l.spare && l.part).flatMap(l => Array.from({ length: l.qty }, () => ({ part: l.part, color: l.color })));
+    const none = supply([], lots, L);
+    expect([none.used, none.extra]).toEqual([0, 0]);
+    expect(none.total + none.missing).toBe(S.rows.find(r => r.num === '42082-1')!.parts);
+    const full = supply(all, lots, L);
+    expect([full.used, full.extra]).toEqual([full.total, 0]);
+    expect(supply([...all, ...all], lots, L)).toMatchObject({ used: full.total, extra: full.total });
+    expect(supply([{ part: all[0].part, color: 9999 }], lots, L)).toMatchObject({ used: 1, extra: 0 });
+    expect(supply([{ part: '3626bp01', color: 14 }], lots, L)).toMatchObject({ used: 0, extra: 1 });
   });
 });

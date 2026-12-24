@@ -1,0 +1,15 @@
+the bars over the model never cover each other
+Error: window 1280 wide
+window 1280 wide
+expect(received).toEqual(expected) // deep equality
+- Expected  - 1
++ Received  + 3
+- Array []
++ Array [
++   ".views covers .apart",
++ ]
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+  47 |         return out;
+  48 |       });
+> 49 |     await expect.poll(bad, { message: `window ${width} wide`, timeout: 5000 }).toEqual([]);

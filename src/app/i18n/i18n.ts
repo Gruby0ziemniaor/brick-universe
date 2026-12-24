@@ -105,16 +105,16 @@ function whole(s: string, depth: number, strict = false): string | null {
       if (m && !(strict && m.slice(1).some(x => SENTENCES.test(x)))) return { r, m };
     }
   };
-  // a title is also used as a sentence, with a full stop behind it
-  const bare = /[^.]\.$/.test(s) ? s.slice(0, -1) : '';
+  // a title is also used as a sentence, with a full stop behind it, or as a heading in front of a text
+  const bare = /[^.:][.:]$/.test(s) ? s.slice(0, -1) : '';
   const same = bare && word(bare);
-  if (same) return same + '.';
+  if (same) return same + s.at(-1);
   let hit = find(s),
     end = '';
   const other = bare ? find(bare) : undefined;
   if (other && other.r.size > (hit?.r.size ?? 0)) {
     hit = other;
-    end = '.';
+    end = s.at(-1)!;
   }
   if (hit) {
     const { r, m } = hit;

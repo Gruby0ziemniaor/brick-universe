@@ -2,7 +2,7 @@
  "id": "BUG-038",
  "title": "The grey shock absorber is twice as strong as the real one",
  "severity": "Medium",
- "status": "fixed",
+ "status": "verified",
  "area": "mechanics",
  "cases": [
   "SUS-08"
@@ -43,6 +43,14 @@
    "version": "1.1.1",
    "hash": "5f2f12a7d42aa1ac",
    "note": "Strength of the shock absorbers follows measurements published by builders: grey 530 g, yellow 1135 g."
+  },
+  {
+   "time": "2026-12-24T15:22:18.788Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.2.0-beta.1",
+   "hash": "64cdab1a00868658",
+   "note": "Executed again: SUS-08 passed."
   }
  ]
 }

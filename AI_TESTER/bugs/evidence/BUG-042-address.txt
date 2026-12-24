@@ -1,0 +1,2 @@
+[SEC-14] only known services are named in the source
+src/app/panels/Kit.tsx: https://www.lego.com

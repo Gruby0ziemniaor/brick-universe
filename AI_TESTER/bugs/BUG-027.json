@@ -2,7 +2,7 @@
  "id": "BUG-027",
  "title": "Trucks with a swinging driven axle are four times too slow",
  "severity": "High",
- "status": "verified",
+ "status": "fixed",
  "area": "mechanics",
  "cases": [
   "MEC-09"
@@ -49,6 +49,22 @@
    "version": "1.1.0",
    "hash": "f65da6c199882cf4",
    "note": "Executed again: MEC-09 passed."
+  },
+  {
+   "time": "2026-12-24T15:22:18.782Z",
+   "status": "reopened",
+   "by": "tester",
+   "version": "1.2.0-beta.1",
+   "hash": "64cdab1a00868658",
+   "note": "Executed again: still failing in MEC-09."
+  },
+  {
+   "time": "2026-12-24T15:59:46.301Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.2.0",
+   "hash": "bd29f831ff9dfddc",
+   "note": "The program was right: tracks are driven by drive+turn and drive-turn, and the test only pressed controls called drive. The test now presses both."
   }
  ]
 }

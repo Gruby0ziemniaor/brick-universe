@@ -54,7 +54,9 @@ const lib = new PartsLibrary(async f =>
 await lib.init();
 
 /** what this program calls the few assemblies that go by another number there */
-const SAME: Record<string, string> = { '73983': '2429c01' };
+const SAME: Record<string, string> = { '73983': '2429c01', '92693': '92693c01-f1', '40918': '40918-f1' };
+/** the same part in another version, where Rebrickable names no relation between the two */
+const VERSION: Record<string, string> = { '9244': '3712c01' };
 
 // colours: the same name, else the same number with nearly the same shade; the rest is only the closest one and is marked
 const simple = (n: string) => n.toLowerCase().replace(/_|-/g, ' ').replace(/gray/g, 'grey');
@@ -97,6 +99,7 @@ function look(n: string): [string, number] {
   let r = found.get(n);
   if (r) return r;
   const other = (x: string) => {
+    if (VERSION[x]) return shape(VERSION[x]);
     for (const y of mould.get(x) ?? []) if (shape(y)) return shape(y);
     const base = /^(\d+)[a-z]?$/.exec(x)?.[1];
     return base ? (shape(base) ?? letters.get(base)?.at(-1)) : undefined;
@@ -239,6 +242,12 @@ sets.forEach((s, i) => {
 });
 const facts = [...uses[0]].map(([id, u]) => [id, u.first, u.last, u.sets, u.technic, u.pieces, 0]);
 for (const [id, u] of uses[1]) if (!uses[0].has(id)) facts.push([id, u.first, u.last, u.sets, u.technic, u.pieces, 1]);
+// a part that moves is there twice, drawn in and out (-f1, -f2); sets list it once
+const known = new Set(facts.map(f => f[0]));
+for (const [id, ...u] of [...facts]) {
+  const out = String(id).replace(/-f1$/, '-f2');
+  if (!known.has(out) && lib.byId.has(out)) facts.push([out, ...u]);
+}
 facts.sort((a, b) => (a[0] < b[0] ? -1 : 1));
 writeFileSync(
   new URL('../public/parts/facts.bin', import.meta.url),

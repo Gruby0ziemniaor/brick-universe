@@ -201,10 +201,18 @@ for (const [name, parts] of Object.entries(sizes)) {
   );
   const f = await frames(gpu ? 240 : name === 'large' ? 30 : 50, true);
   await page.locator('.gl canvas').first().focus();
-  const s0 = performance.now();
-  await page.keyboard.press('Control+s');
-  await page.waitForFunction(() => !window.__app.app.state.dirty, null, { timeout: 60_000 });
-  const saveMs = round(performance.now() - s0);
+  // saving is measured three times and the middle value counts: without a graphics card one more picture that happens to be drawn
+  // in between takes as long as the saving itself
+  const saves = [];
+  for (let i = 0; i < 3; i++) {
+    await page.evaluate(() => window.__app.editor.nudge([0, -8, 0]));
+    const s0 = performance.now();
+    await page.keyboard.press('Control+s');
+    await page.waitForFunction(() => !window.__app.app.state.dirty, null, { timeout: 60_000 });
+    saves.push(performance.now() - s0);
+    await page.waitForTimeout(400);
+  }
+  const saveMs = round(saves.sort((a, b) => a - b)[1]);
   await page.getByRole('button', { name: 'All projects' }).click();
   await page.waitForSelector('.home');
   // opening is measured three times after a fresh start of the page and the middle value counts; a single one jumps by a second

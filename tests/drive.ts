@@ -6,14 +6,14 @@ import { Simulation, SURFACES, qrot } from '../src/core/sim/simulation.ts';
 import { aabb } from '../src/core/math.ts';
 import { mix } from '../src/core/control/control.ts';
 
-const place = (L: PartsLibrary, r: BuildResult): Placed[] => r.items.map((b, i) => ({ id: i, def: L.must(b.part), m: b.m }));
+const place = (L: PartsLibrary, r: Pick<BuildResult, 'items'>): Placed[] => r.items.map((b, i) => ({ id: i, def: L.must(b.part), m: b.m }));
 
-export function drive(L: PartsLibrary, r: BuildResult) {
+export function drive(L: PartsLibrary, r: Pick<BuildResult, 'items' | 'controls'>, assumePower = false) {
   const ps = place(L, r),
     cs = findConnections(ps);
   const s = new Simulation();
   s.addFloor(SURFACES.asphalt);
-  const c = s.addConstruct(ps, cs, [0, Math.max(...ps.map(p => aabb(p.m, p.def.bd)[4])) * 0.04 + 0.1, 0], { breakable: true });
+  const c = s.addConstruct(ps, cs, [0, Math.max(...ps.map(p => aabb(p.m, p.def.bd)[4])) * 0.04 + 0.1, 0], { breakable: true, assumePower });
   const go = (t: number) => {
     for (let i = 0; i < t * 240; i++) s.step();
   };

@@ -15,6 +15,8 @@ const ROOTS = [
   'src/core/analysis',
   'src/core/ai',
   'src/core/brain',
+  'src/core/rebuild',
+  'src/core/sim',
   'src/core/pricing',
   'src/core/world',
   'src/core/instructions',

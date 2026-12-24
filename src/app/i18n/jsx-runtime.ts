@@ -6,12 +6,14 @@ export type { JSX } from 'react';
 const SHOWN = ['aria-label', 'title', 'placeholder', 'alt'];
 const plain = (v: unknown) => typeof v === 'string' || typeof v === 'number';
 const nothing = (v: unknown) => v === null || v === undefined || typeof v === 'boolean';
+const inPieces = (c: ReactNode[]) => c.some(v => typeof v === 'string') && c.every(v => plain(v) || nothing(v));
 function text(c: ReactNode): ReactNode {
   if (typeof c === 'string') return tr(c);
   if (!Array.isArray(c)) return c;
   // “12 parts” arrives in two pieces: put them together first, so that the ending can follow the number
-  if (c.some(v => typeof v === 'string') && c.every(v => plain(v) || nothing(v))) return tr(c.filter(plain).join(''));
-  return c.map(v => (typeof v === 'string' ? tr(v) : v));
+  if (inPieces(c)) return tr(c.filter(plain).join(''));
+  // the text of a button comes behind its icon, and may be in pieces too
+  return c.map(v => (typeof v === 'string' ? tr(v) : Array.isArray(v) && inPieces(v) ? tr(v.filter(plain).join('')) : v));
 }
 function props(type: unknown, p: any) {
   if (lang === 'en' || typeof type !== 'string' || p.translate === 'no') return p;

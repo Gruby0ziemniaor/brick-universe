@@ -12,7 +12,9 @@ TypeScript, Three.js for drawing, Rapier (WebAssembly) for rigid bodies, React f
 | `src/core/sim` | Turns a model into bodies, joints, gears and motors, and runs it |
 | `src/core/world`, `src/core/lab` | Terrain and scenery, the test rigs |
 | `src/core/sets` | Official sets, their parts lists, element numbers |
-| `src/core/library` | Constructions to use again, built in and the person's own |
+| `src/core/library` | Constructions to use again, built in and the person's own; whether one fits a model |
+| `src/core/brain` | The engineering knowledge base: principles, proven patterns, common mistakes, and the person's own notes |
+| `src/core/rebuild` | Changed versions of a finished model, without its design: wheelbase, wheels, springs, motor, frame |
 | `src/core/control` | Channels, key maps, gamepads |
 | `src/core/instructions`, `src/core/pricing` | Steps, parts list, prices, savings, Excel |
 | `src/core/manager` | Understands a sentence without a network, mechanics formulas, explanations, requirements |
@@ -76,6 +78,14 @@ Saving writes a temporary file, then renames it. Loading validates every field. 
 - `src/app/claudepage.ts` saves files through Claude, which asks the viewer first, and offers to install the page as a program.
 - `src/app/storage.ts` keeps projects in IndexedDB. If the browser refuses, work goes on in memory and the user is told to export.
 
+## LEGO Technic only
+
+The mode is a property of the model (`Model.technic`). `Model.commit` takes every part that is not Technic out of a change, so neither the editor, a file, the clipboard nor the AI can bring one in. `src/core/parts/technic.ts` decides what belongs: the official LDraw name, and for wheels, motors and hoses the Technic sets that contain the part. Vehicles and machines of this mode are planned in `technicplan.ts` and put together in `technic.ts`, `machines.ts` and `machinery.ts`; a subject without a tested design is refused.
+
+A set is known by its parts list. The program has no official 3D file of any set and says so. A model of a set is one of three things, and its panel names which: a file made by a builder (.io, .ldr, .mpd) counted against the list, a model the person builds from the list, or a design of the program's own.
+
+The only addresses in the program besides the services are links a person opens in the browser: building instructions at www.lego.com, photos and part pages at rebrickable.com and www.bricklink.com, and the pages the dimensions of vehicles were read from. The program itself never loads them.
+
 ## Adding things
 
 - **A part:** Parts panel, add an LDraw `.dat` file. It is marked as yours and never as verified.
@@ -84,6 +94,8 @@ Saving writes a temporary file, then renames it. Loading validates every field. 
 - **A real vehicle:** an entry in `src/core/ai/vehicles.ts`, with the page its numbers come from.
 - **Newer sets:** download the CSV files from rebrickable.com/downloads and run `node scripts/build-sets.ts <folder> <date>`.
 - **A text:** English in the code, Polish in `src/app/i18n/pl-app.ts` or `pl-core.ts`.
+- **A note of the knowledge base:** an entry in `src/core/brain/brain.ts`, Polish in `src/app/i18n/pl-brain.ts`. People add their own in the program and exchange them as files.
+- **An assembly made of Technic:** an entry in `src/core/library/modules.ts`. The tests build it, look for overlaps and for bricks, and run its motor.
 - **A lab test:** an entry in `src/core/lab/lab.ts`. The screen builds itself from it.
 - **A tool for the manager:** an entry in `src/app/manager.ts`. Claude and the offline rules share it.
 - **Real hardware:** motors listen to named channels in `src/core/control/control.ts`. A driver would read the same channel values. None exists yet.

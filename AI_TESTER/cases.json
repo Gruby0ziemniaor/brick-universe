@@ -25,7 +25,8 @@
   "web": "Web edition",
   "code": "Source code",
   "sets": "Official sets, real vehicles and ready constructions",
-  "language": "Polish and English"
+  "language": "Polish and English",
+  "technic": "LEGO Technic only, engineering and knowledge"
  },
  "modules": {
   "src/core/sim": [
@@ -44,7 +45,8 @@
    "manager",
    "ai",
    "snapping",
-   "editor"
+   "editor",
+   "technic"
   ],
   "src/core/connect": [
    "snapping",
@@ -73,13 +75,15 @@
    "ai",
    "files",
    "snapping",
-   "sets"
+   "sets",
+   "technic"
   ],
   "src/core/model": [
    "editor",
    "files",
    "projects",
-   "stability"
+   "stability",
+   "technic"
   ],
   "src/core/project": [
    "projects",
@@ -92,7 +96,8 @@
    "mechanics",
    "vehicles",
    "sets",
-   "language"
+   "language",
+   "technic"
   ],
   "src/core/manager": [
    "manager",
@@ -182,7 +187,8 @@
    "visual",
    "lab",
    "sets",
-   "language"
+   "language",
+   "technic"
   ],
   "src/app/theme.css": [
    "visual",
@@ -318,10 +324,12 @@
    "sets",
    "mechanics",
    "snapping",
-   "physics"
+   "physics",
+   "technic"
   ],
   "src/core/sets": [
-   "sets"
+   "sets",
+   "technic"
   ],
   "src/app/i18n": [
    "language",
@@ -333,10 +341,12 @@
   ],
   "src/app/library.ts": [
    "sets",
-   "editor"
+   "editor",
+   "technic"
   ],
   "src/app/sets.ts": [
-   "sets"
+   "sets",
+   "technic"
   ],
   "src/app/needs.ts": [
    "projects",
@@ -367,6 +377,41 @@
    "snapping",
    "editor",
    "visual"
+  ],
+  "src/core/brain": [
+   "technic",
+   "manager",
+   "language"
+  ],
+  "src/core/rebuild": [
+   "technic",
+   "ai",
+   "mechanics"
+  ],
+  "src/app/remake.ts": [
+   "technic",
+   "ai"
+  ],
+  "src/app/engineering.ts": [
+   "technic",
+   "editor"
+  ],
+  "src/app/panels/Remake.tsx": [
+   "technic",
+   "ai",
+   "visual"
+  ],
+  "src/app/panels/Engineering.tsx": [
+   "technic",
+   "visual"
+  ],
+  "src/app/panels/Kit.tsx": [
+   "technic",
+   "sets",
+   "visual"
+  ],
+  "src/app/notes.ts": [
+   "technic"
   ]
  },
  "cases": [
@@ -958,7 +1003,7 @@
    ],
    "expected": "Every part is in exactly one named assembly; the assemblies glide apart without crossing; afterwards the model is the same as before.",
    "auto": [
-    "e2e:ROZŁÓŻ KONSTRUKCJĘ takes a car apart",
+    "e2e:DISASSEMBLE INTO COMPONENTS takes a car apart",
     "unit:taking a model apart >"
    ]
   },
@@ -1308,7 +1353,8 @@
    ],
    "expected": "The plan comes from Claude; a wrong key gives a clear message.",
    "manual": "Needs a real, paid API key. Never ask for one in chat: the person types it into the program.",
-   "needs": "key"
+   "needs": "key",
+   "auto": []
   },
   {
    "id": "AIC-12",
@@ -1966,7 +2012,7 @@
   {
    "id": "SUS-09",
    "area": "mechanics",
-   "priority": "normal",
+   "priority": "medium",
    "kind": "boundary",
    "title": "A model whose wheels are not all at the same height leans onto them",
    "steps": [
@@ -2090,7 +2136,8 @@
    ],
    "expected": "Sticks, triggers and buttons work.",
    "manual": "Needs a real gamepad on a computer with a screen.",
-   "needs": "gamepad"
+   "needs": "gamepad",
+   "auto": []
   },
   {
    "id": "WLD-01",
@@ -2207,7 +2254,8 @@
    ],
    "expected": "Fitting sounds, not too loud, off with the switch.",
    "manual": "Needs loudspeakers and somebody who listens.",
-   "needs": "sound"
+   "needs": "sound",
+   "auto": []
   },
   {
    "id": "LAB-01",
@@ -2776,7 +2824,8 @@
    ],
    "expected": "Current prices with their source.",
    "manual": "Needs real access keys, which the person types into the program.",
-   "needs": "key"
+   "needs": "key",
+   "auto": []
   },
   {
    "id": "SET-01",
@@ -2964,6 +3013,216 @@
    ]
   },
   {
+   "id": "TEC-01",
+   "area": "technic",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Every machine asked for in Polish is made of LEGO Technic alone",
+   "steps": [
+    "Ask in Polish for fourteen kinds of vehicles and machines of LEGO Technic",
+    "Look up the official name of every part and the sets it is in"
+   ],
+   "expected": "No brick, plate, tile or slope. Every number is an element of official sets. The mechanical elements the machine needs are there, and it is one piece.",
+   "auto": [
+    "[TEC-01]",
+    "unit:constructions made only of Technic >"
+   ]
+  },
+  {
+   "id": "TEC-02",
+   "area": "technic",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "LEGO TECHNIC ONLY on the first page gives a tracked excavator without a brick",
+   "steps": [
+    "Switch the mode on",
+    "Type the long Polish sentence about an excavator",
+    "Look at the controls and make the engineering report"
+   ],
+   "expected": "Six motors with controls of their own, no fault in the report, no part that is not Technic.",
+   "auto": [
+    "e2e:LEGO TECHNIC ONLY on the first page"
+   ]
+  },
+  {
+   "id": "TEC-03",
+   "area": "technic",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "Nothing but Technic gets into a Technic model",
+   "steps": [
+    "Add, paste, replace and import bricks in the mode",
+    "Search the library",
+    "Save, reload, undo"
+   ],
+   "expected": "They are refused with a message, by hand and in files. Switching the mode on asks first and can be undone.",
+   "auto": [
+    "e2e:in a Technic model the library shows Technic only",
+    "unit:a model that takes LEGO Technic only >",
+    "unit:what belongs to LEGO Technic >"
+   ]
+  },
+  {
+   "id": "TEC-04",
+   "area": "technic",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Polish and English requests for Technic are understood, others are refused openly",
+   "steps": [
+    "Ask for fourteen machines, a house, a plane and a ship"
+   ],
+   "expected": "The right kind of machine; what has no Technic design is refused instead of built from bricks; open requests lead to a question.",
+   "auto": [
+    "unit:requests for LEGO Technic >"
+   ]
+  },
+  {
+   "id": "TEC-05",
+   "area": "technic",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Technic sets by kind, year and element number, with every inventory intact",
+   "steps": [
+    "Filter by product line, kind and year",
+    "Look for 42115, 42173, 42100, 42082 and 8880",
+    "Ask for the sets with a part"
+   ],
+   "expected": "Found; the quantities agree with the parts lists.",
+   "auto": [
+    "unit:sets of LEGO Technic >",
+    "unit:one part in many sets >",
+    "e2e:official Technic sets are found by kind and year"
+   ]
+  },
+  {
+   "id": "TEC-06",
+   "area": "technic",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "A parts list is never shown as a finished model",
+   "steps": [
+    "Open a set, build it from its parts, open a digital model of it"
+   ],
+   "expected": "The program says what it has: a list, a file made by a builder, or a design of its own; and it counts how complete the model is.",
+   "auto": [
+    "unit:how much of a set is in a model >",
+    "e2e:official Technic sets are found by kind and year",
+    "e2e:a digital model from BrickLink Studio opens"
+   ]
+  },
+  {
+   "id": "TEC-07",
+   "area": "technic",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Digital models from BrickLink Studio and LDraw open",
+   "steps": [
+    "Open .io and .ldr files, a locked, an empty and a damaged one"
+   ],
+   "expected": "Good ones open part by part; the others are refused with a reason.",
+   "auto": [
+    "unit:digital models >",
+    "e2e:a digital model from BrickLink Studio opens"
+   ]
+  },
+  {
+   "id": "TEC-08",
+   "area": "technic",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "A changed version never touches the original",
+   "steps": [
+    "Change a finished model from a Polish sentence",
+    "Compare, show and open the original"
+   ],
+   "expected": "The change is a project of its own with a comparison; the original is the same to the last part.",
+   "auto": [
+    "e2e:a changed version is a project of its own",
+    "unit:changing a finished model >",
+    "unit:what a sentence asks to change >",
+    "unit:what the changes say >"
+   ]
+  },
+  {
+   "id": "TEC-09",
+   "area": "technic",
+   "priority": "high",
+   "kind": "normal",
+   "title": "The engineering report finds faults and admits what it did not test",
+   "steps": [
+    "Make the report for good and for faulty models"
+   ],
+   "expected": "Unknown parts and bricks in a Technic model are faults; without the simulation nothing about the running gear is called good.",
+   "auto": [
+    "unit:the engineering report >",
+    "e2e:the engineering report answers every question"
+   ]
+  },
+  {
+   "id": "TEC-10",
+   "area": "technic",
+   "priority": "high",
+   "kind": "normal",
+   "title": "Assemblies of the library move as described and are checked before they are added",
+   "steps": [
+    "Switch on the motor of the worm gear, the reduction, the differential, the turntable and the cylinder",
+    "Offer assemblies to a Technic model"
+   ],
+   "expected": "Ratios 24:1, 3:1 and 28:20; the cylinder moves only with a pump; what does not fit is named.",
+   "auto": [
+    "unit:assemblies of the library in motion >",
+    "unit:does an assembly fit this model >",
+    "e2e:before an assembly is added"
+   ]
+  },
+  {
+   "id": "TEC-11",
+   "area": "technic",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "The knowledge base answers in Polish and can be extended",
+   "steps": [
+    "Ask ten questions",
+    "Export and import notes of one's own, also damaged ones"
+   ],
+   "expected": "The first answer is about the subject; every note is there in Polish; own notes stay marked as own.",
+   "auto": [
+    "unit:the knowledge base >",
+    "unit:notes of your own >"
+   ]
+  },
+  {
+   "id": "TEC-12",
+   "area": "technic",
+   "priority": "medium",
+   "kind": "normal",
+   "title": "The card of a part shows verified values only",
+   "steps": [
+    "Open the card of gears, motors, pins and beams"
+   ],
+   "expected": "Teeth, distances, connection points and matching parts agree with the part; Technic parts are matched with Technic parts.",
+   "auto": [
+    "unit:the card of a part >"
+   ]
+  },
+  {
+   "id": "TEC-13",
+   "area": "technic",
+   "priority": "high",
+   "kind": "normal",
+   "title": "A model comes apart into assemblies step by step and goes back together",
+   "steps": [
+    "Take a car apart in steps, put one assembly on the bench, put everything back"
+   ],
+   "expected": "Every step can be undone; at the end the model is exactly as before.",
+   "auto": [
+    "e2e:step by step: one assembly after another",
+    "e2e:DISASSEMBLE INTO COMPONENTS",
+    "unit:LEGO Technic models >",
+    "unit:one step at a time >"
+   ]
+  },
+  {
    "id": "LNG-01",
    "area": "language",
    "priority": "critical",
@@ -3042,7 +3301,8 @@
    "expected": "No English word is left.",
    "auto": [
     "[LNG-05]",
-    "unit:Polish > names the parts and colours in the lines of a list"
+    "unit:Polish > names the parts and colours in the lines of a list",
+    "unit:Polish > leaves no text half in English"
    ]
   },
   {
@@ -3287,7 +3547,8 @@
     "Look for bad light, crude models, flicker, uneven spacing, mixed styles"
    ],
    "expected": "It looks like one finished product.",
-   "manual": "The tester must open the pictures and look. Note what was seen as evidence."
+   "manual": "The tester must open the pictures and look. Note what was seen as evidence.",
+   "auto": []
   },
   {
    "id": "VIS-16",
@@ -3778,7 +4039,8 @@
    ],
    "expected": "It installs without errors, starts, keeps projects, and uninstalls cleanly.",
    "manual": "Needs a real Windows 10 or 11 computer. Emulation such as Wine does not count.",
-   "needs": "windows"
+   "needs": "windows",
+   "auto": []
   },
   {
    "id": "WEB-01",

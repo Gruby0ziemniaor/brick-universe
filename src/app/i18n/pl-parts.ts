@@ -421,6 +421,7 @@ const REST: [string, string][] = [
   ['Motor', 'silnik'],
   ['Steering', 'kierowniczy'],
   ['Extended', 'rozłożony'],
+  ['Contracted', 'złożony'],
   ['Compressed', 'ściśnięty'],
   ['Retracted', 'złożony'],
   ['Frame', 'rama'],

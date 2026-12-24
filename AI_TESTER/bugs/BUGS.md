@@ -2,7 +2,7 @@
 
 > Written by `npm run qa`. The source is one JSON file per bug in this folder. How to register one: [BUG_REPORT_TEMPLATE.md](../BUG_REPORT_TEMPLATE.md).
 
-40 bugs, 3 open.
+45 bugs, 9 open.
 
 ## BUG-001
 
@@ -741,7 +741,7 @@ History:
 **On a slow computer the steering reacts late**
 
 - Severity: **Medium**
-- Status: **verified**
+- Status: **fixed**
 - Area: vehicles; cases VEH-06
 - Found: 2026-12-23 in version 1.0.2 (source `95dffecede72105d`), Linux 6.18.44-fc-v5705
 
@@ -772,13 +772,15 @@ History:
 - 2026-12-23 13:17 **open** by tester, version 1.0.2, source `95dffecede72105d`: Found and reproduced.
 - 2026-12-23 13:17 **fixed** by developer, version 1.0.2, source `95dffecede72105d`: The steering follows the time of the simulation, given by the frame.
 - 2026-12-23 13:20 **verified** by tester, version 1.0.2, source `2e3777202ee52f10`: Executed again: VEH-06 passed.
+- 2026-12-24 15:22 **reopened** by tester, version 1.2.0-beta.1, source `64cdab1a00868658`: Executed again: still failing in VEH-06.
+- 2026-12-24 15:59 **fixed** by developer, version 1.2.0, source `bd29f831ff9dfddc`: The crane and the excavator use linear actuators now, and their screws slipped in the simulation (see BUG-020). With enough solver steps both tests of the world pass again.
 
 ## BUG-020
 
 **Arms pass through their own machine**
 
 - Severity: **High**
-- Status: **verified**
+- Status: **fixed**
 - Area: mechanics; cases MEC-06, MEC-08
 - Found: 2026-12-23 in version 1.0.2 (source `2e3777202ee52f10`), Linux 6.18.44-fc-v5705
 
@@ -809,6 +811,8 @@ History:
 - 2026-12-23 16:43 **open** by tester, version 1.0.2, source `2e3777202ee52f10`: Found and reproduced.
 - 2026-12-23 16:51 **fixed** by developer, version 1.0.3, source `b00a712917e3e638`: New src/core/sim/stops.ts: thirty times a second the moving side of every hinge is laid over the rest of the machine a little ahead of its movement, in the real shape of the parts. The hinge gets an end stop before the first touch, its motor slows down and holds, and the World names the two parts.
 - 2026-12-23 16:52 **verified** by tester, version 1.0.3, source `b00a712917e3e638`: Executed again: MEC-06, MEC-08 passed.
+- 2026-12-24 15:22 **reopened** by tester, version 1.2.0-beta.1, source `64cdab1a00868658`: Executed again: still failing in MEC-06.
+- 2026-12-24 15:59 **fixed** by developer, version 1.2.0, source `bd29f831ff9dfddc`: Models with worm gears and screws get as many solver steps as models with chains, and the nut follows its screw four times as closely. A boom no longer reads as 60 g.
 
 ## BUG-021
 
@@ -1032,7 +1036,7 @@ History:
 **Trucks with a swinging driven axle are four times too slow**
 
 - Severity: **High**
-- Status: **verified**
+- Status: **fixed**
 - Area: mechanics; cases MEC-09
 - Found: 2026-12-23 in version 1.0.3 (source `26f26bdcac4e8ebb`), Linux 6.18.44-fc-v5705
 
@@ -1061,6 +1065,8 @@ History:
 - 2026-12-23 22:51 **open** by tester, version 1.0.3, source `26f26bdcac4e8ebb`: Found and reproduced.
 - 2026-12-23 22:51 **fixed** by developer, version 1.0.3, source `26f26bdcac4e8ebb`: Gear trains keep a second set of rows with the carrying hinges held still.
 - 2026-12-23 22:56 **verified** by tester, version 1.1.0, source `f65da6c199882cf4`: Executed again: MEC-09 passed.
+- 2026-12-24 15:22 **reopened** by tester, version 1.2.0-beta.1, source `64cdab1a00868658`: Executed again: still failing in MEC-09.
+- 2026-12-24 15:59 **fixed** by developer, version 1.2.0, source `bd29f831ff9dfddc`: The program was right: tracks are driven by drive+turn and drive-turn, and the test only pressed controls called drive. The test now presses both.
 
 ## BUG-028
 
@@ -1357,7 +1363,7 @@ History:
 **The manager answers partly in English and does not understand three Polish questions**
 
 - Severity: **Low**
-- Status: **verified**
+- Status: **reopened**
 - Area: language; cases LNG-06
 - Found: 2026-12-24 in version 1.1.0 (source `bba1bbe724ba22ed`), Linux 6.18.44-fc-v5705
 
@@ -1390,6 +1396,7 @@ History:
 - 2026-12-24 01:02 **reopened** by tester, version 1.1.0, source `bce5f478a0a534f5`: Executed again: still failing in LNG-06.
 - 2026-12-24 01:13 **fixed** by developer, version 1.1.0, source `a100b69ccaba6130`: The answers were right; the test waited only 150 s for a crash that took 150.4 s beside two other tests. It now waits longer.
 - 2026-12-24 01:43 **verified** by tester, version 1.1.0, source `a100b69ccaba6130`: Executed again: LNG-06 passed.
+- 2026-12-24 15:22 **reopened** by tester, version 1.2.0-beta.1, source `64cdab1a00868658`: Executed again: still failing in LNG-06.
 
 ## BUG-037
 
@@ -1435,7 +1442,7 @@ History:
 **The grey shock absorber is twice as strong as the real one**
 
 - Severity: **Medium**
-- Status: **fixed**
+- Status: **verified**
 - Area: mechanics; cases SUS-08
 - Found: 2026-12-24 in version 1.1.1 (source `862e4fe50f448717`), Linux 6.18.44-fc-v5705
 
@@ -1465,13 +1472,14 @@ History:
 
 - 2026-12-24 13:33 **open** by tester, version 1.1.1, source `862e4fe50f448717`: Found and reproduced.
 - 2026-12-24 13:52 **fixed** by developer, version 1.1.1, source `5f2f12a7d42aa1ac`: Strength of the shock absorbers follows measurements published by builders: grey 530 g, yellow 1135 g.
+- 2026-12-24 15:22 **verified** by tester, version 1.2.0-beta.1, source `64cdab1a00868658`: Executed again: SUS-08 passed.
 
 ## BUG-039
 
 **The check says a standing car falls over when its front wheels are smaller**
 
 - Severity: **Medium**
-- Status: **fixed**
+- Status: **verified**
 - Area: mechanics; cases SUS-09
 - Found: 2026-12-24 in version 1.1.1 (source `862e4fe50f448717`), Linux 6.18.44-fc-v5705
 
@@ -1500,13 +1508,14 @@ History:
 
 - 2026-12-24 13:33 **open** by tester, version 1.1.1, source `862e4fe50f448717`: Found and reproduced.
 - 2026-12-24 13:52 **fixed** by developer, version 1.1.1, source `5f2f12a7d42aa1ac`: The plane a model rests on is found first; it is levelled before its stability is measured.
+- 2026-12-24 15:22 **verified** by tester, version 1.2.0-beta.1, source `64cdab1a00868658`: Executed again: SUS-09 passed.
 
 ## BUG-040
 
 **LEGO Technic machines on tracks turn left when right is pressed**
 
 - Severity: **High**
-- Status: **fixed**
+- Status: **verified**
 - Area: mechanics; cases MEC-11
 - Found: 2026-12-24 in version 1.1.1 (source `7c91784ca8b3b97b`), Linux 6.18.44-fc-v5705
 
@@ -1536,4 +1545,196 @@ History:
 
 - 2026-12-24 13:59 **open** by tester, version 1.1.1, source `7c91784ca8b3b97b`: Found and reproduced.
 - 2026-12-24 13:59 **fixed** by developer, version 1.1.1, source `cddb69b0cdcaa946`: The track at +x is the left one: name and control exchanged.
+- 2026-12-24 15:22 **verified** by tester, version 1.2.0-beta.1, source `64cdab1a00868658`: Executed again: MEC-11 passed.
+
+## BUG-041
+
+**The button for taking a model apart covers the view buttons in a middle-sized window**
+
+- Severity: **Medium**
+- Status: **fixed**
+- Area: menu; cases MNU-02
+- Found: 2026-12-24 in version 1.2.0-beta.1 (source `7de0ffef6c67d1af`), Linux 6.18.44-fc-v5705
+
+At a window width of 1280 with both side panels open the view buttons (3D, Front, Side, Top) lie in a row at the bottom and touch the longer button DISASSEMBLE INTO COMPONENTS. The button got its longer name in 1.2.0 while the limit at which it moves up stayed at 640 pixels.
+
+Steps:
+
+1. Open a model of two or more parts
+2. Set the window to 1280 x 720 with both panels open
+3. Look at the bottom of the view
+
+Expected: The menu opens at its button and stays inside the window.
+
+Actual:
+
+```text
+the bars over the model never cover each other
+Error: window 1280 wide
+window 1280 wide
+expect(received).toEqual(expected) // deep equality
+- Expected  - 1
++ Received  + 3
+- Array []
++ Array [
++   ".views covers .apart",
++ ]
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+  47 |         return out;
+  48 |       });
+> 49 |     await expect.poll(bad, { message: `window ${width} wide`, timeout: 5000 }).toEqual([]);
+```
+
+Evidence: `AI_TESTER/bugs/evidence/BUG-041-layout-1280.txt`
+
+Suspected place: `src/app/theme.css:1853`
+
+Recommended repair: Move the button above the view buttons at the same width at which those go to the bottom.
+
+History:
+
+- 2026-12-24 15:34 **open** by tester, version 1.2.0-beta.1, source `7de0ffef6c67d1af`: Found and reproduced.
+- 2026-12-24 15:59 **fixed** by developer, version 1.2.0, source `bd29f831ff9dfddc`: The button stands above the view buttons up to 780 px instead of 640.
+
+## BUG-042
+
+**A link to the building instructions at lego.com is not on the list of known addresses**
+
+- Severity: **Low**
+- Status: **fixed**
+- Area: security; cases SEC-14
+- Found: 2026-12-24 in version 1.2.0-beta.1 (source `7de0ffef6c67d1af`), Linux 6.18.44-fc-v5705
+
+The panel of a set links to the building instructions at www.lego.com. The address was neither written down in the documentation nor on the list of links that only a person opens.
+
+Steps:
+
+1. List all addresses in the source
+
+Expected: Only the documented ones, all encrypted.
+
+Actual:
+
+```text
+[SEC-14] only known services are named in the source
+src/app/panels/Kit.tsx: https://www.lego.com
+```
+
+Evidence: `AI_TESTER/bugs/evidence/BUG-042-address.txt`
+
+Suspected place: `src/app/panels/Kit.tsx:25`
+
+Recommended repair: Document the link and allow it for this file only; the program itself must never load the page.
+
+History:
+
+- 2026-12-24 15:34 **open** by tester, version 1.2.0-beta.1, source `7de0ffef6c67d1af`: Found and reproduced.
+- 2026-12-24 15:59 **fixed** by developer, version 1.2.0, source `bd29f831ff9dfddc`: Written down in docs/ARCHITECTURE.md and allowed for this one file. The check also makes sure that the program never loads the page itself.
+
+## BUG-043
+
+**Sets with small or long linear actuators show them as missing from the parts database**
+
+- Severity: **High**
+- Status: **fixed**
+- Area: technic; cases TEC-05, TEC-01
+- Found: 2026-12-24 in version 1.2.0 (source `bd29f831ff9dfddc`), Linux 6.18.44-fc-v5705
+
+Rebrickable lists the small linear actuator as 92693 and the long one as 40918. The program has both (92693c01-f1, 40918-f1), but the list of sets did not connect the numbers, so 42100 and others seemed to lack parts the program has.
+
+Steps:
+
+1. Open Find, Official sets, 42100
+2. Look for the actuators in the parts list
+
+Expected: Both kinds of actuators are found in the parts database.
+
+Actual:
+
+```text
+42100-1 40918 ×6 and 92693 ×2: not in the parts database
+```
+
+Evidence: the output above
+
+Suspected place: `scripts/build-sets.ts:57`
+
+Recommended repair: Name the two numbers in the table of the import and build the list again.
+
+History:
+
+- 2026-12-24 15:57 **open** by tester, version 1.2.0, source `bd29f831ff9dfddc`: Found and reproduced.
+- 2026-12-24 15:59 **fixed** by developer, version 1.2.0, source `bd29f831ff9dfddc`: Both numbers are in the table of the import, so is the older universal joint 9244. The list was built again from the same files of 23 December 2026: 17 shards changed.
+
+## BUG-044
+
+**The panel of a changed copy speaks English in the Polish program**
+
+- Severity: **Medium**
+- Status: **fixed**
+- Area: technic; cases TEC-08, LNG-01
+- Found: 2026-12-24 in version 1.2.0 (source `bd29f831ff9dfddc`), Linux 6.18.44-fc-v5705
+
+The texts of src/core/rebuild were not in the list of folders the check of the translations reads, so 58 texts had no Polish form and no test failed.
+
+Steps:
+
+1. Set the program to Polish
+2. Build a Technic excavator
+3. Changed copy: mocniejszy silnik i wzmocnij ramę
+
+Expected: All steps in Polish.
+
+Actual:
+
+```text
+2 motors exchanged. 18 N·cm and 380 rpm instead z 11 N·cm and 380 rpm (bench figures z builders).
+```
+
+Evidence: the output above
+
+Suspected place: `scripts/i18n.ts:11`, `src/core/rebuild/rebuild.ts`
+
+Recommended repair: Add the folder to the check, translate, and test real changes in Polish.
+
+History:
+
+- 2026-12-24 15:57 **open** by tester, version 1.2.0, source `bd29f831ff9dfddc`: Found and reproduced.
+- 2026-12-24 15:59 **fixed** by developer, version 1.2.0, source `bd29f831ff9dfddc`: The folder is part of the check now. All texts are translated, and a test runs real changes and looks for English words in what they say.
+
+## BUG-045
+
+**A longer wheelbase is reported for a machine on tracks**
+
+- Severity: **Medium**
+- Status: **fixed**
+- Area: technic; cases TEC-08
+- Found: 2026-12-24 in version 1.2.0 (source `bd29f831ff9dfddc`), Linux 6.18.44-fc-v5705
+
+A tracked excavator has no wheels and no wheelbase. The change moved 242 parts and called it done.
+
+Steps:
+
+1. Build a Technic excavator on tracks
+2. Changed copy: wydłuż rozstaw osi
+
+Expected: The program says that there is no wheelbase to change and leaves the model alone.
+
+Actual:
+
+```text
+By 1.6 cm. 242 parts moved, 0 exchanged for longer ones.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/rebuild/rebuild.ts:248`
+
+Recommended repair: Refuse when no front and rear axle with wheels is found.
+
+History:
+
+- 2026-12-24 15:57 **open** by tester, version 1.2.0, source `bd29f831ff9dfddc`: Found and reproduced.
+- 2026-12-24 15:59 **fixed** by developer, version 1.2.0, source `bd29f831ff9dfddc`: Refused with a reason; a test covers it.
 
