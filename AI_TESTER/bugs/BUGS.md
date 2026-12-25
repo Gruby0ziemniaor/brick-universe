@@ -2,7 +2,7 @@
 
 > Written by `npm run qa`. The source is one JSON file per bug in this folder. How to register one: [BUG_REPORT_TEMPLATE.md](../BUG_REPORT_TEMPLATE.md).
 
-62 bugs, 7 open.
+62 bugs, 6 open.
 
 ## BUG-001
 
@@ -1370,7 +1370,7 @@ History:
 **The manager answers partly in English and does not understand three Polish questions**
 
 - Severity: **Low**
-- Status: **verified**
+- Status: **fixed**
 - Area: language; cases LNG-06
 - Found: 2026-12-24 in version 1.1.0 (source `bba1bbe724ba22ed`), Linux 6.18.44-fc-v5705
 
@@ -1406,6 +1406,8 @@ History:
 - 2026-12-24 15:22 **reopened** by tester, version 1.2.0-beta.1, source `64cdab1a00868658`: Executed again: still failing in LNG-06.
 - 2026-12-24 16:03 **fixed** by developer, version 1.2.0, source `bd29f831ff9dfddc`: A title followed by a colon is translated like one followed by a full stop. All questions of LNG-06 were asked again in Polish: no English word is left.
 - 2026-12-24 16:37 **verified** by tester, version 1.2.0, source `bd29f831ff9dfddc`: Executed again: LNG-06 passed.
+- 2026-12-25 01:27 **reopened** by tester, version 1.4.0, source `35a3cb2bc690b6c7`: Executed again: still failing in LNG-06.
+- 2026-12-25 01:33 **fixed** by developer, version 1.4.0, source `288518aa1683c6e7`: A rule for headings, new in 1.4.0, also refused headings that are translations of their own, so "Marked 2 parts:" stayed English. A developer test now tries every translation with a gap.
 
 ## BUG-037
 
@@ -2113,7 +2115,7 @@ History:
 **At full steering lock the towball pin of the steering link goes into the frame**
 
 - Severity: **Medium**
-- Status: **fixed**
+- Status: **verified**
 - Area: engineers; cases ENG-02
 - Found: 2026-12-24 in version 1.4.0 (source `091e721a7c7bf684`), Linux 6.18.44-fc-v5705
 
@@ -2143,13 +2145,14 @@ History:
 
 - 2026-12-24 23:50 **open** by tester, version 1.4.0, source `091e721a7c7bf684`: Found in the work for 1.4.0 (commit 179f90e) and written down after the repair. ENG-02 was run against that commit too: it fails there.
 - 2026-12-24 23:50 **fixed** by developer, version 1.4.0, source `091e721a7c7bf684`: The inner balls of the tie rods moved from 60/60 to 80/100 LDU, in front of a longer steering beam. The rod fits exactly now, so the wheels stand straight. In 47 designs, with every motor run both ways for about a second, no two pieces overlap by more than 900 LDU³, half of a 1 x 1 plate.
+- 2026-12-25 01:27 **verified** by tester, version 1.4.0, source `35a3cb2bc690b6c7`: Executed again: ENG-02 passed.
 
 ## BUG-057
 
 **Some Polish sentences are half English, and the check of the translations did not see it**
 
 - Severity: **Medium**
-- Status: **fixed**
+- Status: **verified**
 - Area: engineers; cases ENG-12
 - Found: 2026-12-24 in version 1.4.0 (source `091e721a7c7bf684`), Linux 6.18.44-fc-v5705
 
@@ -2179,6 +2182,7 @@ History:
 
 - 2026-12-24 23:50 **open** by tester, version 1.4.0, source `091e721a7c7bf684`: Found in the work for 1.4.0 and written down after the repair. ENG-12 failed before it.
 - 2026-12-24 23:50 **fixed** by developer, version 1.4.0, source `091e721a7c7bf684`: scripts/i18n.ts looks for English words in the finished text. All 13 texts are translated, and rules stop at the end of a line. 1,429 texts of 25 machines were looked through.
+- 2026-12-25 01:27 **verified** by tester, version 1.4.0, source `35a3cb2bc690b6c7`: Executed again: ENG-12 passed.
 
 ## BUG-058
 
@@ -2187,7 +2191,7 @@ History:
 - Severity: **High**
 - Status: **fixed**
 - Area: engineers; cases ENG-08
-- Found: 2026-12-25 in version 1.4.0 (source `35a3cb2bc690b6c7`), Linux 6.18.44-fc-v5705
+- Found: 2026-12-25 in version 1.4.0 (source `091e721a7c7bf684`), Linux 6.18.44-fc-v5705
 
 The chassis engineer calculated the turning circle with 30 degrees on the inner wheel, as if both front wheels stood at that angle. On the finished car they stand at 28 and 19 degrees, and with four-wheel steering the rear wheels turn only 12 to 14 degrees, so the circle is not halved. The same texts named a toothed rack that is not in the car (two cranks push a beam), and said that the wheels do not turn at all when the springs are pressed in (they turn by up to 1.5 degrees). A tractor was said to have axles 0 cm apart, because its small front wheels hang 14 LDU higher and were not counted.
 
@@ -2213,8 +2217,8 @@ Recommended repair: Calculate the angles of both wheels from the linkage, name t
 
 History:
 
-- 2026-12-25 00:52 **open** by tester, version 1.4.0, source `35a3cb2bc690b6c7`: Found and reproduced.
-- 2026-12-25 00:52 **fixed** by developer, version 1.4.0, source `35a3cb2bc690b6c7`: The circle is worked out from the real linkage and measured in the steering trial. The rack is named only where there is one.
+- 2026-12-25 01:32 **open** by tester, version 1.4.0, source `091e721a7c7bf684`: Found and reproduced.
+- 2026-12-25 01:33 **fixed** by developer, version 1.4.0, source `288518aa1683c6e7`: The circle is worked out from the real linkage and measured in the steering trial. The rack is named only where there is one. The new test fails on the source in which the bug was found.
 
 ## BUG-059
 
@@ -2223,7 +2227,7 @@ History:
 - Severity: **High**
 - Status: **fixed**
 - Area: engineers; cases ENG-11
-- Found: 2026-12-25 in version 1.4.0 (source `35a3cb2bc690b6c7`), Linux 6.18.44-fc-v5705
+- Found: 2026-12-25 in version 1.4.0 (source `091e721a7c7bf684`), Linux 6.18.44-fc-v5705
 
 Only the number three was understood as a wish for more axles. With four axles, or 8x8, the truck got two and the list of limits stayed empty. A wish for a long wheelbase was passed over in the same way.
 
@@ -2248,8 +2252,8 @@ Recommended repair: Build the nearest tested number of axles and name what was a
 
 History:
 
-- 2026-12-25 00:52 **open** by tester, version 1.4.0, source `35a3cb2bc690b6c7`: Found and reproduced.
-- 2026-12-25 00:52 **fixed** by developer, version 1.4.0, source `35a3cb2bc690b6c7`: More than two axles give the tandem of three, the most that is tested, and the limits name what was asked for.
+- 2026-12-25 01:32 **open** by tester, version 1.4.0, source `091e721a7c7bf684`: Found and reproduced.
+- 2026-12-25 01:33 **fixed** by developer, version 1.4.0, source `288518aa1683c6e7`: More than two axles give the tandem of three, the most that is tested, and the limits name what was asked for. The new test fails on the source in which the bug was found.
 
 ## BUG-060
 
@@ -2258,7 +2262,7 @@ History:
 - Severity: **Critical**
 - Status: **fixed**
 - Area: vehicles; cases VEH-09
-- Found: 2026-12-25 in version 1.4.0 (source `35a3cb2bc690b6c7`), Linux 6.18.44-fc-v5705
+- Found: 2026-12-25 in version 1.4.0 (source `091e721a7c7bf684`), Linux 6.18.44-fc-v5705
 
 The gears of a train hold its shafts together. For cars on springs the simulation did not recognise the wheels (it looked at the lighter side of the joint, which is the hub and not the wheel) and held them as hard as bare shafts. This worked as a brake. On a slope of 20 degrees the motor of an off-road car gave 5.2 N·cm where 2.6 are needed, and a truck with a swinging rear axle and rear drive slid back on a slope of 10 degrees that it climbs in reality. All versions with springs have it.
 
@@ -2284,8 +2288,8 @@ Recommended repair: Hold wheels to each other with a torque that only passes fro
 
 History:
 
-- 2026-12-25 00:52 **open** by tester, version 1.4.0, source `35a3cb2bc690b6c7`: Found and reproduced.
-- 2026-12-25 00:52 **fixed** by developer, version 1.4.0, source `35a3cb2bc690b6c7`: Trains with wheels are held to each other by a torque that only passes between outputs. 75 to 100% of the motor's work now arrives.
+- 2026-12-25 01:32 **open** by tester, version 1.4.0, source `091e721a7c7bf684`: Found and reproduced.
+- 2026-12-25 01:33 **fixed** by developer, version 1.4.0, source `288518aa1683c6e7`: Trains with wheels are held to each other by a torque that only passes between outputs. 75 to 100% of the motor's work now arrives. The new test fails on the source in which the bug was found.
 
 ## BUG-061
 
@@ -2294,7 +2298,7 @@ History:
 - Severity: **High**
 - Status: **fixed**
 - Area: engineers; cases ENG-15
-- Found: 2026-12-25 in version 1.4.0 (source `35a3cb2bc690b6c7`), Linux 6.18.44-fc-v5705
+- Found: 2026-12-25 in version 1.4.0 (source `091e721a7c7bf684`), Linux 6.18.44-fc-v5705
 
 On a stiff axle the report took the speed of the wheel beside the differential, which is zero on a straight road, and not beside the frame. It then wrote of an endless number of turns of the motor and 0 cm/s, and gave every pair of gears the same points. For all trucks and tractors it also left out that the drive shaft tilts a swinging axle and takes weight off one wheel, so the named slope was up to 12 degrees too steep.
 
@@ -2319,8 +2323,8 @@ Recommended repair: Take the speed of a wheel against the part that turns least 
 
 History:
 
-- 2026-12-25 00:52 **open** by tester, version 1.4.0, source `35a3cb2bc690b6c7`: Found and reproduced.
-- 2026-12-25 00:52 **fixed** by developer, version 1.4.0, source `35a3cb2bc690b6c7`: The speed is taken where the wheel turns against the frame, and the weight that the shaft moves on a swinging axle is counted.
+- 2026-12-25 01:32 **open** by tester, version 1.4.0, source `091e721a7c7bf684`: Found and reproduced.
+- 2026-12-25 01:33 **fixed** by developer, version 1.4.0, source `288518aa1683c6e7`: The speed is taken where the wheel turns against the frame, and the weight that the shaft moves on a swinging axle is counted. The new test fails on the source in which the bug was found.
 
 ## BUG-062
 
@@ -2329,7 +2333,7 @@ History:
 - Severity: **Medium**
 - Status: **fixed**
 - Area: engineers; cases ENG-08
-- Found: 2026-12-25 in version 1.4.0 (source `35a3cb2bc690b6c7`), Linux 6.18.44-fc-v5705
+- Found: 2026-12-25 in version 1.4.0 (source `7d4e27f804a0ac35`), Linux 6.18.44-fc-v5705
 
 When two sets of springs drive over the same bumps, only shaking, leaning and the stroke counted. A supercar that got 32 cm far was shaken less than one that got 80 cm far, and its springs were chosen as the better ones.
 
@@ -2354,6 +2358,6 @@ Recommended repair: Take points off for distance that is missing against the bes
 
 History:
 
-- 2026-12-25 00:52 **open** by tester, version 1.4.0, source `35a3cb2bc690b6c7`: Found and reproduced.
-- 2026-12-25 00:52 **fixed** by developer, version 1.4.0, source `35a3cb2bc690b6c7`: Missing distance takes points off.
+- 2026-12-25 01:33 **open** by tester, version 1.4.0, source `7d4e27f804a0ac35`: Found and reproduced.
+- 2026-12-25 01:33 **fixed** by developer, version 1.4.0, source `288518aa1683c6e7`: Missing distance takes points off. The new test fails on the source in which the bug was found.
 

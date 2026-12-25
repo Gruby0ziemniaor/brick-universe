@@ -20,28 +20,28 @@
  ],
  "recommendation": "Take points off for distance that is missing against the best run.",
  "found": {
-  "time": "2026-12-25T00:52:20.066Z",
+  "time": "2026-12-25T01:33:02.672Z",
   "version": "1.4.0",
-  "hash": "35a3cb2bc690b6c7",
+  "hash": "7d4e27f804a0ac35",
   "by": "tester",
   "system": "Linux 6.18.44-fc-v5705"
  },
  "history": [
   {
-   "time": "2026-12-25T00:52:20.210Z",
+   "time": "2026-12-25T01:33:02.810Z",
    "status": "open",
    "by": "tester",
    "version": "1.4.0",
-   "hash": "35a3cb2bc690b6c7",
+   "hash": "7d4e27f804a0ac35",
    "note": "Found and reproduced."
   },
   {
-   "time": "2026-12-25T00:52:22.795Z",
+   "time": "2026-12-25T01:33:05.346Z",
    "status": "fixed",
    "by": "developer",
    "version": "1.4.0",
-   "hash": "35a3cb2bc690b6c7",
-   "note": "Missing distance takes points off."
+   "hash": "288518aa1683c6e7",
+   "note": "Missing distance takes points off. The new test fails on the source in which the bug was found."
   }
  ]
 }

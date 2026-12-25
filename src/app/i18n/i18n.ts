@@ -10,6 +10,7 @@ interface Rule {
   to: string;
   size: number;
   /** its own words hold a colon */ colon: boolean;
+  /** its own words end with a colon: it is a heading itself */ heading: boolean;
 }
 let exact = new Map<string, string>(),
   loose = new Map<string, string>(),
@@ -66,7 +67,14 @@ export function load(
           return '([^]*?)';
         })
         .join('');
-      rules.push({ rx: new RegExp(`^${src}$`), at, to, size: en.replace(/\{\d+\}/g, '').length, colon: en.includes(':') });
+      rules.push({
+        rx: new RegExp(`^${src}$`),
+        at,
+        to,
+        size: en.replace(/\{\d+\}/g, '').length,
+        colon: en.includes(':'),
+        heading: en.endsWith(':'),
+      });
     } else {
       exact.set(en, to);
       if (!loose.has(en.toLowerCase())) loose.set(en.toLowerCase(), to);
@@ -108,7 +116,12 @@ function whole(s: string, depth: number, strict = false): string | null {
         m &&
         !(
           strict &&
-          m.slice(1).some(x => SENTENCES.test(x) || (r.size < 9 && (/: [A-Z]/.test(x) || (!r.colon && /: /.test(x)) || / .*:$/.test(s))))
+          m
+            .slice(1)
+            .some(
+              x =>
+                SENTENCES.test(x) || (r.size < 9 && (/: [A-Z]/.test(x) || (!r.colon && /: /.test(x)) || (!r.heading && / .*:$/.test(s)))),
+            )
         )
       )
         return { r, m };

@@ -3433,7 +3433,8 @@
    "auto": [
     "[LNG-05]",
     "unit:Polish > names the parts and colours in the lines of a list",
-    "unit:Polish > leaves no text half in English"
+    "unit:Polish > leaves no text half in English",
+    "unit:Polish > uses every translation that has a gap for something"
    ]
   },
   {

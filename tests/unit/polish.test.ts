@@ -26,6 +26,13 @@ describe('Polish', () => {
     });
     expect(half.filter(x => !known.test(x))).toEqual([]);
   });
+  it('uses every translation that has a gap for something', () => {
+    // a rule that is there but does not take hold: “Marked 2 parts:” stayed English
+    const idle = PL.filter(([en]) => /\{\d+\}/.test(en) && /[A-Za-z]{3}/.test(en.replace(/\{\d+\}/g, '')))
+      .flatMap(([en]) => ['2 parts', '7'].map(x => en.replace(/\{\d+\}/g, x)))
+      .filter(x => tr(x) === x);
+    expect(idle).toEqual([]);
+  });
   it('has one translation for each text', () => {
     const m = new Map<string, string>();
     for (const [en, pl] of PL) {

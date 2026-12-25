@@ -2,7 +2,7 @@
 
 > Written by `npm run qa`. This is everything you need for the next round of repairs.
 
-Version 1.4.0. 7 open bug(s), the most important first.
+Version 1.4.0. 6 open bug(s), the most important first.
 
 Rules of the round:
 
@@ -47,24 +47,6 @@ On a stiff axle the report took the speed of the wheel beside the differential, 
 - Look at: `src/core/engineer/facts.ts:93`, `src/core/engineer/agents.ts:107`
 - Suggestion: Take the speed of a wheel against the part that turns least with it, and count the weight that the shaft moves from one wheel to the other.
 
-## BUG-056 (Medium, fixed): At full steering lock the towball pin of the steering link goes into the frame
-
-In every Technic car with double wishbones, since version 1.1.0, the inner ball of the tie rod sat beside the corner of the 7 x 5 frame. When the link moved sideways to full lock, the pin passed through the edge of the frame, by about 2 LDU (0.8 mm) in depth and 872 LDU³ in volume. Links that form a closed chain are not stopped by the frame in the simulation, so the car drove as if nothing were in the way. A builder would feel the steering stop early.
-
-- Reproduce: `npm run qa -- run ENG-02`
-- Expected: Nothing touches the frame between one end of the steering and the other.
-- Look at: `src/core/ai/technic.ts:16`
-- Suggestion: Move the inner balls out and in front of the frame. With 80 LDU to the side and 100 LDU forward the tie rod of 100 LDU fits exactly (triangle 3-4-5).
-
-## BUG-057 (Medium, fixed): Some Polish sentences are half English, and the check of the translations did not see it
-
-A text without an entry of its own is put together from the entries of its pieces. The check of the translations only looked whether anything had changed, so a text like "Radius z about 43 cm" counted as translated. Eight such texts belong to the new engineers, five others were in 1.3.0 already: the buttons Open the original and Open the report, Motor mounts, Parts of piston engines, and the name of the motor mount. In reports of several lines a short rule could also take two lines at once.
-
-- Reproduce: `npm run qa -- run ENG-12`
-- Expected: No English word is left.
-- Look at: `scripts/i18n.ts:270`, `src/app/i18n/i18n.ts:100`
-- Suggestion: Let the check look for English words in the finished Polish text, add the missing entries, and do not let a rule run over the end of a line.
-
 ## BUG-062 (Medium, fixed): Springs that let the car get stuck on the bumps win the comparison
 
 When two sets of springs drive over the same bumps, only shaking, leaning and the stroke counted. A supercar that got 32 cm far was shaken less than one that got 80 cm far, and its springs were chosen as the better ones.
@@ -73,4 +55,13 @@ When two sets of springs drive over the same bumps, only shaking, leaning and th
 - Expected: Springs with which the car hardly gets forward do not win.
 - Look at: `src/core/engineer/develop.ts:290`
 - Suggestion: Take points off for distance that is missing against the best run.
+
+## BUG-036 (Low, fixed): The manager answers partly in English and does not understand three Polish questions
+
+The answer about the cost begins "szacunkowo at", and the lists of parts in the answers have English names and colours, although the program has Polish ones. "Jaką ma siłę ciągu?" and "podsumuj projekt" are not understood, and "pokaż słabe punkty" looks for a part of that name.
+
+- Reproduce: `npm run qa -- run LNG-06`
+- Expected: Whole answers in Polish.
+- Look at: `src/app/i18n/pl-core.ts:80`, `src/core/manager/intent.ts:270`
+- Suggestion: Translate the sentence as a whole; let the lines of a list use the names of parts and colours.
 

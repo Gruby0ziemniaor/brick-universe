@@ -2546,7 +2546,7 @@ Priority **medium**, normal.
 
 Expected: No English word is left.
 
-Automatic: `[LNG-05]`, `unit:Polish > names the parts and colours in the lines of a list`, `unit:Polish > leaves no text half in English`
+Automatic: `[LNG-05]`, `unit:Polish > names the parts and colours in the lines of a list`, `unit:Polish > leaves no text half in English`, `unit:Polish > uses every translation that has a gap for something`
 
 ### LNG-06 The manager understands and answers every kind of question in Polish
 
