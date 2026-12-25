@@ -27,7 +27,7 @@ What the AI says about its own work is not taken from the AI. The tester takes t
 |---|---|---|
 | 1 | Tasks of rising difficulty | Ten, from an engine on a stand to a factory with four stations. Technic only, no part inside another, one piece, every motor moves something, nothing breaks, vehicles drive |
 | 2 | Free combination | Every combination of carrier, platform, tool, body, suspension, drive and gearbox that the AI can choose is built and examined |
-| 3 | The report is true | Distance, speed and turning circle are measured again and agree to within 15 %. Five vehicles climb the slope that the report names less 5°, and none climbs one that is 6° steeper |
+| 3 | The report is true | Distance, speed and turning circle are measured again and agree to within 15 %. Five vehicles climb the slope that the report names less 5°, and none climbs one that is 6° steeper, neither with leaning gravity nor on the ramp of the laboratory |
 | 4 | "Tried out" means tried out | The words "simulated" and "verified" appear only where a trial ran and passed. A report that somebody changed in the file is thrown away |
 | 5 | What is not built is said | MacPherson struts, multi-link axles, four axles, a long wheelbase, a roller, a mast: the program names what it left out, or refuses |
 | 6 | Conversation in Polish | Each sentence changes only what it is about, and the versions before are kept |
@@ -52,17 +52,18 @@ What the AI says about its own work is not taken from the AI. The tester takes t
 
 ## What the tester found before this release
 
-Seven faults, BUG-056 to BUG-062, and one that came back, BUG-036. Each was repaired and tested again.
+Eight faults, BUG-056 to BUG-063, and one that came back, BUG-036. Each was repaired and tested again.
 
 - **Cars lost more than half of their motor's force in the simulation** (BUG-060). It came to light when the calculated slopes were compared with driven ones: a truck slid back where it should climb. The lines at fault are in every version since 1.1; they concern vehicles with springs. Now 75 to 100 % of the motor's work lifts the car. Cars pull harder than in 1.3, and tests saved with older versions cannot be compared with new ones.
 - The report of the engineers named a turning radius of 43 cm for a car that drives 78 cm, and a steering rack that is not there (BUG-058). It names the circle that was driven now.
 - Trucks with rear drive were said to run at 0 cm/s, and swinging axles to hold on slopes that are too steep (BUG-061).
 - A truck with four axles was built with two, without a word about it (BUG-059).
 - Springs with which a car nearly got stuck won the comparison, because a car that stands is not shaken (BUG-062).
+- In the climbing test of the laboratory nobody held the steering. A truck drove off the side of the ramp, and the report said that it does not get up 20°, beside the sentence that its tyres hold up to 25° (BUG-063). The tests did not see it, a look at the finished program did. Now the calculated slope and the ramp agree to within a few degrees.
 - At full steering lock the pin of the steering link went into the frame (BUG-056).
 - Some Polish sentences were half English, and the check did not see it (BUG-057). The first full run of 1.4.0 found one more, the only failure among 1,323 tests (BUG-036). A check of every translation with a gap was added, and everything ran again.
 
-BUG-058 to BUG-062 were written down after the repair. So that this proves something, the new tests were also run on the code before: they fail there.
+BUG-058 to BUG-063 were written down after the repair. So that this proves something, the new tests were also run on the code before: they fail there.
 
 ## What the tester found before 1.3
 
@@ -114,14 +115,14 @@ The test computer has **no graphics card**. The processor draws every picture, s
 | Measurement | Result |
 |---|---|
 | Start until the first page can be used, in a browser | 0.8 s |
-| Physics alone, against real time | from 2.3 times faster (excavator) to 30 times faster (house). This shared computer is faster on some days than on others, so numbers of different versions cannot be compared; the middle of three runs counts |
+| Physics alone, against real time | from 2.4 times faster (crane) to 38 times faster (house). This shared computer is faster on some days than on others, so numbers of different versions cannot be compared; the middle of three runs counts |
 | Frame rate with a graphics card | **not measured** |
 
 | Project | Paint all | Save | Open | Memory of the page |
 |---|---|---|---|---|
-| 150 parts | 9 ms | 0.2 s | 0.2 s | 39 MB |
-| 982 parts | 42 ms | 0.4 s | 0.4 s | 44 MB |
-| 10,802 parts, 4.1 million triangles | 0.4 s | 2.3 s | 0.7 s | 92 MB |
+| 150 parts | 9 ms | 0.1 s | 0.2 s | 39 MB |
+| 982 parts | 35 ms | 0.4 s | 0.3 s | 44 MB |
+| 10,802 parts, 4.1 million triangles | 0.4 s | 1.6 s | 0.5 s | 92 MB |
 
 Six rounds through all screens left the number of shapes in graphics memory unchanged.
 

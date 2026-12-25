@@ -2,7 +2,7 @@
 
 > Written by `npm run qa`. The source is one JSON file per bug in this folder. How to register one: [BUG_REPORT_TEMPLATE.md](../BUG_REPORT_TEMPLATE.md).
 
-63 bugs, 1 open.
+63 bugs, 0 open.
 
 ## BUG-001
 
@@ -2372,7 +2372,7 @@ History:
 **In the climbing and bump tests nobody holds the steering, and a truck drives off the side of the ramp**
 
 - Severity: **High**
-- Status: **fixed**
+- Status: **verified**
 - Area: lab; cases ENG-15
 - Found: 2026-12-25 in version 1.4.0 (source `288518aa1683c6e7`), Linux 6.18.44-fc-v5705
 
@@ -2401,4 +2401,5 @@ History:
 
 - 2026-12-25 02:22 **open** by tester, version 1.4.0, source `288518aa1683c6e7`: Found and reproduced.
 - 2026-12-25 02:22 **fixed** by developer, version 1.4.0, source `6ba1a4a38c6ab220`: The laboratory holds the steering straight and the drive still until the test starts. The new test fails on the source in which the bug was found.
+- 2026-12-25 03:01 **verified** by tester, version 1.4.0, source `6ba1a4a38c6ab220`: Executed again: ENG-15 passed.
 

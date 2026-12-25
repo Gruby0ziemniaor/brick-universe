@@ -2,7 +2,7 @@
  "id": "BUG-063",
  "title": "In the climbing and bump tests nobody holds the steering, and a truck drives off the side of the ramp",
  "severity": "High",
- "status": "fixed",
+ "status": "verified",
  "area": "lab",
  "cases": [
   "ENG-15"
@@ -43,6 +43,14 @@
    "version": "1.4.0",
    "hash": "6ba1a4a38c6ab220",
    "note": "The laboratory holds the steering straight and the drive still until the test starts. The new test fails on the source in which the bug was found."
+  },
+  {
+   "time": "2026-12-25T03:01:22.854Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.4.0",
+   "hash": "6ba1a4a38c6ab220",
+   "note": "Executed again: ENG-15 passed."
   }
  ]
 }
