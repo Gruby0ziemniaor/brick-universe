@@ -2926,8 +2926,9 @@ Priority **high**, normal.
 
 1. Read the largest slope that the engineers name for a car, a truck, a tractor and a bus
 2. Lean gravity by 5 degrees less and by 6 degrees more and drive
-3. Read every figure of eight machines
+3. Drive up the ramp of the laboratory at both angles
+4. Read every figure of eight machines
 
-Expected: It climbs the smaller slope and not the larger one. No speed of 0, no endless force, no axle of length 0.
+Expected: It climbs the smaller slope and not the larger one, on the ramp too. No speed of 0, no endless force, no axle of length 0.
 
 Automatic: `[ENG-15]`

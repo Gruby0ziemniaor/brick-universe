@@ -2,7 +2,7 @@
 
 > Written by `npm run qa`. The source is one JSON file per bug in this folder. How to register one: [BUG_REPORT_TEMPLATE.md](../BUG_REPORT_TEMPLATE.md).
 
-62 bugs, 0 open.
+63 bugs, 1 open.
 
 ## BUG-001
 
@@ -2366,4 +2366,39 @@ History:
 - 2026-12-25 01:33 **open** by tester, version 1.4.0, source `7d4e27f804a0ac35`: Found and reproduced.
 - 2026-12-25 01:33 **fixed** by developer, version 1.4.0, source `288518aa1683c6e7`: Missing distance takes points off. The new test fails on the source in which the bug was found.
 - 2026-12-25 02:06 **verified** by tester, version 1.4.0, source `288518aa1683c6e7`: Executed again: ENG-08 passed.
+
+## BUG-063
+
+**In the climbing and bump tests nobody holds the steering, and a truck drives off the side of the ramp**
+
+- Severity: **High**
+- Status: **fixed**
+- Area: lab; cases ENG-15
+- Found: 2026-12-25 in version 1.4.0 (source `288518aa1683c6e7`), Linux 6.18.44-fc-v5705
+
+The laboratory gives its order to the driving motor alone. The steering motor stays without one, so the front wheels turn when the machine rolls back at the start. A truck with rear drive then leaves the ramp of 260 cm sideways, already at 12 degrees. The engineers take this for a slope that is too steep: they write that it does not get up 20 degrees, beside the sentence that its tyres hold up to 25.
+
+Steps:
+
+1. Build "ciężarówka z napędem na tylne koła" in LEGO TECHNIC ONLY with trials
+2. Compare the trial "Climbing a slope" with the decision about the drive
+
+Expected: It climbs 20 degrees, as calculated.
+
+Actual:
+
+```text
+It does not get up a slope of 20°.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/lab/lab.ts:1472`, `src/core/lab/lab.ts:1374`
+
+Recommended repair: Hold the steering straight and the drive still until the test starts, as a driver does.
+
+History:
+
+- 2026-12-25 02:22 **open** by tester, version 1.4.0, source `288518aa1683c6e7`: Found and reproduced.
+- 2026-12-25 02:22 **fixed** by developer, version 1.4.0, source `6ba1a4a38c6ab220`: The laboratory holds the steering straight and the drive still until the test starts. The new test fails on the source in which the bug was found.
 

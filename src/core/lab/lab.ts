@@ -469,6 +469,17 @@ export class LabRun {
     if (!this.params.env) this.walls();
     sim.beforeStep = dt => this.step(dt);
   }
+  /**
+   * Somebody sits at the wheel: until the drive gets its order the machine stands on its brakes, and the steering is held straight.
+   * With nobody there the front wheels turned a little while a truck rolled back, and it drove off the side of the ramp.
+   */
+  private driver(controls: ControlBinding[]): ControlBinding[] {
+    const drives = controls.filter(k => k.pos && /drive/.test(k.pos));
+    for (const k of controls)
+      if (!k.gears && (drives.includes(k) || (k.mode === 'servo' && /turn/.test(k.pos ?? ''))))
+        this.sim.setInput(this.c, k.brick, 0, k.mode, k.speed);
+    return drives;
+  }
   private groups(conns: Connection[]): number[][] {
     const adj = new Map<number, number[]>(this.ps.map(p => [p.id, []]));
     for (const k of conns) {
@@ -1371,7 +1382,7 @@ export class LabRun {
             });
           }
       }
-      const drives = controls.filter(k => k.pos && /drive/.test(k.pos));
+      const drives = this.driver(controls);
       this.settle = false;
       this.limit = P.time + 1;
       let vy = 0,
@@ -1469,7 +1480,7 @@ export class LabRun {
         b.rb.setTranslation({ x: t.x, y: t.y + up[1], z: t.z + up[2] }, true);
       }
       this.start = this.centre();
-      const drives = controls.filter(k => k.pos && /drive/.test(k.pos));
+      const drives = this.driver(controls);
       this.settle = false;
       this.limit = 12;
       this.curveInfo = { name: 'Way up the slope', unit: 'cm', x: 's' };

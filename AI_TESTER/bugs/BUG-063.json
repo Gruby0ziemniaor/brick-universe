@@ -1,0 +1,48 @@
+{
+ "id": "BUG-063",
+ "title": "In the climbing and bump tests nobody holds the steering, and a truck drives off the side of the ramp",
+ "severity": "High",
+ "status": "fixed",
+ "area": "lab",
+ "cases": [
+  "ENG-15"
+ ],
+ "description": "The laboratory gives its order to the driving motor alone. The steering motor stays without one, so the front wheels turn when the machine rolls back at the start. A truck with rear drive then leaves the ramp of 260 cm sideways, already at 12 degrees. The engineers take this for a slope that is too steep: they write that it does not get up 20 degrees, beside the sentence that its tyres hold up to 25.",
+ "steps": [
+  "Build \"ciężarówka z napędem na tylne koła\" in LEGO TECHNIC ONLY with trials",
+  "Compare the trial \"Climbing a slope\" with the decision about the drive"
+ ],
+ "expected": "It climbs 20 degrees, as calculated.",
+ "actual": "It does not get up a slope of 20°.",
+ "evidence": [],
+ "suspect": [
+  "src/core/lab/lab.ts:1472",
+  "src/core/lab/lab.ts:1374"
+ ],
+ "recommendation": "Hold the steering straight and the drive still until the test starts, as a driver does.",
+ "found": {
+  "time": "2026-12-25T02:22:18.287Z",
+  "version": "1.4.0",
+  "hash": "288518aa1683c6e7",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-25T02:22:18.433Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.4.0",
+   "hash": "288518aa1683c6e7",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-25T02:22:19.040Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.4.0",
+   "hash": "6ba1a4a38c6ab220",
+   "note": "The laboratory holds the steering straight and the drive still until the test starts. The new test fails on the source in which the bug was found."
+  }
+ ]
+}

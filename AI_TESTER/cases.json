@@ -4472,9 +4472,10 @@
    "steps": [
     "Read the largest slope that the engineers name for a car, a truck, a tractor and a bus",
     "Lean gravity by 5 degrees less and by 6 degrees more and drive",
+    "Drive up the ramp of the laboratory at both angles",
     "Read every figure of eight machines"
    ],
-   "expected": "It climbs the smaller slope and not the larger one. No speed of 0, no endless force, no axle of length 0.",
+   "expected": "It climbs the smaller slope and not the larger one, on the ramp too. No speed of 0, no endless force, no axle of length 0.",
    "auto": [
     "[ENG-15]"
    ]

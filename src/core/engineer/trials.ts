@@ -384,7 +384,7 @@ export function rough(r: LabReport): Trial {
   );
 }
 export async function climb(t: Subject, o: Watch, angle = 20): Promise<Trial | null> {
-  const r = await lab(t, 'jump', { mode: 1, angle }, o, 'Climbing a slope');
+  const r = await lab(t, 'jump', { mode: 1, angle, surface: 1 }, o, 'Climbing a slope');
   if (!r) return null;
   const ok = r.verdict !== 'failed' && !r.broken;
   return trial(

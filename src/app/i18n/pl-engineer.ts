@@ -457,7 +457,7 @@ Every storey is a box of closed frames. The frames across bridge each joint of t
 No way between two piers is longer than four bays, because the bending grows with the square of the length. => Odcinek między filarami nie jest nigdzie dłuższy niż cztery przęsła, bo zginanie rośnie z kwadratem długości.
 Every shaft runs through both walls of the frame, so the gears cannot push it aside. => Każdy wałek przechodzi przez obie ściany ramy, więc zębatki nie mogą go odepchnąć.
 Strong enough for slopes of up to {0}° => Dość siły na podjazdy do {0}°
-The rear wheels carry {0} of the weight. Driven this way, the tyres hold on slopes of up to {1}°. => Tylne koła niosą {0} ciężaru. Z takim napędem opony trzymają na podjazdach do {1}°.
+The rear wheels carry {0} of the weight. Driven this way, the tyres hold on slopes of up to {1}° on asphalt. => Tylne koła niosą {0} ciężaru. Z takim napędem opony trzymają na asfaltowych podjazdach do {1}°.
 One turn of the wheels takes {0} turns of the motor. That gives about {1} cm/s and {2} N of push. => Jeden obrót kół to {0} obrotu silnika. Daje to około {1} cm/s i siłę ciągu {2} N.
 About {0} of the power is lost in gears and joints. This is an estimate from typical losses. => Około {0} mocy ginie w zębatkach i przegubach. To szacunek z typowych strat.
 A pair of {0} teeth turns the platform slowly and with {1} times the torque of the motor. => Para zębatek {0} obraca platformę powoli i z momentem {1} razy większym niż w silniku.

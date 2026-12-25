@@ -8,7 +8,7 @@ import { BUMP_STEER, turnRadius } from '../ai/technic.ts';
 import { SIX } from '../ai/works.ts';
 import { notTechnic } from '../parts/technic.ts';
 import type { PartsLibrary } from '../parts/library.ts';
-import { TYRE_GRIP } from '../sim/grip.ts';
+import { ASPHALT, TYRE_GRIP } from '../sim/grip.ts';
 import type { Facts } from './facts.ts';
 import { text, type Aims, type Decision, type Option } from './team.ts';
 
@@ -165,11 +165,11 @@ export function designDrive(b: Brief): Advice {
     const last = main.steps.at(-1);
     const twist = d.rear === 'pendulum' && last ? (f.axles.at(-1)!.r * last.teeth[0]) / last.teeth[1] / f.track : 0;
     const drives = (['all', 'rear', 'front'] as const).map(k => {
-      const slope = gripSlope(k, back, h, L, TYRE_GRIP, twist);
+      const slope = gripSlope(k, back, h, L, TYRE_GRIP * ASPHALT, twist);
       // the second differential and its shaft weigh about 30 g and cost power
       const score = Math.min(
         100,
-        (slope / 46) * (60 * aims.rough + 40 * aims.load + 25) + (k === 'all' ? 0 : 45 * aims.speed + 8) + (k === 'rear' ? 6 : 0),
+        (slope / 45) * (60 * aims.rough + 40 * aims.load + 25) + (k === 'all' ? 0 : 45 * aims.speed + 8) + (k === 'rear' ? 6 : 0),
       );
       return { k, slope, score };
     });
@@ -225,7 +225,7 @@ export function designDrive(b: Brief): Advice {
           main.differentials
             ? `From the motor to the wheels: ${wayOf(main)}, then through a differential, which lets the outer wheel turn faster in a bend.`
             : `From the motor to the wheels: ${wayOf(main)}.`,
-          `The rear wheels carry ${pct(back)} of the weight. Driven this way, the tyres hold on slopes of up to ${whole(slope)}°.`,
+          `The rear wheels carry ${pct(back)} of the weight. Driven this way, the tyres hold on slopes of up to ${whole(slope)}° on asphalt.`,
           ...(twist && drive !== 'front'
             ? [
                 'The shaft that drives the swinging axle also tries to tilt it. That takes weight off one wheel, so the tyres slip earlier than with wishbones.',

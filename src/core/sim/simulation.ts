@@ -6,7 +6,7 @@
  * and motors act on them through the drivetrain model; hard impacts are passed to the structural
  * solver, which decides which connections let go.
  */
-import { TRACK_GRIP, TYRE_GRIP } from './grip.ts';
+import { ASPHALT, TRACK_GRIP, TYRE_GRIP } from './grip.ts';
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { Connection, Placed } from '../connect/connect.ts';
 import type { PartDef } from '../parts/library.ts';
@@ -73,7 +73,7 @@ export interface Surface {
   name: string;
 }
 export const SURFACES: Record<string, Surface> = {
-  asphalt: { name: 'asphalt', friction: 0.95, drag: 0 },
+  asphalt: { name: 'asphalt', friction: ASPHALT, drag: 0 },
   concrete: { name: 'concrete', friction: 0.85, drag: 0 },
   grass: { name: 'grass', friction: 0.6, drag: 0.02 },
   dirt: { name: 'dirt', friction: 0.65, drag: 0.03 },

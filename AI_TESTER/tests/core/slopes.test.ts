@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { PartsLibrary } from '../../../src/core/parts/library.ts';
 import { planOffline } from '../../../src/core/ai/plan.ts';
 import { develop } from '../../../src/core/engineer/develop.ts';
+import { climb as onRamp } from '../../../src/core/engineer/trials.ts';
 import { build } from '../../../src/core/ai/build.ts';
 import { bindControl } from '../../../src/core/model/model.ts';
 import { findConnections } from '../../../src/core/connect/connect.ts';
@@ -104,6 +105,11 @@ describe('what the drive engineer says', () => {
       const said = +/hold on slopes of up to ([\d.]+)°/.exec(why)![1];
       expect(await gets(r, said - 5), `${said - 5}° of ${said}°`).toBeGreaterThan(3);
       expect(await gets(r, said + 6), `${said + 6}° with ${said}° as the limit`).toBeLessThan(3);
+      // the ramp of the lab, five times as long as the machine, comes to the same: it gets up in time and does not leave it sideways
+      const ps = await put(L, r.result.items);
+      const subject = { ps, cs: findConnections(ps), controls: r.result.controls.map(x => bindControl(x, i => i)), design: r.plan.design! };
+      expect((await onRamp(subject, {}, said - 5))!.text).toBe(`It climbs a slope of ${said - 5}°.`);
+      expect((await onRamp(subject, {}, said + 6))!.verdict).not.toBe('passed');
     },
     60000,
   );
