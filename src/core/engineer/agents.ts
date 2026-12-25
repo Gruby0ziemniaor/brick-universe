@@ -4,6 +4,7 @@
  */
 import { CAR_SPEEDS, PAIRS, type Pair } from '../ai/wheeled.ts';
 import type { Design } from '../ai/design.ts';
+import { BUMP_STEER, turnRadius } from '../ai/technic.ts';
 import { SIX } from '../ai/works.ts';
 import { notTechnic } from '../parts/technic.ts';
 import type { PartsLibrary } from '../parts/library.ts';
@@ -102,14 +103,21 @@ export function designChassis({ design: d, facts: f }: Brief): Advice {
 }
 
 // ---- drive train ----------------------------------------------------------------------------------
-/** steepest slope in degrees for which the driven wheels have grip; `h` height of the centre of mass, `L` wheelbase, cm */
-export function gripSlope(drive: 'all' | 'rear' | 'front', rearShare: number, h: number, L: number, mu: number): number {
-  if (drive === 'all') return Math.atan(mu) * DEG;
+/**
+ * Steepest slope in degrees for which the driven wheels have grip; `h` height of the centre of mass, `L` wheelbase, cm.
+ * `twist` belongs to a driven axle that swings: the shaft that turns its wheels also tilts it, and takes this share of its pushing
+ * force as weight off one wheel. The body leans the other way on the front axle. A differential gives both wheels only as much
+ * as the one with less grip can take.
+ */
+export function gripSlope(drive: 'all' | 'rear' | 'front', rearShare: number, h: number, L: number, mu: number, twist = 0): number {
+  if (drive === 'all' && !twist) return Math.atan(mu) * DEG;
   let best = 0;
   for (let a = 0; a < 60; a += 0.5) {
     const t = a / DEG;
     const back = Math.max(0, Math.min(1, rearShare + (h / L) * Math.tan(t)));
-    if (mu * (drive === 'rear' ? back : 1 - back) >= Math.tan(t)) best = a;
+    const rear = drive === 'front' ? 0 : (mu * back) / (1 + 2 * twist * mu),
+      front = drive === 'rear' ? 0 : Math.max(0, mu * (1 - back - 2 * twist * rear));
+    if (rear + front >= Math.tan(t)) best = a;
   }
   return best;
 }
@@ -154,8 +162,10 @@ export function designDrive(b: Brief): Advice {
     const total = f.axles.reduce((s, a) => s + a.load, 0);
     const back = 1 - f.axles[0].load / total;
     const names = { all: 'All wheels', rear: 'Rear wheels', front: 'Front wheels' };
+    const last = main.steps.at(-1);
+    const twist = d.rear === 'pendulum' && last ? (f.axles.at(-1)!.r * last.teeth[0]) / last.teeth[1] / f.track : 0;
     const drives = (['all', 'rear', 'front'] as const).map(k => {
-      const slope = gripSlope(k, back, h, L, TYRE_GRIP);
+      const slope = gripSlope(k, back, h, L, TYRE_GRIP, twist);
       // the second differential and its shaft weigh about 30 g and cost power
       const score = Math.min(
         100,
@@ -216,6 +226,16 @@ export function designDrive(b: Brief): Advice {
             ? `From the motor to the wheels: ${wayOf(main)}, then through a differential, which lets the outer wheel turn faster in a bend.`
             : `From the motor to the wheels: ${wayOf(main)}.`,
           `The rear wheels carry ${pct(back)} of the weight. Driven this way, the tyres hold on slopes of up to ${whole(slope)}°.`,
+          ...(twist && drive !== 'front'
+            ? [
+                'The shaft that drives the swinging axle also tries to tilt it. That takes weight off one wheel, so the tyres slip earlier than with wishbones.',
+              ]
+            : []),
+          ...(drive === 'all' && Math.abs(f.axles[0].r / f.axles.at(-1)!.r - 1) > 0.03
+            ? [
+                'The front wheels are smaller than the rear ones and turn just as fast. So on firm ground the tyres always slip a little, which costs power.',
+              ]
+            : []),
           ...(chosen
             ? [
                 `One turn of the wheels takes ${one(1 / chosen.ratio)} turns of the motor. That gives about ${whole(chosen.speed)} cm/s and ${one(chosen.pull)} N of push.`,
@@ -338,31 +358,32 @@ const one2 = (v: number) => v.toLocaleString('en', { maximumFractionDigits: 2 })
 export function designSteering({ design: d, facts: f }: Brief): Advice | null {
   if (d.base !== 'wheels') return null;
   const L = f.wheelbase;
-  // inner wheel at about 30 degrees; with both axles steering the turning point lies between them
-  const radius = L / Math.tan(30 / DEG) / (d.crab ? 2 : 1);
+  const front = whole(turnRadius(L, false)),
+    all = whole(turnRadius(L, true));
   return {
     decision: {
       agent: 'chassis',
       topic: 'Steering',
       choice: d.crab ? 'All four wheels steer' : 'The front wheels steer',
       why: [
-        'A servo motor moves a rack through 12 and 20 teeth. Tie rods turn both wheels, and their levers point inwards, so the inner wheel turns farther.',
+        'A servo motor swings two cranks through 12 and 20 teeth, and they push a beam to the side. Tie rods turn both wheels, and their levers point inwards, so the inner wheel turns farther.',
         d.crab
-          ? `The rear wheels turn against the front ones. That halves the turning circle to a radius of about ${whole(radius)} cm.`
-          : `It turns in a circle with a radius of about ${whole(radius)} cm.`,
-        'The tie rods are as long as the arms of the wishbones, so the wheels keep their direction when the springs are pressed in.',
+          ? `The rear wheels turn against the front ones. That shrinks the radius of the turning circle from about ${front} to ${all} cm.`
+          : `It turns in a circle with a radius of about ${front} cm.`,
+        'That is what the geometry gives. The tyres slip in a bend, so the circle that it really drives is larger. The steering trial in the simulation measures it.',
+        `The tie rods lie almost parallel to the arms of the wishbones. A wheel turns by no more than ${one(BUMP_STEER)}° when its springs are pressed in completely.`,
       ],
       basis: 'calculated',
       note: d.crab ? 'four-wheel-steer' : 'ackermann',
       options: [
         {
           name: 'Front wheels',
-          figures: [`Radius of about ${whole(L / Math.tan(30 / DEG))} cm`],
+          figures: [`Radius of about ${front} cm`],
           ...(d.crab ? {} : { chosen: true as const }),
         },
         {
           name: 'All four wheels',
-          figures: [`Radius of about ${whole(L / Math.tan(30 / DEG) / 2)} cm`, 'A second servo motor'],
+          figures: [`Radius of about ${all} cm`, 'A second servo motor'],
           ...(d.crab ? { chosen: true as const } : {}),
         },
       ],

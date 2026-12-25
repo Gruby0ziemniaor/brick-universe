@@ -167,6 +167,9 @@ interface TrainState {
   /** for each output: how hard a belt holds it to the speed of the others, 0 without a belt */ tie: number[];
   /** the common speed of each output in the last step */ last: number[];
   /** outputs that are only shafts: nothing but the teeth of the train tells them how fast to turn */ firm: boolean[];
+  /** a train that drives wheels: how hard each output is held to the others, see `drive`; null for all other trains */ even:
+    number[] | null;
+  /** and the torque that the teeth pass from one output to another by now */ lead: number[];
 }
 const sideKey = (hinge: number, dir: number) => (dir > 0 ? '+' : '-') + hinge;
 /** end stops of the moving parts, found while they move */
@@ -1029,12 +1032,37 @@ export class Simulation {
         return k > 1e-6 ? Math.min(n, r.spec.force * r.spec.lead * LDU * k) : n;
       }, Infinity),
     );
+    // the outputs that carry wheels, as against the shafts beside them; the lighter side of a joint can also be the hub that holds it
+    const main = c.bodies.reduce((a, b) => (b.mass > a.mass ? b : a));
+    const belted = (i: number) => {
+      const h = c.mech.hinges[t.hinges[i]];
+      return c.mech.belts.some(b => b.wheels.some(q => q.island === h.a || q.island === h.b));
+    };
+    const rolls =
+      t.motors.length > 0 &&
+      !t.worm &&
+      !ext.some(belted) &&
+      ext.some(i => {
+        const { a, b } = c.joints[t.hinges[i]]!;
+        return [a, b].some(x => x !== main && x.parts.some(p => c.wheels.has(p.id)));
+      });
+    const even = rolls
+      ? ext.map((i, e) => {
+          const pull = t.motors.reduce((s, m, k) => {
+            const spec = this.specOf(c, c.mech.hinges[m].motor!.brick);
+            return s + ((spec.stall * NCM * 60) / (spec.rpm * 2 * Math.PI)) * D[e][k] ** 2;
+          }, 0);
+          return (0.4 * c.joints[t.hinges[i]]!.ie) / this.dt + pull * ext.length;
+        })
+      : null;
     return {
       cap,
       t,
       ext,
       cN,
-      w: ext.map(i => c.joints[t.hinges[i]]!.ie),
+      even,
+      lead: ext.map(() => 0),
+      w: even ?? ext.map(i => c.joints[t.hinges[i]]!.ie),
       D,
       free: new Array(r).fill(0),
       ratio,
@@ -1285,7 +1313,19 @@ export class Simulation {
         const J = c.joints[i]!;
         done.add(i);
         const mean = cN[q].reduce((s, v, z) => s + v * T.free[z], 0);
-        const sync = ext.length > 1 ? T.tie[q] || (0.4 * J.ie) / h + (T.firm[q] ? FIRM * damp[q] : 0) : 0;
+        // The teeth tie the axles of a car to each other. Held as hard as other shafts, the wheels were braked: more than half of
+        // the motor's force was gone on a slope. So they are held no harder than the motor holds its own speed, and what is missing
+        // comes as a torque that only passes from one output to another. Wheels that may turn as they like need nothing.
+        const wheels = T.even && anyOn;
+        T.lead[q] = wheels && ext.length > r ? T.lead[q] * 0.995 + 0.1 * T.even![q] * (mean - J.w) : 0;
+        if (wheels) tq[q] += T.lead[q];
+        const sync = wheels
+          ? ext.length > r
+            ? T.even![q]
+            : 0
+          : ext.length > 1
+            ? T.tie[q] || (0.4 * J.ie) / h + (T.firm[q] ? FIRM * damp[q] : 0)
+            : 0;
         // a belt goes on speeding up or slowing down as it did, so that holding the wheels together does not hold them back
         const want = T.tie[q] ? 2 * mean - T.last[q] : mean;
         T.last[q] = mean;

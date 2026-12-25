@@ -2,7 +2,7 @@
 
 > Written by `npm run qa`. The source is one JSON file per bug in this folder. How to register one: [BUG_REPORT_TEMPLATE.md](../BUG_REPORT_TEMPLATE.md).
 
-57 bugs, 2 open.
+62 bugs, 7 open.
 
 ## BUG-001
 
@@ -2141,8 +2141,8 @@ Recommended repair: Move the inner balls out and in front of the frame. With 80 
 
 History:
 
-- 2026-12-24 23:50 **open** by tester, version 1.4.0, source `091e721a7c7bf684`: Found and reproduced.
-- 2026-12-24 23:50 **fixed** by developer, version 1.4.0, source `091e721a7c7bf684`: The inner balls of the tie rods moved from 60/60 to 80/100 LDU, in front of a longer steering beam. The rod fits exactly now, so the wheels stand straight. In all 47 kinds of machines with moving pieces nothing passes through another at full lock.
+- 2026-12-24 23:50 **open** by tester, version 1.4.0, source `091e721a7c7bf684`: Found in the work for 1.4.0 (commit 179f90e) and written down after the repair. ENG-02 was run against that commit too: it fails there.
+- 2026-12-24 23:50 **fixed** by developer, version 1.4.0, source `091e721a7c7bf684`: The inner balls of the tie rods moved from 60/60 to 80/100 LDU, in front of a longer steering beam. The rod fits exactly now, so the wheels stand straight. In 47 designs, with every motor run both ways for about a second, no two pieces overlap by more than 900 LDU³, half of a 1 x 1 plate.
 
 ## BUG-057
 
@@ -2177,6 +2177,183 @@ Recommended repair: Let the check look for English words in the finished Polish 
 
 History:
 
-- 2026-12-24 23:50 **open** by tester, version 1.4.0, source `091e721a7c7bf684`: Found and reproduced.
-- 2026-12-24 23:50 **fixed** by developer, version 1.4.0, source `091e721a7c7bf684`: scripts/i18n.ts looks for English words in the finished text. All 13 texts are translated, and rules stop at the end of a line. 1,180 texts of 24 machines were looked through.
+- 2026-12-24 23:50 **open** by tester, version 1.4.0, source `091e721a7c7bf684`: Found in the work for 1.4.0 and written down after the repair. ENG-12 failed before it.
+- 2026-12-24 23:50 **fixed** by developer, version 1.4.0, source `091e721a7c7bf684`: scripts/i18n.ts looks for English words in the finished text. All 13 texts are translated, and rules stop at the end of a line. 1,429 texts of 25 machines were looked through.
+
+## BUG-058
+
+**The turning circle in the report of the engineers is far smaller than the one the car drives**
+
+- Severity: **High**
+- Status: **fixed**
+- Area: engineers; cases ENG-08
+- Found: 2026-12-25 in version 1.4.0 (source `35a3cb2bc690b6c7`), Linux 6.18.44-fc-v5705
+
+The chassis engineer calculated the turning circle with 30 degrees on the inner wheel, as if both front wheels stood at that angle. On the finished car they stand at 28 and 19 degrees, and with four-wheel steering the rear wheels turn only 12 to 14 degrees, so the circle is not halved. The same texts named a toothed rack that is not in the car (two cranks push a beam), and said that the wheels do not turn at all when the springs are pressed in (they turn by up to 1.5 degrees). A tractor was said to have axles 0 cm apart, because its small front wheels hang 14 LDU higher and were not counted.
+
+Steps:
+
+1. Build "supersamochód" in LEGO TECHNIC ONLY with trials
+2. Read the decision about the steering
+3. Drive with the steering at full lock and measure the circle
+
+Expected: The calculated circle belongs to the angles of the wheels, and the report also gives the measured one.
+
+Actual:
+
+```text
+43 cm in the report, 78 cm on the road. With four-wheel steering 21 cm in the report, 51 cm on the road.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/engineer/agents.ts:341`, `src/core/engineer/explain.ts:364`, `src/core/engineer/facts.ts:168`
+
+Recommended repair: Calculate the angles of both wheels from the linkage, name the parts that are there, and measure the circle in the steering trial.
+
+History:
+
+- 2026-12-25 00:52 **open** by tester, version 1.4.0, source `35a3cb2bc690b6c7`: Found and reproduced.
+- 2026-12-25 00:52 **fixed** by developer, version 1.4.0, source `35a3cb2bc690b6c7`: The circle is worked out from the real linkage and measured in the steering trial. The rack is named only where there is one.
+
+## BUG-059
+
+**A truck with four axles is built with two, and nothing says so**
+
+- Severity: **High**
+- Status: **fixed**
+- Area: engineers; cases ENG-11
+- Found: 2026-12-25 in version 1.4.0 (source `35a3cb2bc690b6c7`), Linux 6.18.44-fc-v5705
+
+Only the number three was understood as a wish for more axles. With four axles, or 8x8, the truck got two and the list of limits stayed empty. A wish for a long wheelbase was passed over in the same way.
+
+Steps:
+
+1. Ask for "wywrotka z czterema osiami" in LEGO TECHNIC ONLY
+2. Read the limits of the design
+
+Expected: The truck gets three axles, the most that is tested, and the program says so.
+
+Actual:
+
+```text
+Two axles and no word about it.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/ai/technicplan.ts:162`, `src/core/ai/wishes.ts:167`
+
+Recommended repair: Build the nearest tested number of axles and name what was asked for and is not built.
+
+History:
+
+- 2026-12-25 00:52 **open** by tester, version 1.4.0, source `35a3cb2bc690b6c7`: Found and reproduced.
+- 2026-12-25 00:52 **fixed** by developer, version 1.4.0, source `35a3cb2bc690b6c7`: More than two axles give the tandem of three, the most that is tested, and the limits name what was asked for.
+
+## BUG-060
+
+**Cars lose more than half of their motor's force in the simulation**
+
+- Severity: **Critical**
+- Status: **fixed**
+- Area: vehicles; cases VEH-09
+- Found: 2026-12-25 in version 1.4.0 (source `35a3cb2bc690b6c7`), Linux 6.18.44-fc-v5705
+
+The gears of a train hold its shafts together. For cars on springs the simulation did not recognise the wheels (it looked at the lighter side of the joint, which is the hub and not the wheel) and held them as hard as bare shafts. This worked as a brake. On a slope of 20 degrees the motor of an off-road car gave 5.2 N·cm where 2.6 are needed, and a truck with a swinging rear axle and rear drive slid back on a slope of 10 degrees that it climbs in reality. All versions with springs have it.
+
+Steps:
+
+1. Build "ciężarówka z napędem na tylne koła" in LEGO TECHNIC ONLY
+2. Drive it straight up a slope of 10 degrees
+3. Compare the work of the motor with the work that lifts the truck
+
+Expected: Nearly all of the motor's work lifts the truck, because the simulation has no other losses on asphalt.
+
+Actual:
+
+```text
+It slides back. With an off-road car half of the work disappears.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/sim/simulation.ts:1288`
+
+Recommended repair: Hold wheels to each other with a torque that only passes from one output to another, and leave wheels that may turn as they like alone.
+
+History:
+
+- 2026-12-25 00:52 **open** by tester, version 1.4.0, source `35a3cb2bc690b6c7`: Found and reproduced.
+- 2026-12-25 00:52 **fixed** by developer, version 1.4.0, source `35a3cb2bc690b6c7`: Trains with wheels are held to each other by a torque that only passes between outputs. 75 to 100% of the motor's work now arrives.
+
+## BUG-061
+
+**Trucks with rear drive are said to run at 0 cm/s, and swinging axles to hold on slopes that are too steep**
+
+- Severity: **High**
+- Status: **fixed**
+- Area: engineers; cases ENG-15
+- Found: 2026-12-25 in version 1.4.0 (source `35a3cb2bc690b6c7`), Linux 6.18.44-fc-v5705
+
+On a stiff axle the report took the speed of the wheel beside the differential, which is zero on a straight road, and not beside the frame. It then wrote of an endless number of turns of the motor and 0 cm/s, and gave every pair of gears the same points. For all trucks and tractors it also left out that the drive shaft tilts a swinging axle and takes weight off one wheel, so the named slope was up to 12 degrees too steep.
+
+Steps:
+
+1. Build "ciężarówka z napędem na tylne koła" in LEGO TECHNIC ONLY
+2. Read the decision about the drive train
+
+Expected: About 39 cm/s, 4.2 turns of the motor for one of the wheels, and a slope that the truck climbs.
+
+Actual:
+
+```text
+One turn of the wheels takes ∞ turns of the motor. That gives about 0 cm/s and ∞ N of push. It names 46 degrees for a truck with all wheels driven, which slips at about 35.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/engineer/facts.ts:93`, `src/core/engineer/agents.ts:107`
+
+Recommended repair: Take the speed of a wheel against the part that turns least with it, and count the weight that the shaft moves from one wheel to the other.
+
+History:
+
+- 2026-12-25 00:52 **open** by tester, version 1.4.0, source `35a3cb2bc690b6c7`: Found and reproduced.
+- 2026-12-25 00:52 **fixed** by developer, version 1.4.0, source `35a3cb2bc690b6c7`: The speed is taken where the wheel turns against the frame, and the weight that the shaft moves on a swinging axle is counted.
+
+## BUG-062
+
+**Springs that let the car get stuck on the bumps win the comparison**
+
+- Severity: **Medium**
+- Status: **fixed**
+- Area: engineers; cases ENG-08
+- Found: 2026-12-25 in version 1.4.0 (source `35a3cb2bc690b6c7`), Linux 6.18.44-fc-v5705
+
+When two sets of springs drive over the same bumps, only shaking, leaning and the stroke counted. A supercar that got 32 cm far was shaken less than one that got 80 cm far, and its springs were chosen as the better ones.
+
+Steps:
+
+1. Build "supersamochód" with trials
+2. Compare the distances of the two sets of springs in the panel of the engineers
+
+Expected: Springs with which the car hardly gets forward do not win.
+
+Actual:
+
+```text
+The set with 32 cm wins against the one with 80 cm.
+```
+
+Evidence: the output above
+
+Suspected place: `src/core/engineer/develop.ts:290`
+
+Recommended repair: Take points off for distance that is missing against the best run.
+
+History:
+
+- 2026-12-25 00:52 **open** by tester, version 1.4.0, source `35a3cb2bc690b6c7`: Found and reproduced.
+- 2026-12-25 00:52 **fixed** by developer, version 1.4.0, source `35a3cb2bc690b6c7`: Missing distance takes points off.
 

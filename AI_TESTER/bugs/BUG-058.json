@@ -1,0 +1,50 @@
+{
+ "id": "BUG-058",
+ "title": "The turning circle in the report of the engineers is far smaller than the one the car drives",
+ "severity": "High",
+ "status": "fixed",
+ "area": "engineers",
+ "cases": [
+  "ENG-08"
+ ],
+ "description": "The chassis engineer calculated the turning circle with 30 degrees on the inner wheel, as if both front wheels stood at that angle. On the finished car they stand at 28 and 19 degrees, and with four-wheel steering the rear wheels turn only 12 to 14 degrees, so the circle is not halved. The same texts named a toothed rack that is not in the car (two cranks push a beam), and said that the wheels do not turn at all when the springs are pressed in (they turn by up to 1.5 degrees). A tractor was said to have axles 0 cm apart, because its small front wheels hang 14 LDU higher and were not counted.",
+ "steps": [
+  "Build \"supersamochód\" in LEGO TECHNIC ONLY with trials",
+  "Read the decision about the steering",
+  "Drive with the steering at full lock and measure the circle"
+ ],
+ "expected": "The calculated circle belongs to the angles of the wheels, and the report also gives the measured one.",
+ "actual": "43 cm in the report, 78 cm on the road. With four-wheel steering 21 cm in the report, 51 cm on the road.",
+ "evidence": [],
+ "suspect": [
+  "src/core/engineer/agents.ts:341",
+  "src/core/engineer/explain.ts:364",
+  "src/core/engineer/facts.ts:168"
+ ],
+ "recommendation": "Calculate the angles of both wheels from the linkage, name the parts that are there, and measure the circle in the steering trial.",
+ "found": {
+  "time": "2026-12-25T00:52:02.730Z",
+  "version": "1.4.0",
+  "hash": "35a3cb2bc690b6c7",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-25T00:52:02.866Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.4.0",
+   "hash": "35a3cb2bc690b6c7",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-25T00:52:20.707Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.4.0",
+   "hash": "35a3cb2bc690b6c7",
+   "note": "The circle is worked out from the real linkage and measured in the steering trial. The rack is named only where there is one."
+  }
+ ]
+}

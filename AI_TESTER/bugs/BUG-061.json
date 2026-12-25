@@ -1,0 +1,48 @@
+{
+ "id": "BUG-061",
+ "title": "Trucks with rear drive are said to run at 0 cm/s, and swinging axles to hold on slopes that are too steep",
+ "severity": "High",
+ "status": "fixed",
+ "area": "engineers",
+ "cases": [
+  "ENG-15"
+ ],
+ "description": "On a stiff axle the report took the speed of the wheel beside the differential, which is zero on a straight road, and not beside the frame. It then wrote of an endless number of turns of the motor and 0 cm/s, and gave every pair of gears the same points. For all trucks and tractors it also left out that the drive shaft tilts a swinging axle and takes weight off one wheel, so the named slope was up to 12 degrees too steep.",
+ "steps": [
+  "Build \"ciężarówka z napędem na tylne koła\" in LEGO TECHNIC ONLY",
+  "Read the decision about the drive train"
+ ],
+ "expected": "About 39 cm/s, 4.2 turns of the motor for one of the wheels, and a slope that the truck climbs.",
+ "actual": "One turn of the wheels takes ∞ turns of the motor. That gives about 0 cm/s and ∞ N of push. It names 46 degrees for a truck with all wheels driven, which slips at about 35.",
+ "evidence": [],
+ "suspect": [
+  "src/core/engineer/facts.ts:93",
+  "src/core/engineer/agents.ts:107"
+ ],
+ "recommendation": "Take the speed of a wheel against the part that turns least with it, and count the weight that the shaft moves from one wheel to the other.",
+ "found": {
+  "time": "2026-12-25T00:52:04.487Z",
+  "version": "1.4.0",
+  "hash": "35a3cb2bc690b6c7",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-25T00:52:04.639Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.4.0",
+   "hash": "35a3cb2bc690b6c7",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-25T00:52:22.221Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.4.0",
+   "hash": "35a3cb2bc690b6c7",
+   "note": "The speed is taken where the wheel turns against the frame, and the weight that the shaft moves on a swinging axle is counted."
+  }
+ ]
+}

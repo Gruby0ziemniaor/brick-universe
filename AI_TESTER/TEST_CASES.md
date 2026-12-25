@@ -2,7 +2,7 @@
 
 > Written from `cases.json` by `npm run qa -- check`. Change the cases there.
 
-265 cases: 69 critical, 146 high, 46 medium, 4 low. 259 run automatically, 6 are done by hand.
+267 cases: 70 critical, 147 high, 46 medium, 4 low. 261 run automatically, 6 are done by hand.
 
 One case: `npm run qa -- run PHY-03`. One area: `npm run qa -- run physics`. The present result of each case is in [TEST_RESULTS.md](TEST_RESULTS.md).
 
@@ -1264,6 +1264,17 @@ Priority **medium**, normal. Needs: gamepad.
 Expected: Sticks, triggers and buttons work.
 
 By hand: Needs a real gamepad on a computer with a screen.
+
+### VEH-09 The force of the motors arrives at the wheels
+
+Priority **critical**, normal.
+
+1. Drive ten machines up a slope: cars, trucks with a swinging axle, three axles, tracks, bricks
+2. Compare the work of the motors with the work that lifts the machine
+
+Expected: Between 75% and 105% of the work of the motors lifts the machine. The simulation has no other losses on asphalt than slipping tyres.
+
+Automatic: `[VEH-09]`
 
 ## Virtual world (`world`)
 
@@ -2834,8 +2845,11 @@ Priority **high**, normal.
 
 1. Read the speed in the explanation
 2. Measure it on the road
+3. Read the turning circle of a car, a car that steers with all wheels and a tractor
+4. Drive the circle and measure it
+5. Look how far the compared springs got on the bumps
 
-Expected: They agree.
+Expected: The speed and the measured circle agree with the tester's own measurement. The driven circle is larger than the calculated one, by less than half. Springs with which the car gets stuck do not win.
 
 Automatic: `[ENG-08]`, `unit:the team of engineers > explains the machine in plain words and with numbers`
 
@@ -2865,7 +2879,7 @@ Automatic: `[ENG-10]`, `unit:the team of engineers > the study survives a file`
 
 Priority **critical**, normal.
 
-1. Ask for MacPherson struts, a multi-link suspension, pneumatic cylinders on a digger, a road roller, a backhoe loader, a truck with six speeds
+1. Ask for MacPherson struts, a multi-link suspension, pneumatic cylinders on a digger, a road roller, a backhoe loader, a truck with six speeds, a truck with four axles, a long wheelbase
 
 Expected: The AI builds the nearest thing and says what it left out and why, or refuses. It never shows it as if it were there.
 
@@ -2905,3 +2919,15 @@ Priority **high**, normal.
 Expected: Every speed turns the output as its teeth say. The program says that it is the one who shifts, not a mechanism.
 
 Automatic: `unit:one lever for a whole gearbox`
+
+### ENG-15 The slopes and speeds in the report are possible
+
+Priority **high**, normal.
+
+1. Read the largest slope that the engineers name for a car, a truck, a tractor and a bus
+2. Lean gravity by 5 degrees less and by 6 degrees more and drive
+3. Read every figure of eight machines
+
+Expected: It climbs the smaller slope and not the larger one. No speed of 0, no endless force, no axle of length 0.
+
+Automatic: `[ENG-15]`

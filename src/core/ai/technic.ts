@@ -56,6 +56,40 @@ export function wishboneAt(rise: number) {
   const slope = Math.abs(shock(a + 1e-4) - shock(a - 1e-4)) / 2e-4;
   return { squeeze: shock(DROOP) - shock(a), lever: slope / (ARM * Math.cos(a)), scrub: ARM * (Math.cos(a) - Math.cos(DROOP)) };
 }
+/** how far the servos go, as a share of a quarter turn */
+export const LOCK = { front: 0.2, rear: 0.12 };
+const CRANK = 80; // from its shaft to the beam that it swings to the side
+/** the wheel's own turn when the beam has moved sideways by `shift` and the wheel has gone up by `rise`; degrees, outwards positive */
+function knuckle(shift: number, rise = 0) {
+  const a = Math.asin(Math.sin(DROOP) - rise / ARM);
+  const x = PIVOT + ARM * Math.cos(a) - LINK_X - shift,
+    y = ARM * Math.sin(a);
+  const rod = Math.hypot(PIVOT + ARM * Math.cos(DROOP) - LINK_X, ARM * Math.sin(DROOP), LINK_Z - LEVER);
+  const off = (t: number) => Math.hypot(x + LEVER * Math.sin(t), y, LINK_Z - LEVER * Math.cos(t)) - rod;
+  // between the two stops the distance grows steadily with the angle
+  let lo = -1,
+    hi = 1;
+  for (let i = 0; i < 40; i++) {
+    const t = (lo + hi) / 2;
+    if (off(t) < 0) lo = t;
+    else hi = t;
+  }
+  return ((lo + hi) / 2) * (180 / Math.PI);
+}
+/** the two wheels of an axle at full lock, and the single angle in the middle that would drive the same circle; degrees */
+export function steerAngles(share: number) {
+  const shift = CRANK * Math.sin((share * Math.PI * 12) / 2 / 20);
+  const [outer, inner] = [knuckle(shift), knuckle(-shift)].map(Math.abs).sort((a, b) => a - b);
+  const cot = (v: number) => 1 / Math.tan((v * Math.PI) / 180);
+  return { inner, outer, middle: (Math.atan(2 / (cot(inner) + cot(outer))) * 180) / Math.PI };
+}
+/** radius of the circle that the middle between the axles' tracks runs on when no tyre slips, in the unit of the wheelbase */
+export const turnRadius = (wheelbase: number, crab: boolean) => {
+  const t = (share: number) => Math.tan((steerAngles(share).middle * Math.PI) / 180);
+  return wheelbase / (t(LOCK.front) + (crab ? t(LOCK.rear) : 0));
+};
+/** how far a wheel turns by itself when the shock absorber is pressed in completely, degrees */
+export const BUMP_STEER = Math.abs(knuckle(0, TRAVEL));
 export interface AxleSpec {
   /** both wheels are driven through a differential */
   drive: boolean;
@@ -299,7 +333,7 @@ export function trailChassis(k: Kit, o: TrailSpec = {}) {
     k.put('84599', 72, 10, -202, 40, turn(X, Z));
   });
   k.group('Steering', () => {
-    k.motor('servo', [0, -80, zf + 50], Z, 0, { name: 'Steering', mode: 'servo', speed: 0.2, pos: 'turn', invert: true });
+    k.motor('servo', [0, -80, zf + 50], Z, 0, { name: 'Steering', mode: 'servo', speed: LOCK.front, pos: 'turn', invert: true });
     for (const s of [-1, 1]) for (const z of [60, 140, 180]) k.pin([s * 30, -80, zf + z], X);
   });
   k.group('Drive train', () => {

@@ -344,32 +344,34 @@ export function explain(ps: Placed[], o: ExplainOptions = {}): Explanation {
   const servos = ids(p => p.def.role.motor?.servo);
   const steering = system('steering');
   if (steering.length && f.axles.length > 1) {
+    const rack = ids(p => /^Technic (Gear|Steering) Rack/.test(p.def.name)).length > 0;
     S(
       'steering',
-      servos.length
-        ? 'A servo motor turns a small gear. It pushes a toothed rack to the left or to the right, and two rods pull the wheels with it.'
-        : 'A small gear on the steering shaft pushes a toothed rack to the left or to the right, and two rods pull the wheels with it.',
+      rack
+        ? servos.length
+          ? 'A servo motor turns a small gear. It pushes a toothed rack to the left or to the right, and two rods pull the wheels with it.'
+          : 'A small gear on the steering shaft pushes a toothed rack to the left or to the right, and two rods pull the wheels with it.'
+        : servos.length
+          ? 'A servo motor turns a small gear. Its rotation becomes a push to the left or to the right, and two rods pull the wheels with it.'
+          : 'The rotation of the steering shaft becomes a push to the left or to the right, and two rods pull the wheels with it.',
       [...servos, ...steering],
       'servo-gear',
     );
     A(
       'steering',
-      `The rack turns the rotation into a straight movement. The levers on the hubs point inwards, so the inner wheel turns farther than the outer one, as it has to on its smaller circle.`,
+      rack
+        ? 'The rack turns the rotation into a straight movement. The levers on the hubs point inwards, so the inner wheel turns farther than the outer one, as it has to on its smaller circle.'
+        : 'The levers on the hubs point inwards, so the inner wheel turns farther than the outer one, as it has to on its smaller circle.',
       steering,
       'ackermann',
     );
     if (f.wheelbase)
       A(
         'steering',
-        `At 30° the turning circle has a radius of about ${whole(f.wheelbase / Math.tan(Math.PI / 6) / (servos.length > 1 ? 2 : 1))} cm, from a wheelbase of ${one(f.wheelbase)} cm.`,
+        `With its wheelbase of ${one(f.wheelbase)} cm, wheels turned by 20° give a circle with a radius of about ${whole(f.wheelbase / Math.tan(Math.PI / 9))} cm, and by 30° one of ${whole(f.wheelbase / Math.tan(Math.PI / 6))} cm.`,
       );
     if (servos.length > 1)
-      both(
-        'steering',
-        'The rear wheels steer too, against the front ones. That makes the circle about half as large.',
-        servos,
-        'four-wheel-steer',
-      );
+      both('steering', 'The rear wheels steer too, against the front ones. That makes the circle smaller.', servos, 'four-wheel-steer');
   } else if (tracked && r.motors.length > 1)
     both(
       'steering',

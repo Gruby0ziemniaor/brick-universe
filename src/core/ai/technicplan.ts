@@ -159,7 +159,7 @@ function wish(d: Design, w: Wishes): Design {
   else if (w.suspension && w.suspension !== 'sprung' && w.suspension !== 'none') o.rear = 'wishbone';
   if (w.steer === 'all' || w.steer === 'rear') o.crab = true;
   else if (w.steer === 'front') delete o.crab;
-  if (w.axles === 3) o.tandem = true;
+  if (w.axles && w.axles > 2) o.tandem = true;
   else if (w.axles === 2) delete o.tandem;
   if (w.gearbox && o.base === 'wheels') o.speeds = Math.max(3, Math.min(5, w.speeds ?? o.speeds ?? 4)) as 3 | 4 | 5;
   if (w.auto !== undefined) {
@@ -476,6 +476,11 @@ function honest(p: BuildPlan, d: Design, w: Wishes, t: string, asked: { style: s
       );
     if (w.speeds && w.speeds < 3 && d.speeds) no('The smallest gearbox for a car has three speeds.');
     if (d.auto) no('The gears are changed by the program, like by a hub with a motor, not by a mechanism that feels the load.');
+    if (w.axles && w.axles > 3) no(`You asked for ${w.axles} axles. The tested running gear has three at most.`);
+    if (/rozstaw\w* (\w+ )?osi|wheel ?base/.test(t))
+      no(
+        'The distance between the axles follows from the tested chassis. When the model is ready, you can ask for a changed copy of it, with the wheelbase longer or shorter by some modules.',
+      );
     if (w.motors && w.motors > 1)
       no(`You asked for ${w.motors} motors. The tested chassis uses one motor for driving and a servo for steering.`);
   }
@@ -582,7 +587,7 @@ export function technicChange(
     delete d.crab;
     w = { ...w, steer: undefined };
   }
-  if (off && w.axles === 3) {
+  if (off && w.axles && w.axles > 2) {
     delete d.tandem;
     w = { ...w, axles: undefined };
   }

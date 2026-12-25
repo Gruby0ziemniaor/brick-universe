@@ -1,0 +1,48 @@
+{
+ "id": "BUG-060",
+ "title": "Cars lose more than half of their motor's force in the simulation",
+ "severity": "Critical",
+ "status": "fixed",
+ "area": "vehicles",
+ "cases": [
+  "VEH-09"
+ ],
+ "description": "The gears of a train hold its shafts together. For cars on springs the simulation did not recognise the wheels (it looked at the lighter side of the joint, which is the hub and not the wheel) and held them as hard as bare shafts. This worked as a brake. On a slope of 20 degrees the motor of an off-road car gave 5.2 N·cm where 2.6 are needed, and a truck with a swinging rear axle and rear drive slid back on a slope of 10 degrees that it climbs in reality. All versions with springs have it.",
+ "steps": [
+  "Build \"ciężarówka z napędem na tylne koła\" in LEGO TECHNIC ONLY",
+  "Drive it straight up a slope of 10 degrees",
+  "Compare the work of the motor with the work that lifts the truck"
+ ],
+ "expected": "Nearly all of the motor's work lifts the truck, because the simulation has no other losses on asphalt.",
+ "actual": "It slides back. With an off-road car half of the work disappears.",
+ "evidence": [],
+ "suspect": [
+  "src/core/sim/simulation.ts:1288"
+ ],
+ "recommendation": "Hold wheels to each other with a torque that only passes from one output to another, and leave wheels that may turn as they like alone.",
+ "found": {
+  "time": "2026-12-25T00:52:03.896Z",
+  "version": "1.4.0",
+  "hash": "35a3cb2bc690b6c7",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-25T00:52:04.037Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.4.0",
+   "hash": "35a3cb2bc690b6c7",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-25T00:52:21.697Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.4.0",
+   "hash": "35a3cb2bc690b6c7",
+   "note": "Trains with wheels are held to each other by a torque that only passes between outputs. 75 to 100% of the motor's work now arrives."
+  }
+ ]
+}

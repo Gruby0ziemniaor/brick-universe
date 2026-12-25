@@ -96,12 +96,19 @@ export function pathsOf(ps: Placed[], m: Mechanism, trains: Train[]): Path[] {
       let joints = 0,
         diffs = 0;
       const seen = new Set<number>();
+      const turns = (h: number) => Math.abs(rates.get(h) ?? 0);
       for (const h of from.keys())
         for (const i of [m.hinges[h].a, m.hinges[h].b]) {
-          if (seen.has(i) || m.islands[i].parts.length > 40) continue;
+          if (m.islands[i].parts.length > 40) continue;
+          // a wheel on a stiff axle is also joined to the differential, and beside that it stands still on a straight road
+          for (const x of m.islands[i].parts)
+            if (isTyre(x)) {
+              const was = wheels.get(partOf(x.id));
+              if (was === undefined || turns(h) > turns(was) + 1e-6) wheels.set(partOf(x.id), h);
+            }
+          if (seen.has(i)) continue;
           seen.add(i);
           for (const x of m.islands[i].parts) {
-            if (isTyre(x)) wheels.set(partOf(x.id), h);
             if (x.def.role.cardan) joints++;
             if (x.def.role.differential) diffs++;
           }
@@ -164,7 +171,8 @@ export function survey(
   const paths = pathsOf(ps, m, trains);
   const turned = new Set(paths.flatMap(p => p.wheels));
   const rows: AxleFacts[] = [];
-  for (const t of tyres.filter(x => floor - x.y < 14).sort((a, b) => a.z - b.z)) {
+  // small wheels in front of large ones hang a little higher until the springs carry the weight; a spare wheel is far above
+  for (const t of tyres.filter(x => floor - x.y < 1.2 * M).sort((a, b) => a.z - b.z)) {
     const a = rows.find(q => Math.abs(q.z - t.z) < 1.5 * M);
     if (a) a.wheels.push(t.id);
     else rows.push({ z: t.z, wheels: [t.id], load: 0, driven: false, springs: 0, r: t.r * LDU });

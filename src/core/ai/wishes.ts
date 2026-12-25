@@ -166,6 +166,7 @@ export function readWishes(t: string): Wishes {
   }
   w.axles =
     before(t, 'osiow\\w*|osi(?:e|ami)?\\b|axles?|mostow\\w*') ??
+    (/\b8 ?x ?[468]\b|(osiem|8) kol\b|(eight|8)[- ]wheel/.test(t) ? 4 : undefined) ??
     (/\b6 ?x ?[46]\b|(szesc|6) kol\b|(six|6)[- ]wheel|podwojn\w* (tyln\w* )?os|tandem/.test(t) ? 3 : undefined);
   w.bays = before(t, 'przes(?:el|la|lami|lowy|lem)\\w*|spans?|bays?');
   w.stations = before(t, 'stacj\\w*|stanowisk\\w*|(?:work ?)?stations?|gniazd\\w*');

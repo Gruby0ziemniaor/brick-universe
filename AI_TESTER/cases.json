@@ -4356,9 +4356,12 @@
    "title": "The figures of the explanation are true",
    "steps": [
     "Read the speed in the explanation",
-    "Measure it on the road"
+    "Measure it on the road",
+    "Read the turning circle of a car, a car that steers with all wheels and a tractor",
+    "Drive the circle and measure it",
+    "Look how far the compared springs got on the bumps"
    ],
-   "expected": "They agree.",
+   "expected": "The speed and the measured circle agree with the tester's own measurement. The driven circle is larger than the calculated one, by less than half. Springs with which the car gets stuck do not win.",
    "auto": [
     "[ENG-08]",
     "unit:the team of engineers > explains the machine in plain words and with numbers"
@@ -4402,7 +4405,7 @@
    "kind": "normal",
    "title": "What is not built is said openly",
    "steps": [
-    "Ask for MacPherson struts, a multi-link suspension, pneumatic cylinders on a digger, a road roller, a backhoe loader, a truck with six speeds"
+    "Ask for MacPherson struts, a multi-link suspension, pneumatic cylinders on a digger, a road roller, a backhoe loader, a truck with six speeds, a truck with four axles, a long wheelbase"
    ],
    "expected": "The AI builds the nearest thing and says what it left out and why, or refuses. It never shows it as if it were there.",
    "auto": [
@@ -4457,6 +4460,37 @@
    "expected": "Every speed turns the output as its teeth say. The program says that it is the one who shifts, not a mechanism.",
    "auto": [
     "unit:one lever for a whole gearbox"
+   ]
+  },
+  {
+   "id": "ENG-15",
+   "area": "engineers",
+   "priority": "high",
+   "kind": "normal",
+   "title": "The slopes and speeds in the report are possible",
+   "steps": [
+    "Read the largest slope that the engineers name for a car, a truck, a tractor and a bus",
+    "Lean gravity by 5 degrees less and by 6 degrees more and drive",
+    "Read every figure of eight machines"
+   ],
+   "expected": "It climbs the smaller slope and not the larger one. No speed of 0, no endless force, no axle of length 0.",
+   "auto": [
+    "[ENG-15]"
+   ]
+  },
+  {
+   "id": "VEH-09",
+   "area": "vehicles",
+   "priority": "critical",
+   "kind": "normal",
+   "title": "The force of the motors arrives at the wheels",
+   "steps": [
+    "Drive ten machines up a slope: cars, trucks with a swinging axle, three axles, tracks, bricks",
+    "Compare the work of the motors with the work that lifts the machine"
+   ],
+   "expected": "Between 75% and 105% of the work of the motors lifts the machine. The simulation has no other losses on asphalt than slipping tyres.",
+   "auto": [
+    "[VEH-09]"
    ]
   }
  ]

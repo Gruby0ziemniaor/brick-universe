@@ -186,6 +186,44 @@ describe('explanation', () => {
     expect(e.simple.map(x => x.id)).not.toContain('gearbox');
     expect(e.simple.map(x => x.id)).not.toContain('arms');
   }, 60000);
+  it.each([
+    ['supersamochód', false],
+    ['terenówka ze skrętną tylną osią', true],
+    ['ciągnik rolniczy', false],
+  ])(
+    '[ENG-08] %s: the turning circle in the report is the one the tester drives, and the calculated one is near it',
+    async (wish, all) => {
+      const r = await make(wish, 'engineering', true);
+      const said = +/radius of about ([\d.]+) cm at/.exec(r.study.trials.find(t => t.id === 'steer')!.text)![1];
+      const why = r.study.decisions.find(d => d.topic === 'Steering')!.why.join('\n');
+      const calculated = +(/from about [\d.]+ to ([\d.]+) cm/.exec(why) ?? /radius of about ([\d.]+) cm/.exec(why))![1];
+      const { s, c, set } = await down(r);
+      set({ drive: 1, turn: 1 });
+      run(s, 2);
+      // three points of the way are enough for a circle
+      const at = [pos(s, c)];
+      for (let i = 0; i < 2; i++) {
+        run(s, 0.5);
+        at.push(pos(s, c));
+      }
+      const side = (i: number, k: number) => Math.hypot(at[i][0] - at[k][0], at[i][2] - at[k][2]);
+      const [a, b, d] = [side(0, 1), side(1, 2), side(0, 2)];
+      const h = (a + b + d) / 2;
+      const radius = (a * b * d) / 4 / Math.sqrt(h * (h - a) * (h - b) * (h - d));
+      expect(Math.abs(said / radius - 1), `${said} cm said, ${radius} cm measured`).toBeLessThan(0.15);
+      expect(radius / calculated, `${calculated} cm calculated`).toBeGreaterThan(1);
+      expect(radius / calculated).toBeLessThan(1.5);
+      // of the springs that were compared, those with which it gets stuck do not win
+      const way = (v: { figures: string[] }) => +(/([\d,]+) cm driven/.exec(v.figures.join('\n'))?.[1] ?? '0').replace(/,/g, '');
+      const compared = r.study.variants.filter(v => way(v) > 0);
+      if (compared.length > 1) expect(way(compared.find(v => v.chosen)!)).toBeGreaterThan(Math.max(...compared.map(way)) * 0.6);
+      // the words fit the mechanism: there is no rack in it
+      expect(r.result.items.some(b => /Gear Rack/.test(L.must(b.part).name))).toBe(false);
+      expect(why).not.toMatch(/rack/i);
+      expect(/shrinks/.test(why)).toBe(all);
+    },
+    60000,
+  );
 });
 
 describe('limits', () => {
@@ -244,6 +282,9 @@ describe('limits', () => {
       ['walec drogowy', /no tested design for exactly this/],
       ['koparko-ładowarka', /one tool/],
       ['ciężarówka z sześciobiegową skrzynią', /five speeds|six speeds/i],
+      ['wywrotka z czterema osiami', /asked for 4 axles.*three at most/],
+      ['ciężarówka 8x8', /asked for 4 axles.*three at most/],
+      ['pojazd z długim rozstawem osi', /distance between the axles follows/],
     ] as const) {
       const p = planOffline(text, 1, true);
       expect(p.refused, text).toBeUndefined();

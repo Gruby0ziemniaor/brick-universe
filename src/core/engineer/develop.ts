@@ -267,6 +267,7 @@ export async function develop(lib: PartsLibrary, plan: BuildPlan, hooks: BuildHo
       await step(12, `Comparing ${l.length} designs on an uneven track`);
       compared = 'simulated';
       const tried: { v: Variant; d: Draft }[] = [];
+      const ways: number[] = [];
       for (const [i, s] of l.entries()) {
         const run = async () => {
           const d = await draft(settle({ ...now.design, ...springs(s, now.design) }).design);
@@ -299,6 +300,7 @@ export async function develop(lib: PartsLibrary, plan: BuildPlan, hooks: BuildHo
                     12 * aims.rough * Math.min(1, (g.stroke ?? 0) / 0.4),
                 ),
               );
+        ways.push(g.way ?? 0);
         tried.push({
           d,
           v: {
@@ -314,6 +316,9 @@ export async function develop(lib: PartsLibrary, plan: BuildPlan, hooks: BuildHo
           },
         });
       }
+      // a car that hardly gets over the bumps is shaken less, which is no merit of its springs
+      const far = Math.max(1, ...ways);
+      for (const [i, x] of tried.entries()) if (x.v.score) x.v.score = Math.max(1, x.v.score - 60 * (1 - Math.max(0, ways[i]) / far));
       const best = [...tried].sort((a, b) => b.v.score - a.v.score)[0];
       if (best) {
         best.v.chosen = true;

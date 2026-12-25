@@ -161,14 +161,26 @@ export async function road(t: Subject, o: Watch): Promise<Trial[]> {
     b.set(spin ? { turn: 1 } : { drive: 1, turn: 1 });
     let was = b.yaw(),
       turned = 0;
+    // the circle is measured once the bend is steady
+    const FROM = 12;
+    let place = b.at(),
+      path = 0,
+      begin = 0;
     for (let i = 0; i < 25; i++) {
+      if (i === FROM) begin = turned;
       await b.go(0.1);
+      const next = b.at();
+      if (i >= FROM) path += Math.hypot(next[0] - place[0], next[2] - place[2]);
+      place = next;
       let d = b.yaw() - was;
       if (d > 180) d -= 360;
       if (d < -180) d += 360;
       turned += d;
       was = b.yaw();
     }
+    const bend = Math.abs(turned - begin) / DEG,
+      radius = !spin && bend > 0.3 ? path / bend : 0;
+    const circle = radius ? [`The circle had a radius of about ${whole(radius)} cm at ${whole(path / ((25 - FROM) / 10))} cm/s.`] : [];
     const deg = Math.abs(turned),
       bad = b.c.broken.length - broke;
     out.push(
@@ -181,8 +193,8 @@ export async function road(t: Subject, o: Watch): Promise<Trial[]> {
             ? 'The steering hardly changes its direction.'
             : spin
               ? `It turned on the spot by ${whole(deg)}° in ${one(2.5)} s.`
-              : `With the wheels turned fully it changed its direction by ${whole(deg)}° in ${one(2.5)} s.`,
-        { deg },
+              : [`With the wheels turned fully it changed its direction by ${whole(deg)}° in ${one(2.5)} s.`, ...circle].join(' '),
+        { deg, ...(radius ? { radius } : {}) },
         2.5,
       ),
     );

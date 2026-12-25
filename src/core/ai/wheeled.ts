@@ -6,7 +6,7 @@
 import type { V3 } from '../math.ts';
 import { at } from '../math.ts';
 import { turn, X } from './kit.ts';
-import { ROAD, ROCK, solidAxle, wishboneAxle } from './technic.ts';
+import { LOCK, ROAD, ROCK, solidAxle, wishboneAxle } from './technic.ts';
 import { MOD as M, Tech } from './studless.ts';
 import { crossAxle, pivotRam, type Paint } from './machines.ts';
 
@@ -103,11 +103,12 @@ export function carBase(k: Tech, c: Paint, o: WheeledSpec = {}) {
       k.motor('servo', [0, -80, (ZF + 2.5) * M], Z, o.flat ? 2 : 0, {
         name: 'Steering',
         mode: 'servo',
-        speed: 0.2,
+        speed: LOCK.front,
         pos: 'turn',
         invert: true,
       });
-      if (o.crab) k.motor('servo', [0, -80, (ZR - 2.5) * M], ZN, 0, { name: 'Rear steering', mode: 'servo', speed: 0.12, pos: 'turn' });
+      if (o.crab)
+        k.motor('servo', [0, -80, (ZR - 2.5) * M], ZN, 0, { name: 'Rear steering', mode: 'servo', speed: LOCK.rear, pos: 'turn' });
     });
     if (!o.speeds)
       k.group('Drive train', () =>

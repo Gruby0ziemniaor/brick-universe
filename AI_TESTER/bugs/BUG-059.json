@@ -1,0 +1,48 @@
+{
+ "id": "BUG-059",
+ "title": "A truck with four axles is built with two, and nothing says so",
+ "severity": "High",
+ "status": "fixed",
+ "area": "engineers",
+ "cases": [
+  "ENG-11"
+ ],
+ "description": "Only the number three was understood as a wish for more axles. With four axles, or 8x8, the truck got two and the list of limits stayed empty. A wish for a long wheelbase was passed over in the same way.",
+ "steps": [
+  "Ask for \"wywrotka z czterema osiami\" in LEGO TECHNIC ONLY",
+  "Read the limits of the design"
+ ],
+ "expected": "The truck gets three axles, the most that is tested, and the program says so.",
+ "actual": "Two axles and no word about it.",
+ "evidence": [],
+ "suspect": [
+  "src/core/ai/technicplan.ts:162",
+  "src/core/ai/wishes.ts:167"
+ ],
+ "recommendation": "Build the nearest tested number of axles and name what was asked for and is not built.",
+ "found": {
+  "time": "2026-12-25T00:52:03.320Z",
+  "version": "1.4.0",
+  "hash": "35a3cb2bc690b6c7",
+  "by": "tester",
+  "system": "Linux 6.18.44-fc-v5705"
+ },
+ "history": [
+  {
+   "time": "2026-12-25T00:52:03.453Z",
+   "status": "open",
+   "by": "tester",
+   "version": "1.4.0",
+   "hash": "35a3cb2bc690b6c7",
+   "note": "Found and reproduced."
+  },
+  {
+   "time": "2026-12-25T00:52:21.179Z",
+   "status": "fixed",
+   "by": "developer",
+   "version": "1.4.0",
+   "hash": "35a3cb2bc690b6c7",
+   "note": "More than two axles give the tandem of three, the most that is tested, and the limits name what was asked for."
+  }
+ ]
+}
