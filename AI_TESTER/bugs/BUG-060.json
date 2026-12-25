@@ -2,7 +2,7 @@
  "id": "BUG-060",
  "title": "Cars lose more than half of their motor's force in the simulation",
  "severity": "Critical",
- "status": "fixed",
+ "status": "verified",
  "area": "vehicles",
  "cases": [
   "VEH-09"
@@ -43,6 +43,14 @@
    "version": "1.4.0",
    "hash": "288518aa1683c6e7",
    "note": "Trains with wheels are held to each other by a torque that only passes between outputs. 75 to 100% of the motor's work now arrives. The new test fails on the source in which the bug was found."
+  },
+  {
+   "time": "2026-12-25T02:06:54.812Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.4.0",
+   "hash": "288518aa1683c6e7",
+   "note": "Executed again: VEH-09 passed."
   }
  ]
 }

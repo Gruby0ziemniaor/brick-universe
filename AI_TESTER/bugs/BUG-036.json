@@ -2,7 +2,7 @@
  "id": "BUG-036",
  "title": "The manager answers partly in English and does not understand three Polish questions",
  "severity": "Low",
- "status": "fixed",
+ "status": "verified",
  "area": "language",
  "cases": [
   "LNG-06"
@@ -115,6 +115,14 @@
    "version": "1.4.0",
    "hash": "288518aa1683c6e7",
    "note": "A rule for headings, new in 1.4.0, also refused headings that are translations of their own, so \"Marked 2 parts:\" stayed English. A developer test now tries every translation with a gap."
+  },
+  {
+   "time": "2026-12-25T02:06:54.793Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.4.0",
+   "hash": "288518aa1683c6e7",
+   "note": "Executed again: LNG-06 passed."
   }
  ]
 }

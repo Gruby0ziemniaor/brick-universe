@@ -2,7 +2,7 @@
 
 > Written by `npm run qa`. The source is one JSON file per bug in this folder. How to register one: [BUG_REPORT_TEMPLATE.md](../BUG_REPORT_TEMPLATE.md).
 
-62 bugs, 6 open.
+62 bugs, 0 open.
 
 ## BUG-001
 
@@ -1370,7 +1370,7 @@ History:
 **The manager answers partly in English and does not understand three Polish questions**
 
 - Severity: **Low**
-- Status: **fixed**
+- Status: **verified**
 - Area: language; cases LNG-06
 - Found: 2026-12-24 in version 1.1.0 (source `bba1bbe724ba22ed`), Linux 6.18.44-fc-v5705
 
@@ -1408,6 +1408,7 @@ History:
 - 2026-12-24 16:37 **verified** by tester, version 1.2.0, source `bd29f831ff9dfddc`: Executed again: LNG-06 passed.
 - 2026-12-25 01:27 **reopened** by tester, version 1.4.0, source `35a3cb2bc690b6c7`: Executed again: still failing in LNG-06.
 - 2026-12-25 01:33 **fixed** by developer, version 1.4.0, source `288518aa1683c6e7`: A rule for headings, new in 1.4.0, also refused headings that are translations of their own, so "Marked 2 parts:" stayed English. A developer test now tries every translation with a gap.
+- 2026-12-25 02:06 **verified** by tester, version 1.4.0, source `288518aa1683c6e7`: Executed again: LNG-06 passed.
 
 ## BUG-037
 
@@ -2189,7 +2190,7 @@ History:
 **The turning circle in the report of the engineers is far smaller than the one the car drives**
 
 - Severity: **High**
-- Status: **fixed**
+- Status: **verified**
 - Area: engineers; cases ENG-08
 - Found: 2026-12-25 in version 1.4.0 (source `091e721a7c7bf684`), Linux 6.18.44-fc-v5705
 
@@ -2219,13 +2220,14 @@ History:
 
 - 2026-12-25 01:32 **open** by tester, version 1.4.0, source `091e721a7c7bf684`: Found and reproduced.
 - 2026-12-25 01:33 **fixed** by developer, version 1.4.0, source `288518aa1683c6e7`: The circle is worked out from the real linkage and measured in the steering trial. The rack is named only where there is one. The new test fails on the source in which the bug was found.
+- 2026-12-25 02:06 **verified** by tester, version 1.4.0, source `288518aa1683c6e7`: Executed again: ENG-08 passed.
 
 ## BUG-059
 
 **A truck with four axles is built with two, and nothing says so**
 
 - Severity: **High**
-- Status: **fixed**
+- Status: **verified**
 - Area: engineers; cases ENG-11
 - Found: 2026-12-25 in version 1.4.0 (source `091e721a7c7bf684`), Linux 6.18.44-fc-v5705
 
@@ -2254,13 +2256,14 @@ History:
 
 - 2026-12-25 01:32 **open** by tester, version 1.4.0, source `091e721a7c7bf684`: Found and reproduced.
 - 2026-12-25 01:33 **fixed** by developer, version 1.4.0, source `288518aa1683c6e7`: More than two axles give the tandem of three, the most that is tested, and the limits name what was asked for. The new test fails on the source in which the bug was found.
+- 2026-12-25 02:06 **verified** by tester, version 1.4.0, source `288518aa1683c6e7`: Executed again: ENG-11 passed.
 
 ## BUG-060
 
 **Cars lose more than half of their motor's force in the simulation**
 
 - Severity: **Critical**
-- Status: **fixed**
+- Status: **verified**
 - Area: vehicles; cases VEH-09
 - Found: 2026-12-25 in version 1.4.0 (source `091e721a7c7bf684`), Linux 6.18.44-fc-v5705
 
@@ -2290,13 +2293,14 @@ History:
 
 - 2026-12-25 01:32 **open** by tester, version 1.4.0, source `091e721a7c7bf684`: Found and reproduced.
 - 2026-12-25 01:33 **fixed** by developer, version 1.4.0, source `288518aa1683c6e7`: Trains with wheels are held to each other by a torque that only passes between outputs. 75 to 100% of the motor's work now arrives. The new test fails on the source in which the bug was found.
+- 2026-12-25 02:06 **verified** by tester, version 1.4.0, source `288518aa1683c6e7`: Executed again: VEH-09 passed.
 
 ## BUG-061
 
 **Trucks with rear drive are said to run at 0 cm/s, and swinging axles to hold on slopes that are too steep**
 
 - Severity: **High**
-- Status: **fixed**
+- Status: **verified**
 - Area: engineers; cases ENG-15
 - Found: 2026-12-25 in version 1.4.0 (source `091e721a7c7bf684`), Linux 6.18.44-fc-v5705
 
@@ -2325,13 +2329,14 @@ History:
 
 - 2026-12-25 01:32 **open** by tester, version 1.4.0, source `091e721a7c7bf684`: Found and reproduced.
 - 2026-12-25 01:33 **fixed** by developer, version 1.4.0, source `288518aa1683c6e7`: The speed is taken where the wheel turns against the frame, and the weight that the shaft moves on a swinging axle is counted. The new test fails on the source in which the bug was found.
+- 2026-12-25 02:06 **verified** by tester, version 1.4.0, source `288518aa1683c6e7`: Executed again: ENG-15 passed.
 
 ## BUG-062
 
 **Springs that let the car get stuck on the bumps win the comparison**
 
 - Severity: **Medium**
-- Status: **fixed**
+- Status: **verified**
 - Area: engineers; cases ENG-08
 - Found: 2026-12-25 in version 1.4.0 (source `7d4e27f804a0ac35`), Linux 6.18.44-fc-v5705
 
@@ -2360,4 +2365,5 @@ History:
 
 - 2026-12-25 01:33 **open** by tester, version 1.4.0, source `7d4e27f804a0ac35`: Found and reproduced.
 - 2026-12-25 01:33 **fixed** by developer, version 1.4.0, source `288518aa1683c6e7`: Missing distance takes points off. The new test fails on the source in which the bug was found.
+- 2026-12-25 02:06 **verified** by tester, version 1.4.0, source `288518aa1683c6e7`: Executed again: ENG-08 passed.
 

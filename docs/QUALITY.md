@@ -1,23 +1,38 @@
-# Quality report, version 1.3.0
+# Quality report, version 1.4.0
 
-Measured on 24 December 2026 on the code that is inside the installer. The measurements come from the independent test package in [AI_TESTER](../AI_TESTER/README.md). Its full report is [AI_TESTER/TEST_RESULTS.md](../AI_TESTER/TEST_RESULTS.md).
+Measured on 25 December 2026 on the code that is inside the installer. The measurements come from the independent test package in [AI_TESTER](../AI_TESTER/README.md). Its full report is [AI_TESTER/TEST_RESULTS.md](../AI_TESTER/TEST_RESULTS.md).
 
 ## Result
 
-**89 of 100, "not proven".** Of 251 test cases 244 passed, none failed, 1 could not be judged here and 6 were not run. The score cannot go above 89 before somebody has installed the program on a real Windows computer, because that is a critical case.
+**89 of 100, "not proven".** Of 267 test cases 260 passed, none failed, 1 could not be judged here and 6 were not run. The score cannot go above 89 before somebody has installed the program on a real Windows computer, because that is a critical case.
 
 | Set | Tests | Passed |
 |---|---|---|
-| Parts, connections, mechanics, AI builder, sets, physics, lab, manual, manager, files | 654 | 654 |
-| The tester's own checks of the same areas, without a screen | 206 | 206 |
-| Every screen in a browser, used like a person would | 79 | 79 |
-| The tester's own checks on the screen, with pictures of all screens and random clicking | 45 | 45 |
+| Parts, connections, mechanics, AI builder, engineers, sets, physics, lab, manual, manager, files | 915 | 915 |
+| The tester's own checks of the same areas, without a screen | 250 | 250 |
+| Every screen in a browser, used like a person would | 82 | 82 |
+| The tester's own checks on the screen, with pictures of all screens and random clicking | 47 | 47 |
 | The web edition, with a stand-in for what Claude gives a page | 8 | 8 |
 | The desktop program | 5 | 5 |
 | Security and source code | 8 | 8 |
 | Speed, memory, leaks | 9 | 8, and 1 not judged: frame rate, because there is no graphics card here |
 
 `npm run qa -- full` repeats all of it.
+
+## The engineers
+
+What the AI says about its own work is not taken from the AI. The tester takes the machines apart, sets them down on a floor of its own, drives them and compares.
+
+| | Check | How it was tested |
+|---|---|---|
+| 1 | Tasks of rising difficulty | Ten, from an engine on a stand to a factory with four stations. Technic only, no part inside another, one piece, every motor moves something, nothing breaks, vehicles drive |
+| 2 | Free combination | Every combination of carrier, platform, tool, body, suspension, drive and gearbox that the AI can choose is built and examined |
+| 3 | The report is true | Distance, speed and turning circle are measured again and agree to within 15 %. Five vehicles climb the slope that the report names less 5°, and none climbs one that is 6° steeper |
+| 4 | "Tried out" means tried out | The words "simulated" and "verified" appear only where a trial ran and passed. A report that somebody changed in the file is thrown away |
+| 5 | What is not built is said | MacPherson struts, multi-link axles, four axles, a long wheelbase, a roller, a mast: the program names what it left out, or refuses |
+| 6 | Conversation in Polish | Each sentence changes only what it is about, and the versions before are kept |
+| 7 | Modes | Changing from one to another keeps the project and what was asked for |
+| 8 | Large machines | A hall with eight stations has more than 3,000 parts and is designed in less than 30 seconds |
 
 ## The eleven checks of the Technic upgrade
 
@@ -36,6 +51,20 @@ Measured on 24 December 2026 on the code that is inside the installer. The measu
 | 11 | Large models stay usable | See Speed below |
 
 ## What the tester found before this release
+
+Seven faults, BUG-056 to BUG-062, and one that came back, BUG-036. Each was repaired and tested again.
+
+- **Cars lost more than half of their motor's force in the simulation** (BUG-060). It came to light when the calculated slopes were compared with driven ones: a truck slid back where it should climb. The lines at fault are in every version since 1.1; they concern vehicles with springs. Now 75 to 100 % of the motor's work lifts the car. Cars pull harder than in 1.3, and tests saved with older versions cannot be compared with new ones.
+- The report of the engineers named a turning radius of 43 cm for a car that drives 78 cm, and a steering rack that is not there (BUG-058). It names the circle that was driven now.
+- Trucks with rear drive were said to run at 0 cm/s, and swinging axles to hold on slopes that are too steep (BUG-061).
+- A truck with four axles was built with two, without a word about it (BUG-059).
+- Springs with which a car nearly got stuck won the comparison, because a car that stands is not shaken (BUG-062).
+- At full steering lock the pin of the steering link went into the frame (BUG-056).
+- Some Polish sentences were half English, and the check did not see it (BUG-057). The first full run of 1.4.0 found one more, the only failure among 1,323 tests (BUG-036). A check of every translation with a gap was added, and everything ran again.
+
+BUG-058 to BUG-062 were written down after the repair. So that this proves something, the new tests were also run on the code before: they fail there.
+
+## What the tester found before 1.3
 
 Ten faults, BUG-046 to BUG-055, nearly all of them with the new digital models of official sets. Each was repaired and tested again.
 
@@ -84,21 +113,21 @@ The test computer has **no graphics card**. The processor draws every picture, s
 
 | Measurement | Result |
 |---|---|
-| Start until the first page can be used, in a browser | 0.7 s |
-| Physics alone, against real time | from 2.8 times faster (excavator, off-road vehicle) to 31 times faster (house). This shared computer is faster on some days than on others, so numbers of different versions cannot be compared; the middle of three runs counts |
+| Start until the first page can be used, in a browser | 0.8 s |
+| Physics alone, against real time | from 2.3 times faster (excavator) to 30 times faster (house). This shared computer is faster on some days than on others, so numbers of different versions cannot be compared; the middle of three runs counts |
 | Frame rate with a graphics card | **not measured** |
 
 | Project | Paint all | Save | Open | Memory of the page |
 |---|---|---|---|---|
-| 150 parts | 10 ms | 0.1 s | 0.2 s | 39 MB |
-| 982 parts | 40 ms | 0.4 s | 0.3 s | 43 MB |
-| 10,802 parts, 4.1 million triangles | 0.4 s | 1.7 s | 0.5 s | 92 MB |
+| 150 parts | 9 ms | 0.2 s | 0.2 s | 39 MB |
+| 982 parts | 42 ms | 0.4 s | 0.4 s | 44 MB |
+| 10,802 parts, 4.1 million triangles | 0.4 s | 2.3 s | 0.7 s | 92 MB |
 
 Six rounds through all screens left the number of shapes in graphics memory unchanged.
 
 ## Installer
 
-The installer of 1.3.0 was unpacked and compared: the program code inside it is, byte for byte, the code of the Linux build that passed the five desktop tests. It was **not installed**. The installer is made the same way as that of 1.0.0, which was checked under Wine: it installs, creates both shortcuts and connects `.brick` files; uninstalling removes the program and keeps the projects.
+The installer of 1.4.0 was unpacked and compared: the program code inside it is, byte for byte, the code of the Linux build that passed the five desktop tests. It was **not installed**. The installer is made the same way as that of 1.0.0, which was checked under Wine: it installs, creates both shortcuts and connects `.brick` files; uninstalling removes the program and keeps the projects.
 
 ## Not tested
 
@@ -115,6 +144,8 @@ The installer of 1.3.0 was unpacked and compared: the program code inside it is,
 - The installer is not signed, so Windows warns about it.
 - On a computer without a graphics card the program works, but slowly, and the simulation runs slower than real time.
 - Joint strengths, tyre grip, water and wind are estimates. The lab compares designs well, but its numbers are not guarantees for real bricks.
+- The slopes, speeds and turning circles in the report of the engineers are worked out without slipping tyres. The driven circle is up to 1.6 times as large as the calculated one; the report gives both.
+- The trials of the engineers run on a flat floor, on a slope of 20°, on a table tilted by 35° and over bumps of 1 cm. They say nothing about long use.
 - Universal joints run evenly in the simulation; real ones speed up and slow down a little within each turn.
 - The part library is that of LDraw of 29 November 2026. It lacks about 2 % of the pieces in sets (measured on every ninth set above 200 pieces; 2.2 % for 2023, 1.4 % for 2026). The program counts and names them.
 - The 278 models of official sets were made by hand by their builders. Of 161,611 parts, 1,040 (0.6 %) are joined to nothing in the files, and 1,849 pairs of parts overlap more than they should. The Check panel shows this for each model. In the world and in the lab the loose parts are held where they are.

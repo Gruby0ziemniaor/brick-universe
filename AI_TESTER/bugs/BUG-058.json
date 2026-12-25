@@ -2,7 +2,7 @@
  "id": "BUG-058",
  "title": "The turning circle in the report of the engineers is far smaller than the one the car drives",
  "severity": "High",
- "status": "fixed",
+ "status": "verified",
  "area": "engineers",
  "cases": [
   "ENG-08"
@@ -45,6 +45,14 @@
    "version": "1.4.0",
    "hash": "288518aa1683c6e7",
    "note": "The circle is worked out from the real linkage and measured in the steering trial. The rack is named only where there is one. The new test fails on the source in which the bug was found."
+  },
+  {
+   "time": "2026-12-25T02:06:54.810Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.4.0",
+   "hash": "288518aa1683c6e7",
+   "note": "Executed again: ENG-08 passed."
   }
  ]
 }

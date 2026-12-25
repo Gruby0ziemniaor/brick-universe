@@ -2,7 +2,7 @@
  "id": "BUG-062",
  "title": "Springs that let the car get stuck on the bumps win the comparison",
  "severity": "Medium",
- "status": "fixed",
+ "status": "verified",
  "area": "engineers",
  "cases": [
   "ENG-08"
@@ -42,6 +42,14 @@
    "version": "1.4.0",
    "hash": "288518aa1683c6e7",
    "note": "Missing distance takes points off. The new test fails on the source in which the bug was found."
+  },
+  {
+   "time": "2026-12-25T02:06:54.814Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.4.0",
+   "hash": "288518aa1683c6e7",
+   "note": "Executed again: ENG-08 passed."
   }
  ]
 }

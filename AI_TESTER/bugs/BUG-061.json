@@ -2,7 +2,7 @@
  "id": "BUG-061",
  "title": "Trucks with rear drive are said to run at 0 cm/s, and swinging axles to hold on slopes that are too steep",
  "severity": "High",
- "status": "fixed",
+ "status": "verified",
  "area": "engineers",
  "cases": [
   "ENG-15"
@@ -43,6 +43,14 @@
    "version": "1.4.0",
    "hash": "288518aa1683c6e7",
    "note": "The speed is taken where the wheel turns against the frame, and the weight that the shaft moves on a swinging axle is counted. The new test fails on the source in which the bug was found."
+  },
+  {
+   "time": "2026-12-25T02:06:54.813Z",
+   "status": "verified",
+   "by": "tester",
+   "version": "1.4.0",
+   "hash": "288518aa1683c6e7",
+   "note": "Executed again: ENG-15 passed."
   }
  ]
 }
